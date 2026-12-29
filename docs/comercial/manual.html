@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Power POS: qué hace y cuánto cuesta</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&display=block">
+<style>
+@page{size:Letter;margin:0}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:14.5px/1.45 Inter,sans-serif;color:#231d19;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+h1,h2,h3,.precio b,th{font-family:Archivo,Inter,sans-serif}
+.hoja{width:816px;height:1056px;position:relative;overflow:hidden;break-after:page}
+.hoja:last-child{break-after:auto}
+.portada{background:#ffc247;color:#2a1512;height:400px;padding:40px 54px 0}
+h1{font-size:46px;line-height:1.05;font-weight:800;letter-spacing:-.01em}
+.portada p{font-size:18px;line-height:1.4;max-width:600px;margin-top:12px}
+.mesas{position:absolute;left:54px;top:182px;width:708px;height:392px;object-fit:cover;object-position:top;border-radius:10px;box-shadow:0 8px 26px #3a200033}
+h2{font-size:25px;line-height:1.15;font-weight:800}
+.uso{padding:204px 54px 0;display:grid;grid-template-columns:1fr 176px;gap:36px}
+ol{list-style:none;counter-reset:n;margin-top:13px;display:grid;gap:9px}
+ol li{counter-increment:n;display:grid;grid-template-columns:30px 1fr;gap:12px}
+ol li::before{content:counter(n);font:800 22px/1 Archivo;color:#d9381e;text-align:center;padding-top:2px}
+h3{font-size:16px;font-weight:700;line-height:1.3}
+.tel{width:176px;border-radius:14px;border:1px solid #d8d0c8;display:block}
+figcaption{font-size:13px;color:#5d534b;margin-top:7px;line-height:1.35}
+.dos{padding:46px 54px 0}
+.mas{display:grid;grid-template-columns:1fr 154px;gap:40px;margin-top:20px}
+.lista{display:grid;grid-template-columns:1fr 1fr;gap:26px 28px;align-content:start;font-size:15px}
+.lista p{margin-top:2px}
+.fac{width:154px;border:1px solid #d8d0c8;display:block;padding:6px;background:#fff}
+.costo{position:absolute;left:0;right:0;bottom:0;background:#fff3d6;padding:32px 54px 34px}
+.cab{display:grid;grid-template-columns:270px 1fr;gap:30px;align-items:start}
+.precio b{display:block;font-size:54px;line-height:1;font-weight:800;color:#b92c14;margin-top:10px;white-space:nowrap}
+.precio p{margin-top:8px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px 0;border-bottom:1px solid #dcc48b;vertical-align:top}
+th{font-size:13px;font-weight:700}
+td+td,th+th{text-align:right;white-space:nowrap;padding-left:16px}
+.notas{display:grid;grid-template-columns:1fr 1fr 1fr;gap:26px;margin-top:22px}
+.notas p{margin-top:3px;font-size:13.5px}
+</style></head><body>
+<section class="hoja">
+  <div class="portada"><h1>Power POS para restaurantes</h1>
+  <p>Tome pedidos en la mesa desde un celular, facture con CAI y sepa al cerrar si la caja cuadra.</p></div>
+  <img class="mesas" src="mesas.png" alt="Pantalla de mesas con cuentas abiertas, total y tiempo de cada una">
+  <div class="uso"><div><h2>Cómo se usa, de abrir a cerrar</h2><ol>
+    <li><div><h3>Abra la caja</h3>Cuente el efectivo con que inicia y toque Abrir turno.</div></li>
+    <li><div><h3>Tome el pedido</h3>En Mesas, toque una mesa libre, busque los platos y guarde.</div></li>
+    <li><div><h3>Agregue más rondas</h3>Toque la mesa ocupada, añada lo nuevo y guarde. Quitar algo ya guardado pide un motivo y el gerente lo ve.</div></li>
+    <li><div><h3>Lleve la pre-cuenta o divida</h3>Cada quien puede pagar lo suyo con su propia factura.</div></li>
+    <li><div><h3>Cobre y facture</h3>Efectivo, tarjeta, transferencia o mixto. El sistema calcula el cambio y la mesa queda libre.</div></li>
+    <li><div><h3>Cierre la caja</h3>Cuente billetes y monedas. El reporte muestra si sobra o falta.</div></li>
+  </ol></div>
+  <figure><img class="tel" src="dividir.png" alt="Dividir la cuenta de la Mesa 3 en un celular"><figcaption>Dividir la cuenta desde el celular</figcaption></figure></div>
+</section>
+<section class="hoja">
+  <div class="dos"><h2>Qué más hace</h2><div class="mas"><div class="lista">
+    <div><h3>Factura con CAI</h3><p>Numeración, rango y fecha límite en cada factura. Avisa antes de que el CAI venza o se termine.</p></div>
+    <div><h3>Descuentos de ley</h3><p>Tercera edad, cuarta edad y discapacidad, con los datos del beneficiario.</p></div>
+    <div><h3>Combos</h3><p>Con opciones a elegir y recargos: tamaño, bebida, acompañante.</p></div>
+    <div><h3>Promociones</h3><p>2 × 1, varios por un precio o porcentaje, por día y por hora.</p></div>
+    <div><h3>Compras e inventario</h3><p>Las ventas descuentan existencias por producto. Registra compras, mermas y traslados.</p></div>
+    <div><h3>Varias sucursales</h3><p>Cada una con su CAI, sus mesas y su caja. La oficina central ve todo junto.</p></div>
+    <div><h3>Para llevar</h3><p>Pedidos en espera con el nombre del cliente, sin ocupar mesa.</p></div>
+    <div><h3>Usuarios con permisos</h3><p>Cajero, gerente y administrador. Cada quien ve solo lo que le toca.</p></div>
+    <div><h3>Menú desde Excel</h3><p>Los platos y precios se cargan de una vez con un archivo.</p></div>
+    <div><h3>Reportes</h3><p>Ventas por sucursal, productos más vendidos e inventario bajo.</p></div>
+  </div><figure><img class="fac" src="factura.png" alt="Factura de 80 mm con CAI, rango autorizado y desglose de ISV"><figcaption>Factura de ejemplo, con datos ficticios</figcaption></figure></div></div>
+  <div class="costo"><div class="cab"><div class="precio"><h2>Cuánto cuesta</h2><b>L 1,250</b><p>al mes más ISV. Sin cobro extra por caja, mesa, celular o usuario.</p></div>
+  <table><thead><tr><th>Concepto</th><th>Precio</th><th>Con ISV 15 %</th></tr></thead><tbody>
+    <tr><td>Primera sucursal, al mes</td><td>L 1,250.00</td><td>L 1,437.50</td></tr>
+    <tr><td>Sucursal adicional, al mes</td><td>L 850.00</td><td>L 977.50</td></tr>
+    <tr><td>Instalación, una sola vez</td><td>L 5,000.00</td><td>L 5,750.00</td></tr>
+  </tbody></table></div>
+  <div class="notas">
+    <div><h3>Incluye</h3><p>Uso del sistema, actualizaciones y soporte. La instalación cubre la carga del menú, las mesas y el CAI, y la capacitación del personal.</p></div>
+    <div><h3>El restaurante pone</h3><p>Una computadora con Windows, WiFi, celulares o tablets para los meseros e impresora de recibos de 80 mm.</p></div>
+    <div><h3>No incluye</h3><p>Equipos, internet ni trámites ante la SAR. Todavía no imprime comandas en cocina ni emite notas de crédito.</p></div>
+  </div></div>
+</section></body></html>
