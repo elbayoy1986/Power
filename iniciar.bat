@@ -25,13 +25,13 @@ if not errorlevel 1 goto preparar
 for %%x in (C D) do if exist "%%x:\xampp\mysql_start.bat" start "MySQL de Power POS" /min /d "%%x:\xampp" cmd /c mysql_start.bat
 
 :preparar
-"%PHP%" "%~dp0local\preparar.php" %1
+"%PHP%" local\preparar.php %1
 if errorlevel 1 goto fallo
 
 set "DIRECCION=127.0.0.1"
 if /i "%~1"=="red" set "DIRECCION=0.0.0.0"
 start "" /min cmd /c "timeout /t 2 /nobreak >nul & start http://127.0.0.1:8080"
-"%PHP%" -S %DIRECCION%:8080 -t "%~dp0public"
+"%PHP%" -S %DIRECCION%:8080 -t public
 echo.
 echo   Power POS se detuvo. Si dice "Address already in use", ya esta abierto en otra ventana.
 :fallo

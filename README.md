@@ -27,12 +27,18 @@ Hecha en **PHP + MySQL** y responsive (pensada primero para el teléfono).
 |---|---|---|---|
 | ![](docs/capturas/menu-tienda-movil.png) | ![](docs/capturas/menu-gerente-tienda.png) | ![](docs/capturas/movil-9-abrir-turno-caja.png) | ![](docs/capturas/movil-8-facturas.png) |
 
+### Mesas y división de cuentas
+
+| Mesas de la sucursal | Dividir la cuenta | Cobrar |
+|---|---|---|
+| ![](docs/capturas/mesas.png) | ![](docs/capturas/movil-dividir-cuenta.png) | ![](docs/capturas/movil-cobrar-mesa.png) |
+
 ## Instalación
 
 **En su computadora (demostración o desarrollo):** instale XAMPP y abra `iniciar.bat` (Windows) o `./iniciar.sh` (Mac y Linux).
 Crea la base de datos la primera vez, la actualiza si es de una versión anterior y abre el sistema. Pasos en [`LEEME-PRIMERO.txt`](LEEME-PRIMERO.txt).
 
-**En un servidor**, con PHP 8.1+ (`pdo_mysql`, `mbstring`) y MySQL 8 o MariaDB 10.6+:
+**En un servidor**, con PHP 8.1+ (`pdo_mysql`, `mbstring`) y MySQL 8 o MariaDB 10.4+ (la de XAMPP):
 
 ```bash
 mysql -u root -p < database/schema.sql
