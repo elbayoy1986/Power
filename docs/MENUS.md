@@ -12,7 +12,7 @@ Está implementada en esta rama: lo que se describe aquí es lo que hace la plat
 | **Quién lo ve** | Usuarios con sucursal asignada: cajeros y gerentes de tienda | Usuarios de oficina central (sin sucursal fija): administradores y gerentes centrales |
 | **Dispositivo típico** | Celular o tablet en la sucursal | Computadora |
 | **Objetivo** | Vender rápido y cuadrar la caja | Controlar toda la cadena |
-| **Opciones** | 3 para el cajero, 4 para el gerente de tienda | 5 grupos |
+| **Opciones** | 4 para el cajero, 5 para el gerente de tienda | 5 grupos |
 | **Etiqueta en la barra** | Nombre de la sucursal | "Administración" |
 | **Página de inicio** | Vender | Tablero |
 
@@ -21,7 +21,7 @@ El rol (cajero, gerente, administrador) decide qué opciones aparecen dentro de 
 
 Por qué separarlos:
 
-- El cajero no necesita ver diez opciones en un celular. Con tres llega a todo lo suyo.
+- El cajero no necesita ver diez opciones en un celular. Con cuatro llega a todo lo suyo.
 - El catálogo (productos, combos, promociones) es de toda la cadena. Un gerente de tienda no debería poder cambiar el precio de una hamburguesa en todas las sucursales.
 - La etiqueta de la barra deja claro en todo momento dónde está la persona y sobre qué sucursal trabaja.
 
@@ -36,6 +36,7 @@ flowchart LR
     V --> V1[Facturas<br/>todas las sucursales]
     V --> V2[Turnos de caja]
     V --> V3[Vender]
+    V --> V4[Mesas]
     A --> C[Catálogo]
     C --> C1[Productos]
     C --> C2[Combos]
@@ -65,6 +66,7 @@ flowchart LR
 | Ventas | **Facturas** | Buscar y reimprimir facturas de cualquier sucursal | ✔ | ✔ |
 | Ventas | **Turnos de caja** | Ver aperturas y cierres, cerrar turnos olvidados, reportes X y Z | ✔ | ✔ |
 | Ventas | **Vender** | Usar la caja en la sucursal seleccionada | ✔ | ✔ |
+| Ventas | **Mesas** | Cuentas abiertas de la sucursal seleccionada y administración de mesas | ✔ | ✔ |
 | Catálogo | **Productos** | Alta, precios y carga masiva CSV | ✔ | ✔ |
 | Catálogo | **Combos** | Grupos de selección y recargos | ✔ | ✔ |
 | Catálogo | **Promociones** | Mix & match por día, hora y sucursal | ✔ | ✔ |
@@ -82,6 +84,7 @@ El Tablero y Facturas muestran todas las sucursales.
 ```mermaid
 flowchart LR
     M([Menú de tienda]) --> P[Vender]
+    M --> ME[Mesas]
     M --> Q[Turno de caja]
     M --> F[Facturas]
     M --> MT[Mi tienda<br/>solo gerente de tienda]
@@ -96,6 +99,7 @@ flowchart LR
 | Opción | Para qué sirve | Cajero | Gerente de tienda |
 |---|---|:-:|:-:|
 | **Vender** | Productos, combos, descuentos de ley, cobro y factura | ✔ | ✔ |
+| **Mesas** | Cuentas abiertas: agregar, dividir, mover, pre-cuenta y cobrar | ✔ | ✔, y administra las mesas |
 | **Turno de caja** | Abrir con fondo, retiros e ingresos, corte X, arqueo y cierre Z | El suyo | El suyo y cierra los de su tienda |
 | **Facturas** | Consultar y reimprimir | Las suyas | Todas las de su tienda |
 | Mi tienda → **Inventario** | Existencias, mermas, ajustes y traslados | — | ✔ |
@@ -157,7 +161,7 @@ y todas sus facturas salen del rango de esa caja. Con una sola caja no se le pre
 
 | Función | Cajero | Gerente de tienda | Gerente central | Administrador |
 |---|:-:|:-:|:-:|:-:|
-| Vender, turno de caja, mi cuenta | ✔ | ✔ | ✔ | ✔ |
+| Vender, mesas, turno de caja, mi cuenta | ✔ | ✔ | ✔ | ✔ |
 | Facturas | Las suyas | Su sucursal | Todas | Todas |
 | Cerrar turnos de otros cajeros | — | Su sucursal | ✔ | ✔ |
 | Inventario y compras | — | Su sucursal | ✔ | ✔ |

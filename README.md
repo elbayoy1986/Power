@@ -29,7 +29,10 @@ Hecha en **PHP + MySQL** y responsive (pensada primero para el teléfono).
 
 ## Instalación
 
-Requisitos: PHP 8.2+ con `pdo_mysql`, y MySQL 8 o MariaDB 10.6+.
+**En su computadora (demostración o desarrollo):** instale XAMPP y abra `iniciar.bat` (Windows) o `./iniciar.sh` (Mac y Linux).
+Crea la base de datos la primera vez, la actualiza si es de una versión anterior y abre el sistema. Pasos en [`LEEME-PRIMERO.txt`](LEEME-PRIMERO.txt).
+
+**En un servidor**, con PHP 8.1+ (`pdo_mysql`, `mbstring`) y MySQL 8 o MariaDB 10.6+:
 
 ```bash
 mysql -u root -p < database/schema.sql
@@ -40,7 +43,7 @@ php -S localhost:8080 -t public                # o apunte Apache/Nginx a /public
 
 Ingrese en http://localhost:8080 con **admin@power.hn / Power2026!**. Usuarios de ejemplo con la misma clave:
 `caja1@power.hn` (cajero) y `gerente1@power.hn` (gerente de tienda), ambos de Power Morazán.
-Antes de vender, cada cajero **abre su turno** con el fondo inicial.
+Para cobrar, cada cajero **abre su turno** con el fondo inicial; tomar pedidos de mesa no lo requiere.
 **Cambie estas claves antes de producción.**
 
 También puede configurar la BD con las variables de entorno `DB_DSN`, `DB_USER` y `DB_PASS`.
@@ -59,6 +62,7 @@ DB_DSN='mysql:host=127.0.0.1;dbname=power_pos;charset=utf8mb4' DB_USER=root DB_P
 ```bash
 mysql -u root -p < database/migraciones/002_caja_compras_inventario.sql   # desde la versión 1
 mysql -u root -p < database/migraciones/003_configuracion.sql             # desde la versión 2
+mysql -u root -p < database/migraciones/004_mesas_cuentas.sql             # desde la versión 3
 ```
 
 ## Módulos
@@ -67,7 +71,8 @@ Hay dos menús: el **de tienda** (usuarios con sucursal asignada) y el **adminis
 
 | Pantalla | Menú | Quién | Qué hace |
 |---|---|---|---|
-| Vender | Ambos | Todos | Catálogo, armado de combos, descuento de ley, cobro con cambio y factura |
+| Vender | Ambos | Todos | Catálogo con buscador, armado de combos, descuento de ley, cobro con cambio, factura y venta en espera |
+| Mesas | Ambos | Todos | Cuentas abiertas por mesa o para llevar: agregar rondas, quitar con motivo, mover, dividir, unir, pre-cuenta y cobro |
 | Turno de caja | Ambos | Todos | Apertura con fondo y caja, retiros e ingresos, corte X, arqueo y cierre Z |
 | Facturas | Ambos | Todos | Consulta y reimpresión (el cajero ve las suyas) |
 | Mi cuenta | Ambos | Todos | Cambio de contraseña |

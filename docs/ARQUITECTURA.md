@@ -365,6 +365,46 @@ erDiagram
         varchar descripcion
         datetime actualizado
     }
+    mesas {
+        int id PK
+        int tienda_id FK
+        varchar nombre UK "único por sucursal"
+        varchar zona
+        smallint orden
+        tinyint activa
+    }
+    cuentas {
+        bigint id PK
+        int tienda_id FK
+        int mesa_id FK "NULL = en espera sin mesa"
+        varchar nombre "cliente o referencia"
+        int usuario_id FK "quien la abrió"
+        enum estado "ABIERTA COBRADA CANCELADA"
+        datetime abierta_en
+        datetime cerrada_en
+        bigint venta_id FK "factura con que se cobró"
+        varchar motivo
+    }
+    cuenta_lineas {
+        bigint id PK
+        bigint cuenta_id FK
+        enum tipo "PRODUCTO COMBO"
+        int ref_id
+        varchar descripcion
+        smallint cantidad
+        int precio_unitario "el del momento del pedido"
+        text opciones "JSON del combo"
+        datetime pedida_en "define sus promociones"
+    }
+    cuenta_retiros {
+        bigint id PK
+        bigint cuenta_id FK
+        varchar descripcion
+        smallint cantidad
+        int monto
+        varchar motivo
+        int usuario_id FK
+    }
     caja_movimientos {
         bigint id PK
         int turno_id FK
@@ -445,6 +485,11 @@ erDiagram
     usuarios ||--o{ inventario_movimientos : "registra"
     ventas ||--|{ venta_lineas : "detalle"
     venta_lineas ||--o{ venta_linea_opciones : "opciones del combo"
+    tiendas ||--o{ mesas : "tiene"
+    mesas |o--o{ cuentas : "ocupa"
+    cuentas ||--o{ cuenta_lineas : "consumo"
+    cuentas ||--o{ cuenta_retiros : "quitado con motivo"
+    ventas |o--o| cuentas : "cobra"
 ```
 
 **Cómo leer las relaciones:** `||--o{` uno a muchos (opcional) · `||--|{` uno a muchos (al menos uno) · `|o--o{` cero o uno a muchos.
@@ -468,6 +513,9 @@ erDiagram
 | `inventario.costo_promedio` ponderado | Valor del inventario y margen sin recorrer el histórico; se recalcula al recibir compras y traslados |
 | `UNIQUE (proveedor_id, numero_documento)` en compras | Evita cargar dos veces la misma factura de proveedor |
 | Compra recibida inmutable | Las correcciones se hacen con ajustes: el kárdex conserva la historia |
+| `cuenta_lineas` guarda precio y hora del pedido | Un alza de precio o el fin de la hora feliz no cambia lo que la mesa ya pidió |
+| Una cuenta se cobra completa; para cobrar una parte se divide | Cada factura cuadra con una cuenta y nada queda sin facturar |
+| Al cobrar se bloquea la cuenta y se compara con lo mostrado | Si otro equipo agregó algo mientras tanto, no se cobra un total equivocado |
 | Kárdex con saldo reconstruido desde la existencia actual | El saldo mostrado siempre cuadra con la existencia |
 | `turnos_caja.punto_emision` | Con varias cajas por sucursal, cada turno factura con el CAI de su caja |
 | Rangos de CAI sin cruces por sucursal + caja + tipo | Dos CAI nunca autorizan el mismo número de factura |

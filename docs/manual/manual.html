@@ -266,7 +266,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
         <tr><th scope="row">Quién lo ve</th><td>Usuarios con sucursal asignada: cajeros y gerentes de tienda</td><td>Oficina central: administradores y gerentes centrales</td></tr>
         <tr><th scope="row">Etiqueta en la barra</th><td>El nombre de la sucursal</td><td>Administración</td></tr>
         <tr><th scope="row">Empieza en</th><td>Vender</td><td>Tablero</td></tr>
-        <tr><th scope="row">Opciones</th><td>Vender, Turno de caja, Facturas y Mi tienda</td><td>Tablero, Ventas, Catálogo, Abastecimiento y Configuración</td></tr>
+        <tr><th scope="row">Opciones</th><td>Vender, Mesas, Turno de caja, Facturas y Mi tienda</td><td>Tablero, Ventas, Catálogo, Abastecimiento y Configuración</td></tr>
       </tbody>
     </table></div>
 
@@ -301,6 +301,38 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
     </ol>
     <div class="nota info"><strong>Las promociones se aplican solas.</strong>La franja "Hoy" de la caja lista las promos vigentes en su tienda. Cuando la orden califica, el ahorro aparece en verde en la línea y en los totales.</div>
     <div class="pie-seccion"><button class="aprendido" data-hecho="vender" aria-pressed="false">Marcar como aprendido</button></div>
+  </section>
+
+  <section class="seccion" id="mesas" data-grupo="Caja" data-roles="cajero gerente admin" data-titulo="Mesas y ventas en espera">
+    <div class="ceja">Caja · Cajero y mesero</div>
+    <h2>Mesas y ventas en espera</h2>
+    <p class="lead">En una mesa se pide varias veces y se factura al final. La cuenta queda abierta hasta que el cliente paga.</p>
+    <h3>Atender una mesa</h3>
+    <ol class="pasos">
+      <li><div>En <span class="ui">Mesas</span> toque una mesa <b>Libre</b>. No hace falta tener turno de caja abierto para tomar pedidos.</div></li>
+      <li><div>Agregue los productos. Escriba en el <b>buscador</b> si el menú es grande: no importan los acentos ni el orden de las palabras.</div></li>
+      <li><div>Toque <span class="ui">Guardar en Mesa 4</span>. La mesa queda ocupada, con su total y su tiempo.</div></li>
+      <li><div>Para otra ronda, toque la cuenta, agregue y guarde de nuevo. Lo nuevo aparece como <b>Sin guardar</b> hasta que lo guarda.</div></li>
+      <li><div>Cuando pidan la cuenta, imprima la <span class="ui">Pre-cuenta</span>. No es factura.</div></li>
+      <li><div>Para cobrar, elija la forma de pago y toque <span class="ui">Cobrar y facturar</span>. Aquí sí necesita su turno abierto. La mesa queda libre.</div></li>
+    </ol>
+    <h3>Dividir la cuenta</h3>
+    <div class="tabla-envoltura"><table>
+      <thead><tr><th>Quieren…</th><th>Qué hacer</th></tr></thead>
+      <tbody>
+        <tr><td>Pagar cada quien lo suyo</td><td><b>Dividir</b> → elija las unidades que van aparte → <b>Separar</b>. Cada cuenta se cobra con su propia factura</td></tr>
+        <tr><td>Partes iguales</td><td><b>Dividir</b> → escriba cuántas personas son. Se muestra cuánto pone cada una y se emite una sola factura</td></tr>
+        <tr><td>Cuentas separadas desde el inicio</td><td>En la mesa ocupada, toque <b>+ Otra cuenta</b> y escriba el nombre</td></tr>
+        <tr><td>Juntar dos cuentas</td><td><b>Dividir</b> → pase todo a la otra cuenta en "Pasar a"</td></tr>
+        <tr><td>Cambiarse de mesa</td><td><b>Mover</b></td></tr>
+      </tbody>
+    </table></div>
+    <div class="nota info"><strong>El precio es el del momento en que se pidió.</strong>Quien pidió en hora feliz la conserva aunque pague después. Al dividir, las promociones se calculan por separado en cada cuenta.</div>
+    <div class="nota cuidado"><strong>Quitar algo ya guardado pide un motivo.</strong>Queda registrado con su nombre y el gerente lo ve al pie de la pantalla Mesas.</div>
+    <h3>Para llevar o en espera sin mesa</h3>
+    <p>En <span class="ui">Mesas</span> toque <span class="ui">+ Para llevar / en espera</span>, o en una venta normal toque <span class="ui">Dejar en espera</span>. Escriba el nombre del cliente para encontrarla después.</p>
+    <p>El gerente agrega, renombra o desactiva mesas en <span class="ui">Administrar mesas</span>.</p>
+    <div class="pie-seccion"><button class="aprendido" data-hecho="mesas" aria-pressed="false">Marcar como aprendido</button></div>
   </section>
 
   <section class="seccion" id="combos-caja" data-grupo="Caja" data-roles="cajero gerente admin" data-titulo="Armar un combo">
@@ -715,7 +747,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
       <table>
         <thead><tr><th>Función</th><th>Cajero</th><th>Gerente de tienda</th><th>Gerente central</th><th>Administrador</th></tr></thead>
         <tbody>
-          <tr><td>Vender, turno de caja, mi cuenta</td><td>✔</td><td>✔</td><td>✔</td><td>✔</td></tr>
+          <tr><td>Vender, mesas, turno de caja, mi cuenta</td><td>✔</td><td>✔</td><td>✔</td><td>✔</td></tr>
           <tr><td>Facturas</td><td>Las suyas</td><td>Su sucursal</td><td>Todas</td><td>Todas</td></tr>
           <tr><td>Cerrar turnos de otros cajeros</td><td>—</td><td>Su sucursal</td><td>✔</td><td>✔</td></tr>
           <tr><td>Inventario y compras</td><td>—</td><td>Su sucursal</td><td>✔</td><td>✔</td></tr>
@@ -767,7 +799,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
       <div><dt>Establecimiento</dt><dd>Código SAR de la tienda (001, 002…). Es la primera parte del número de factura.</dd></div>
       <div><dt>Punto de emisión</dt><dd>Caja o terminal dentro de la tienda (001, 002…). Segunda parte del número.</dd></div>
       <div><dt>Caja</dt><dd>En el sistema, un punto de emisión con su propio CAI. El cajero elige su caja al abrir turno.</dd></div>
-      <div><dt>Menú de tienda</dt><dd>El que ven los usuarios con sucursal asignada: Vender, Turno de caja, Facturas y Mi tienda.</dd></div>
+      <div><dt>Menú de tienda</dt><dd>El que ven los usuarios con sucursal asignada: Vender, Mesas, Turno de caja, Facturas y Mi tienda.</dd></div>
       <div><dt>Menú administrativo</dt><dd>El de oficina central: Tablero, Ventas, Catálogo, Abastecimiento y Configuración.</dd></div>
       <div><dt>Importe exento</dt><dd>Parte de la venta que no lleva ISV.</dd></div>
       <div><dt>Importe exonerado</dt><dd>Venta a entidades con exoneración (requiere constancia).</dd></div>
@@ -1148,13 +1180,14 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
   const MENUS = {
     tienda: [
       ['Vender', null, ['CAJERO', 'GERENTE']],
+      ['Mesas', null, ['CAJERO', 'GERENTE']],
       ['Turno de caja', null, ['CAJERO', 'GERENTE']],
       ['Facturas', null, ['CAJERO', 'GERENTE']],
       ['Mi tienda', [['Inventario', 'Existencias, mermas y traslados'], ['Compras', 'Recibir mercadería'], ['Reporte de la tienda', 'Ventas, ticket y diferencias de caja']], ['GERENTE']],
     ],
     central: [
       ['Tablero', null, ['GERENTE', 'ADMIN']],
-      ['Ventas', [['Facturas', 'Todas las sucursales'], ['Turnos de caja', 'Aperturas, cierres y arqueos'], ['Vender', 'Caja en la sucursal seleccionada']], ['GERENTE', 'ADMIN']],
+      ['Ventas', [['Facturas', 'Todas las sucursales'], ['Turnos de caja', 'Aperturas, cierres y arqueos'], ['Vender', 'Caja en la sucursal seleccionada'], ['Mesas', 'Cuentas abiertas y en espera']], ['GERENTE', 'ADMIN']],
       ['Catálogo', [['Productos', 'Alta, precios y carga masiva'], ['Combos', 'Grupos de selección y recargos'], ['Promociones', 'Mix & match por día, hora y sucursal']], ['GERENTE', 'ADMIN']],
       ['Abastecimiento', [['Compras', 'Facturas de proveedor'], ['Inventario', 'Existencias, ajustes, traslados y kárdex']], ['GERENTE', 'ADMIN']],
       ['Configuración', [['Empresa'], ['Sucursales'], ['CAI'], ['Usuarios y roles'], ['Descuentos de ley'], ['Categorías'], ['Proveedores'], ['Parámetros']], ['ADMIN']],
@@ -1196,6 +1229,12 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 
   // ================= Solución de problemas =================
   const PROBLEMAS = [
+    ['La cuenta cambió en otro equipo. Vuelva a abrirla desde Mesas y revise el total antes de cobrar.', 'Mesas · al cobrar', 'Alguien agregó, quitó o dividió algo mientras usted cobraba. Vuelva a Mesas, abra la cuenta y verá el total correcto.'],
+    ['Mesa … ya tiene una cuenta abierta por …', 'Mesas', 'Otra persona ya atendía esa mesa. Abra esa cuenta para agregarle, o use "+ Otra cuenta" si quieren pagar por separado.'],
+    ['Guarde primero los artículos nuevos y luego divida la cuenta.', 'Mesas · Dividir', 'Toque "Guardar en Mesa…" y vuelva a abrir la cuenta para dividirla.'],
+    ['Escriba el nombre del cliente o una referencia para dejar la venta en espera sin mesa.', 'Mesas · Para llevar', 'Sin mesa, el nombre es la única forma de encontrar la cuenta después.'],
+    ['Esa cuenta ya se cobró.', 'Mesas', 'Otra persona la facturó. Búsquela en Facturas.'],
+    ['Escriba el precio del grupo: sin precio la promoción regalaría los artículos.', 'Catálogo · Promociones', 'Complete el precio, las cantidades o el porcentaje según el tipo de promoción.'],
     ['No hay CAI vigente con números disponibles para esta tienda. No se puede facturar.', 'Caja · al facturar', 'El CAI de la tienda venció o se acabó el rango. Avise al administrador: debe registrar el CAI nuevo en Configuración → CAI. Mientras tanto no se pueden emitir facturas.'],
     ['El descuento de ley requiere el número de DNI o carné del beneficiario.', 'Caja · al facturar', 'Abra "Descuento de ley" y escriba el número de documento. Si el cliente no lo presenta, quite el descuento (tipo: Ninguno).'],
     ['El RTN debe tener 14 dígitos.', 'Caja · al facturar', 'Revise el RTN; los guiones se ignoran. Si el cliente no tiene RTN, deje el campo vacío y saldrá como CONSUMIDOR FINAL.'],

@@ -1,0 +1,53 @@
+POWER POS EN SU COMPUTADORA
+===========================
+
+1. Instale XAMPP (gratis):  https://www.apachefriends.org/es/download.html
+   Trae PHP y la base de datos MySQL. Solo se instala una vez.
+
+2. Descomprima esta carpeta donde quiera, por ejemplo en Documentos.
+   No la abra desde dentro del ZIP.
+
+3. Doble clic en   iniciar.bat     (en Mac o Linux:  ./iniciar.sh )
+   La primera vez crea la base de datos con ejemplos y abre el sistema en
+   http://127.0.0.1:8080
+
+4. Ingrese con cualquiera de estos usuarios. Clave de todos:  Power2026!
+      admin@power.hn       Administrador: todo, incluida la Configuracion
+      gerente1@power.hn    Gerente de tienda
+      caja1@power.hn       Cajero o mesero
+
+Para apagarlo, cierre la ventana negra. Sus datos se conservan.
+
+
+TOMAR PEDIDOS DESDE CELULARES
+-----------------------------
+Doble clic en   iniciar-en-red.bat   La ventana muestra la direccion que se
+escribe en los celulares o tablets conectados al MISMO WiFi. Si Windows
+pregunta, permita el acceso en redes privadas. Antes de usarlo asi, cambie
+las claves de ejemplo (Configuracion > Usuarios y roles).
+
+
+PROBAR CON UN MENU DE RESTAURANTE
+---------------------------------
+Entre como administrador a Catalogo > Productos > Carga masiva y elija
+docs/ejemplos/menu_restaurante.csv  (94 platos y bebidas de ejemplo).
+Para el menu real del cliente, copie ese archivo y cambie las filas en Excel.
+
+
+SI ALGO FALLA
+-------------
+"MySQL no esta encendido"  Abra el Panel de Control de XAMPP y presione
+                           Start en MySQL. Luego abra iniciar.bat otra vez.
+"rechazo el usuario"       Su MySQL tiene clave. Copie config/config.example.php
+                           con el nombre config.php y escriba la suya.
+Empezar de cero            Borre la base power_pos en http://localhost/phpmyadmin
+                           y abra iniciar.bat. Se pierden todos los datos.
+
+
+ANTES DE USARLO CON CLIENTES REALES
+-----------------------------------
+- Los CAI, el RTN y la empresa de ejemplo son FICTICIOS: cambielos en
+  Configuracion por los de la resolucion de la SAR.
+- Confirme con un contador los porcentajes de tercera edad, cuarta edad y
+  discapacidad, y su tratamiento de ISV.
+- Cambie todas las claves de ejemplo y haga copias de seguridad de la base.
