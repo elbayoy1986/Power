@@ -191,7 +191,7 @@ layout_inicio('Compras', 'compras', $db);
         document.getElementById('c-total').textContent = lps(sub + isv);
       }
       document.getElementById('c-agregar').addEventListener('click', () => agregar());
-      (previas.length ? previas : [{}, {}]).forEach(agregar);
+      (previas.length ? previas : [{}]).forEach((v) => agregar(v));
     })();
   </script>
 </section>
