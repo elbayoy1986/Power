@@ -8,6 +8,7 @@ use App\Catalogo\CatalogoRepository;
 use App\Support\Auth;
 use App\Support\Database;
 use App\Ventas\CarritoService;
+use App\Ventas\CuentasService;
 use App\Ventas\FacturacionService;
 
 header('Content-Type: application/json; charset=utf-8');
@@ -25,6 +26,7 @@ $tiendaId = Auth::tiendaId();
 $db = Database::pdo();
 $catalogo = new CatalogoRepository($db);
 $carrito = new CarritoService($catalogo);
+$cuentas = new CuentasService($db, $carrito);
 $entrada = json_decode(file_get_contents('php://input') ?: '[]', true) ?: [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -46,7 +48,37 @@ try {
 
         case 'cotizar':
             $legalId = !empty($entrada['descuento_legal_id']) ? (int) $entrada['descuento_legal_id'] : null;
-            responder($carrito->cotizar($tiendaId, $entrada['items'] ?? [], $legalId));
+            $guardadas = !empty($entrada['cuenta_id']) && $cuentas->obtener((int) $entrada['cuenta_id'], $tiendaId)
+                ? $cuentas->lineas((int) $entrada['cuenta_id']) : [];
+            responder($carrito->cotizar($tiendaId, $entrada['items'] ?? [], $legalId, null, $guardadas));
+
+        // ---------- Mesas y cuentas en espera ----------
+        case 'cuenta_guardar':
+            $id = $cuentas->guardar($tiendaId, $usuario['id'], $entrada);
+            $_SESSION['flash'] = $cuentas->obtener($id, $tiendaId)['titulo'] . ': pedido guardado en espera.';
+            responder(['cuenta_id' => $id]);
+
+        case 'cuenta_retirar':
+            $id = (int) ($entrada['cuenta_id'] ?? 0);
+            $cuentas->retirar($id, $tiendaId, (int) ($entrada['linea_id'] ?? 0), (int) ($entrada['cantidad'] ?? 0), (string) ($entrada['motivo'] ?? ''), $usuario['id']);
+            responder(['abierta' => $cuentas->obtener($id, $tiendaId)['estado'] === 'ABIERTA']);
+
+        case 'cuenta_cancelar':
+            $cuentas->cancelar((int) ($entrada['cuenta_id'] ?? 0), $tiendaId, (string) ($entrada['motivo'] ?? ''), $usuario['id']);
+            $_SESSION['flash'] = 'Cuenta cancelada. Quedó registrada con su motivo.';
+            responder(['ok' => true]);
+
+        case 'cuenta_mover':
+            $id = (int) ($entrada['cuenta_id'] ?? 0);
+            $cuentas->mover($id, $tiendaId, !empty($entrada['mesa_id']) ? (int) $entrada['mesa_id'] : null, (string) ($entrada['nombre'] ?? ''));
+            $_SESSION['flash'] = 'La cuenta ahora está en ' . $cuentas->obtener($id, $tiendaId)['titulo'] . '.';
+            responder(['ok' => true]);
+
+        case 'cuenta_dividir':
+            $destino = $cuentas->dividir((int) ($entrada['cuenta_id'] ?? 0), $tiendaId, (array) ($entrada['cantidades'] ?? []),
+                !empty($entrada['destino_id']) ? (int) $entrada['destino_id'] : null, (string) ($entrada['nombre'] ?? ''), $usuario['id']);
+            $_SESSION['flash'] = 'Artículos pasados a la cuenta ' . $cuentas->obtener($destino, $tiendaId)['titulo'] . '.';
+            responder(['destino_id' => $destino, 'abierta' => $cuentas->obtener((int) $entrada['cuenta_id'], $tiendaId)['estado'] === 'ABIERTA']);
 
         case 'facturar':
             $turno = (new CajaService($db))->turnoAbierto($usuario['id']);

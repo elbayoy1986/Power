@@ -37,7 +37,7 @@ final class FacturacionService
         // Cuenta en espera (mesa): se factura todo lo guardado más lo que se haya agregado al cobrar
         $cuentaId = !empty($datos['cuenta_id']) ? (int) $datos['cuenta_id'] : null;
         $cuentas = new CuentasService($this->db, $this->carrito);
-        $guardadas = $cuentaId ? $cuentas->lineas($cuentaId) : [];
+        $guardadas = $cuentaId ? $cuentas->porCobrar($cuentaId, $tiendaId) : [];
         $enviadas = array_filter(array_column($datos['items'] ?? [], 'cuenta_linea_id'));
         if (array_diff(array_keys($guardadas), array_map('intval', $enviadas))) {
             throw new DomainException('La cuenta cambió en otro equipo. Vuelva a abrirla desde Mesas y revise el total antes de cobrar.');

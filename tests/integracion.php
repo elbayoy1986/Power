@@ -19,7 +19,9 @@ use App\Support\Menu;
 use App\Support\Parametros;
 use App\Inventario\InventarioService;
 use App\Support\Database;
+use App\Catalogo\PromocionesService;
 use App\Ventas\CarritoService;
+use App\Ventas\CuentasService;
 use App\Ventas\FacturacionService;
 
 $db = Database::pdo();
@@ -374,8 +376,8 @@ prueba('guardar parámetros y leerlos', function () use ($par) {
 });
 prueba('menú de tienda para cajero y gerente de tienda; menú administrativo para oficina central', function () {
     $u = fn (string $rol, ?int $tienda) => ['id' => 9, 'nombre' => 'X', 'rol' => $rol, 'tienda_id' => $tienda];
-    igual(['Vender', 'Turno de caja', 'Facturas'], array_column(Menu::para($u('CAJERO', 1)), 'texto'), 'cajero');
-    igual(['Vender', 'Turno de caja', 'Facturas', 'Mi tienda'], array_column(Menu::para($u('GERENTE', 1)), 'texto'), 'gerente de tienda');
+    igual(['Vender', 'Mesas', 'Turno de caja', 'Facturas'], array_column(Menu::para($u('CAJERO', 1)), 'texto'), 'cajero');
+    igual(['Vender', 'Mesas', 'Turno de caja', 'Facturas', 'Mi tienda'], array_column(Menu::para($u('GERENTE', 1)), 'texto'), 'gerente de tienda');
     igual(['Tablero', 'Ventas', 'Catálogo', 'Abastecimiento'], array_column(Menu::para($u('GERENTE', null)), 'texto'), 'gerente central');
     igual(['Tablero', 'Ventas', 'Catálogo', 'Abastecimiento', 'Configuración'], array_column(Menu::para($u('ADMIN', null)), 'texto'), 'administrador');
 });
@@ -385,6 +387,162 @@ prueba('permisos: el catálogo y la configuración son de oficina central', func
     igual([true, false], array_map(fn ($p) => Menu::puede($u('GERENTE', null), $p), ['productos', 'configuracion']), 'gerente central');
     igual([false, false, true, true], array_map(fn ($p) => Menu::puede($u('CAJERO', 1), $p), ['inventario', 'erp', 'facturas', 'cuenta']), 'cajero');
     igual(false, Menu::puede($u('ADMIN', null), 'pagina-que-no-existe'), 'página desconocida');
+});
+
+echo "Mesas y cuentas en espera\n";
+$catM = new CatalogoRepository($db);
+$carM = new CarritoService($catM);
+$ctas = new CuentasService($db, $carM);
+$mesa = fn (string $n) => (int) $db->query("SELECT id FROM mesas WHERE tienda_id = $T AND nombre = '$n'")->fetchColumn();
+$fila = fn (int $id) => $db->query("SELECT * FROM cuentas WHERE id = $id")->fetch();
+$prod = fn (int $id, int $q = 1) => ['tipo' => 'PRODUCTO', 'producto_id' => $id, 'cantidad' => $q];
+$todo = fn (int $id) => array_map(fn ($l) => ['cuenta_linea_id' => $l], array_keys($ctas->lineas($id)));
+$totalC = fn (int $id) => $ctas->cotizar($T, $ctas->lineas($id))['resumen']['total'];
+$ids = fn (int $id) => array_column($ctas->lineas($id), 'cuenta_linea_id', 'descripcion');
+$cta = $turnoM = 0;
+prueba('abrir la cuenta de una mesa y agregar otra ronda no factura ni mueve inventario', function () use ($ctas, $db, $mesa, $prod, $totalC, $T, $CAJERO, &$cta) {
+    [$v, $e] = [(int) $db->query('SELECT COUNT(*) FROM ventas')->fetchColumn(), existencia($T, 4)];
+    $cta = $ctas->guardar($T, $CAJERO, ['mesa_id' => $mesa('Mesa 1'), 'items' => [$prod(4, 2), $prod(14)]]);
+    igual($cta, $ctas->guardar($T, $CAJERO, ['cuenta_id' => $cta, 'items' => [$prod(14, 2)]]));
+    igual(2 * 13500 + 3 * 5500, $totalC($cta), 'total acumulado');
+    igual([$v, $e], [(int) $db->query('SELECT COUNT(*) FROM ventas')->fetchColumn(), existencia($T, 4)]);
+});
+prueba('dos meseros no abren sin querer dos cuentas en la misma mesa; a propósito sí', function () use ($ctas, $mesa, $prod, $T, $ADMIN) {
+    rechaza('ya tiene una cuenta abierta', fn () => $ctas->guardar($T, $ADMIN, ['mesa_id' => $mesa('Mesa 1'), 'items' => [$prod(9)]]));
+    $otra = $ctas->guardar($T, $ADMIN, ['mesa_id' => $mesa('Mesa 1'), 'otra' => true, 'nombre' => 'Ana', 'items' => [$prod(9)]]);
+    igual('Mesa 1 · Ana', $ctas->obtener($otra, $T)['titulo']);
+    $ctas->cancelar($otra, $T, 'Prueba terminada', $ADMIN);
+});
+prueba('en espera sin mesa exige un nombre; sin artículos no se guarda', function () use ($ctas, $prod, $T, $CAJERO) {
+    rechaza('nombre', fn () => $ctas->guardar($T, $CAJERO, ['items' => [$prod(9)]]));
+    rechaza('No hay artículos', fn () => $ctas->guardar($T, $CAJERO, ['nombre' => 'Luis', 'items' => []]));
+});
+prueba('la mesa conserva el precio del momento en que se pidió, aunque luego suba o se desactive', function () use ($ctas, $db, $mesa, $prod, $totalC, $T, $CAJERO) {
+    $c = $ctas->guardar($T, $CAJERO, ['mesa_id' => $mesa('Mesa 2'), 'items' => [$prod(5)]]);
+    $db->exec('UPDATE productos SET precio_centavos = 99900, activo = 0 WHERE id = 5');
+    igual(15000, $totalC($c));
+    $db->exec('UPDATE productos SET precio_centavos = 15000, activo = 1 WHERE id = 5');
+    $ctas->cancelar($c, $T, 'Prueba terminada', $CAJERO);
+});
+prueba('la hora feliz vale por la hora del pedido, no por la del pago', function () use ($db, $mesa, $prod, $T, $CAJERO) {
+    $db->exec("INSERT INTO promociones (id, nombre, tipo, porcentaje, fecha_inicio, fecha_fin, hora_inicio, hora_fin) VALUES (700, 'Hora feliz', 'PORCENTAJE', 50, '2020-01-01', '2099-01-01', '17:00:00', '18:59:59')");
+    $db->exec("INSERT INTO promocion_items (promocion_id, producto_id) VALUES (700, 14)");
+    $c2 = new CuentasService($db, new CarritoService(new CatalogoRepository($db)));
+    $dia = date('Y-m-d');
+    $c = $c2->guardar($T, $CAJERO, ['mesa_id' => $mesa('Mesa 3'), 'items' => [$prod(14, 2)]], new DateTimeImmutable("$dia 18:30"));
+    $c2->guardar($T, $CAJERO, ['cuenta_id' => $c, 'items' => [$prod(14)]], new DateTimeImmutable("$dia 20:00"));
+    igual(2 * 2750 + 5500, $c2->cotizar($T, $c2->lineas($c))['resumen']['total'], '2 con 50 % y 1 a precio normal');
+    $c2->cancelar($c, $T, 'Prueba terminada', $CAJERO);
+    $db->exec('DELETE FROM promocion_items WHERE promocion_id = 700');
+    $db->exec('DELETE FROM promociones WHERE id = 700');
+});
+prueba('quitar un artículo guardado exige motivo y queda registrado', function () use ($ctas, $db, $ids, $totalC, $T, $CAJERO, &$cta) {
+    $l = $ids($cta)['Pollo Frito 2 piezas'];
+    rechaza('motivo', fn () => $ctas->retirar($cta, $T, $l, 1, ' ', $CAJERO));
+    rechaza('de 1 a 2', fn () => $ctas->retirar($cta, $T, $l, 3, 'Se equivocó', $CAJERO));
+    $ctas->retirar($cta, $T, $l, 1, 'Se equivocó el mesero', $CAJERO);
+    igual(13500 + 3 * 5500, $totalC($cta));
+    $r = $db->query("SELECT * FROM cuenta_retiros WHERE cuenta_id = $cta")->fetch();
+    igual([1, 13500, 'Se equivocó el mesero', $CAJERO], [(int) $r['cantidad'], (int) $r['monto'], $r['motivo'], (int) $r['usuario_id']]);
+});
+prueba('dividir: cada cuenta queda con lo suyo y la suma no cambia', function () use ($ctas, $ids, $totalC, $T, $CAJERO, &$cta) {
+    $antes = $totalC($cta);
+    $lineas = $ctas->lineas($cta);
+    $cervezas2 = array_key_first(array_filter($lineas, fn ($l) => $l['descripcion'] === 'Cerveza Nacional' && $l['cantidad'] === 2));
+    rechaza('al menos un artículo', fn () => $ctas->dividir($cta, $T, array_map(fn ($l) => $l['cantidad'], $lineas), null, '', $CAJERO));
+    rechaza('de 1 a 2', fn () => $ctas->dividir($cta, $T, [$cervezas2 => 3], null, '', $CAJERO));
+    rechaza('Elija qué', fn () => $ctas->dividir($cta, $T, [], null, '', $CAJERO));
+    $b = $ctas->dividir($cta, $T, [$cervezas2 => 1], null, '', $CAJERO);
+    igual('Mesa 1 · Cuenta 2', $ctas->obtener($b, $T)['titulo']);
+    igual([5500, $antes], [$totalC($b), $totalC($cta) + $totalC($b)]);
+    $ctas->dividir($b, $T, [array_key_first($ctas->lineas($b)) => 1], $cta, '', $CAJERO);
+    igual([$antes, 'CANCELADA', []], [$totalC($cta), $ctas->obtener($b, $T)['estado'], $ctas->lineas($b)], 'unir de nuevo');
+});
+prueba('mover la cuenta a otra mesa', function () use ($ctas, $mesa, $T, &$cta) {
+    $ctas->mover($cta, $T, $mesa('Mesa 7'));
+    igual('Mesa 7', $ctas->obtener($cta, $T)['titulo']);
+    rechaza('nombre', fn () => $ctas->mover($cta, $T, null));
+});
+prueba('una sucursal no ve ni toca las cuentas de otra', function () use ($ctas, $prod, $T2, $CAJERO, &$cta) {
+    igual(null, $ctas->obtener($cta, $T2));
+    rechaza('no encontrada', fn () => $ctas->guardar($T2, $CAJERO, ['cuenta_id' => $cta, 'items' => [$prod(9)]]));
+});
+prueba('no se cobra una cuenta a la que le agregaron algo mientras tanto, ni omitiendo artículos', function () use ($ctas, $fact, $caja, $prod, $todo, $T, $CAJERO, $ADMIN, &$cta, &$turnoM) {
+    $turnoM = $caja->abrir($T, $CAJERO, 0);
+    $vista = $todo($cta);
+    $ctas->guardar($T, $ADMIN, ['cuenta_id' => $cta, 'items' => [$prod(12)]]);
+    rechaza('cambió en otro equipo', fn () => $fact->emitir($T, $CAJERO, $turnoM, ['cuenta_id' => $cta, 'items' => $vista, 'forma_pago' => 'TARJETA']));
+    rechaza('cambió en otro equipo', fn () => $fact->emitir($T, $CAJERO, $turnoM, ['cuenta_id' => $cta, 'items' => [...$todo($cta), $todo($cta)[0]], 'forma_pago' => 'TARJETA']));
+    igual('ABIERTA', $ctas->obtener($cta, $T)['estado']);
+});
+prueba('cobrar: factura lo guardado más lo agregado al pagar, descarga inventario y libera la mesa', function () use ($ctas, $db, $fact, $fila, $prod, $todo, $totalC, $mesa, $T, $CAJERO, &$cta, &$turnoM) {
+    [$espera, $inv] = [$totalC($cta) + 3500, existencia($T, 14)];
+    $r = $fact->emitir($T, $CAJERO, $turnoM, ['cuenta_id' => $cta, 'items' => [...$todo($cta), $prod(9)], 'forma_pago' => 'TARJETA']);
+    igual($espera, $r['total']);
+    igual([$inv - 3, 'COBRADA', $r['venta_id']], [existencia($T, 14), $fila($cta)['estado'], (int) $fila($cta)['venta_id']]);
+    rechaza('ya se cobró', fn () => $fact->emitir($T, $CAJERO, $turnoM, ['cuenta_id' => $cta, 'items' => [$prod(9)], 'forma_pago' => 'TARJETA']));
+    igual([], array_values(array_filter($ctas->tablero($T)['mesas'], fn ($m) => (int) $m['id'] === $mesa('Mesa 7')))[0]['cuentas'], 'mesa libre');
+});
+prueba('dividida la cuenta, cada quien recibe su factura; tercera edad solo en la suya', function () use ($ctas, $fact, $caja, $mesa, $prod, $todo, $T, $CAJERO, &$turnoM) {
+    $a = $ctas->guardar($T, $CAJERO, ['mesa_id' => $mesa('Mesa 4'), 'items' => [$prod(4, 2)]]);
+    $b = $ctas->dividir($a, $T, [array_key_first($ctas->lineas($a)) => 1], null, 'Don Julio', $CAJERO);
+    $fa = $fact->emitir($T, $CAJERO, $turnoM, ['cuenta_id' => $a, 'items' => $todo($a), 'forma_pago' => 'TARJETA']);
+    $fb = $fact->emitir($T, $CAJERO, $turnoM, ['cuenta_id' => $b, 'items' => $todo($b), 'forma_pago' => 'TARJETA', 'descuento_legal_id' => 1, 'beneficiario_documento' => '0801195000123']);
+    igual([13500, 10125], [$fa['total'], $fb['total']]);
+    igual(false, $fa['numero'] === $fb['numero']);
+    $caja->cerrar($turnoM, $CAJERO, [], '');
+});
+prueba('administrar mesas: numeración continua, nombres únicos y no se desactiva una ocupada', function () use ($ctas, $db, $mesa, $prod, $T, $CAJERO) {
+    $ctas->agregarMesas($T, 'Mesa', 'VIP', 2);
+    igual([true, true], [$mesa('Mesa 9') > 0, $mesa('Mesa 10') > 0]);
+    rechaza('Ya existe', fn () => $ctas->editarMesa($mesa('Mesa 9'), $T, 'Mesa 10', 'VIP', 1));
+    $c = $ctas->guardar($T, $CAJERO, ['mesa_id' => $mesa('Mesa 9'), 'items' => [$prod(9)]]);
+    rechaza('cuenta abierta', fn () => $ctas->alternarMesa($mesa('Mesa 9'), $T));
+    $ctas->retirar($c, $T, array_key_first($ctas->lineas($c)), 1, 'Se fue el cliente', $CAJERO);
+    igual('CANCELADA', $ctas->obtener($c, $T)['estado'], 'al quedar vacía se libera la mesa');
+    $ctas->alternarMesa($mesa('Mesa 9'), $T);
+});
+
+echo "Menú grande: promociones, combos y carga desde Excel\n";
+$promosS = new PromocionesService($db);
+$promo = fn (array $d) => $d + ['nombre' => 'Prueba', 'items_a' => ['K:3'], 'fecha_inicio' => date('Y-m-d'), 'fecha_fin' => date('Y-m-d')];
+prueba('una promoción incompleta o fuera de rango no se guarda', function () use ($promosS, $promo) {
+    rechaza('sin precio', fn () => $promosS->crear($promo(['tipo' => 'MIX_PRECIO', 'cantidad_n' => '2', 'precio' => ''])));
+    rechaza('Lleva N', fn () => $promosS->crear($promo(['tipo' => 'MIX_PRECIO', 'cantidad_n' => '', 'precio' => '100'])));
+    rechaza('N debe ser mayor', fn () => $promosS->crear($promo(['tipo' => 'NXM', 'cantidad_n' => '2', 'cantidad_m' => '0'])));
+    rechaza('máximo 100', fn () => $promosS->crear($promo(['tipo' => 'PORCENTAJE', 'porcentaje' => '150'])));
+    rechaza('artículos premio', fn () => $promosS->crear($promo(['tipo' => 'X_LLEVA_Y', 'porcentaje' => '50'])));
+    rechaza('anterior', fn () => $promosS->crear($promo(['tipo' => 'PORCENTAJE', 'porcentaje' => '10', 'fecha_fin' => '2020-01-01'])));
+});
+prueba('promoción de 18:00 a 02:00: vale a las 21:00 y a la 1:00, no al mediodía', function () use ($promosS, $promo, $db, $T) {
+    $id = $promosS->crear($promo(['tipo' => 'PORCENTAJE', 'porcentaje' => '20', 'hora_inicio' => '18:00', 'hora_fin' => '02:00', 'tiendas' => [$T]]));
+    $vale = fn (string $h) => in_array($id, array_column((new CatalogoRepository($db))->promocionesVigentes($T, new DateTimeImmutable(date('Y-m-d') . " $h")), 'id'), true);
+    igual([true, true, false], [$vale('21:00'), $vale('01:00'), $vale('12:00')]);
+    $db->exec("UPDATE promociones SET activa = 0 WHERE id = $id");
+});
+prueba('un producto desactivado deja de ofrecerse en los combos', function () use ($db, $T) {
+    $car = new CarritoService(new CatalogoRepository($db));
+    $db->exec('UPDATE productos SET activo = 0 WHERE id = 9');
+    rechaza('no pertenecen', fn () => $car->cotizar($T, [['tipo' => 'COMBO', 'combo_id' => 1, 'cantidad' => 1, 'opciones' => [1, 6, 9, 11]]], null));
+    $db->exec('UPDATE productos SET activo = 0 WHERE id = 10');
+    igual(false, in_array(2, array_column((new CatalogoRepository($db))->combos(), 'id')), 'Combo Pollo sin ninguna bebida disponible');
+    $db->exec('UPDATE productos SET activo = 1 WHERE id IN (9, 10)');
+});
+prueba('un producto que está en un grupo opcional y en otro obligatorio se asigna al que se eligió', function () use ($db, $T) {
+    $db->exec("INSERT INTO combos (id, categoria_id, nombre, precio_centavos) VALUES (900, 1, 'Almuerzo', 15000)");
+    $db->exec("INSERT INTO combo_grupos (id, combo_id, nombre, min_sel, max_sel, orden) VALUES (901, 900, 'Extra', 0, 1, 1), (902, 900, 'Acompañante', 1, 1, 2)");
+    $db->exec("INSERT INTO combo_opciones (grupo_id, producto_id, recargo_centavos) VALUES (901, 6, 2500), (902, 6, 0), (902, 8, 0)");
+    $car = new CarritoService(new CatalogoRepository($db));
+    $t = fn (array $o) => $car->cotizar($T, [['tipo' => 'COMBO', 'combo_id' => 900, 'cantidad' => 1, 'opciones' => $o]], null)['resumen']['total'];
+    igual([15000, 17500], [$t([902 => [6]]), $t([901 => [6], 902 => [8]])]);
+    rechaza('Seleccione 1', fn () => $t([901 => [6]]));
+    rechaza('de más', fn () => $t([902 => [6, 8]]));
+    rechaza('no pertenecen', fn () => $t([902 => [6], 5 => [1]]));
+});
+prueba('CSV guardado por Excel en Windows (ANSI) conserva los acentos', function () use ($db, $inv) {
+    $s = new ProductosService($db, $inv);
+    $s->importarCsv(mb_convert_encoding("sku;nombre;categoria;precio;impuesto\nPL-01;Plato típico catracho;Platos fuertes;185,00;G15\n", 'Windows-1252', 'UTF-8'));
+    igual('Plato típico catracho', $db->query("SELECT nombre FROM productos WHERE sku = 'PL-01'")->fetchColumn());
 });
 
 echo "\n$ok/" . ($ok + $fallos) . " pruebas de integración OK\n";

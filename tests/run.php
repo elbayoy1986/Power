@@ -112,6 +112,17 @@ $s = $r['resumen'];
 igual('cuadra', $s['total'], $s['importe_gravado_15'] + $s['isv_15'] + $s['importe_gravado_18'] + $s['isv_18'] + $s['importe_exento']);
 igual('subtotal - descuentos = total', $s['total'], $s['subtotal'] - $s['descuento_promos'] - $s['descuento_legal']);
 
+echo "Promociones mal configuradas nunca regalan producto\n";
+$p4 = fn (array $d) => $m->calcular([$linea('Pollo', 13500, 2, ref: 4, cat: 3)], [$d + ['id' => 9, 'nombre' => 'x', 'items_a' => [['categoria_id' => 3]], 'items_b' => [['categoria_id' => 3]]]])['resumen']['total'];
+igual('mix & match sin precio', 27000, $p4(['tipo' => 'MIX_PRECIO', 'cantidad_n' => 2, 'precio' => 0]));
+igual('mix & match sin cantidad', 27000, $p4(['tipo' => 'MIX_PRECIO', 'cantidad_n' => 0, 'precio' => 100]));
+igual('NxM sin cantidades', 27000, $p4(['tipo' => 'NXM', 'cantidad_n' => 0, 'cantidad_m' => 0]));
+igual('lleva 2 paga 0', 27000, $p4(['tipo' => 'NXM', 'cantidad_n' => 2, 'cantidad_m' => 0]));
+igual('porcentaje de 150', 27000, $p4(['tipo' => 'PORCENTAJE', 'porcentaje' => 150]));
+igual('una línea pedida fuera de la promoción no participa', 27000, $m->calcular(
+    [['promos' => []] + $linea('Pollo', 13500, 2, ref: 4, cat: 3)],
+    [['id' => 9, 'nombre' => 'x', 'tipo' => 'PORCENTAJE', 'porcentaje' => 50, 'items_a' => [['categoria_id' => 3]]]])['resumen']['total']);
+
 echo "Prorrateo\n";
 igual('residuo mayor', [34, 33, 33], PricingEngine::prorratear(100, [1, 1, 1]));
 

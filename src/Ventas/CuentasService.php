@@ -245,6 +245,13 @@ final class CuentasService
 
     // ---------- Cobrar (dentro de la transacción de FacturacionService) ----------
 
+    /** Líneas de una cuenta por cobrar; se detiene si no existe, ya se cobró o se canceló. */
+    public function porCobrar(int $cuentaId, int $tiendaId): array
+    {
+        self::exigirAbierta($this->obtener($cuentaId, $tiendaId));
+        return $this->lineas($cuentaId);
+    }
+
     /**
      * Bloquea la cuenta y comprueba que lo que se va a facturar es exactamente lo que tiene:
      * si alguien agregó, quitó o dividió algo mientras se cobraba, se detiene.
@@ -351,7 +358,11 @@ final class CuentasService
     {
         $st = $this->db->prepare('SELECT * FROM cuentas WHERE id = ? AND tienda_id = ? FOR UPDATE');
         $st->execute([$cuentaId, $tiendaId]);
-        $c = $st->fetch();
+        return self::exigirAbierta($st->fetch() ?: null);
+    }
+
+    private static function exigirAbierta(?array $c): array
+    {
         if (!$c) {
             throw new DomainException('Cuenta no encontrada en esta sucursal.');
         }

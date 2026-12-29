@@ -70,6 +70,8 @@ layout_inicio('Turno de caja', 'caja', $db);
           <dt>Retiros de efectivo</dt><dd>−<?= lps($rc['retiros']) ?></dd>
           <dt class="total">Efectivo esperado</dt><dd class="total" id="esperado" data-c="<?= $rc['efectivo_esperado'] ?>"><?= lps($rc['efectivo_esperado']) ?></dd>
         </dl>
+        <?php $sinCobrar = (new App\Ventas\CuentasService($db, new App\Ventas\CarritoService(new App\Catalogo\CatalogoRepository($db))))->abiertas((int) $aCerrar['tienda_id']);
+        if ($sinCobrar): ?><p class="aviso">Hay <?= $sinCobrar ?> cuenta(s) de mesa sin cobrar. Si cierra ahora, las cobrará el siguiente turno. <a href="index.php?p=mesas">Ver mesas</a></p><?php endif; ?>
         <p class="tenue chico">Tarjeta, transferencia y la parte no efectiva del pago mixto no se cuentan en caja; aparecen en el reporte de cierre.</p>
       </div>
       <form method="post" id="form-arqueo">

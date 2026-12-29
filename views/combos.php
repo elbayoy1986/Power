@@ -33,7 +33,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $grupoId = (int) $db->lastInsertId();
         foreach ($g['opciones'] as $pid => $o) {
             if (!empty($o['on'])) {
-                $stO->execute([$grupoId, (int) $pid, Money::aCentavos($o['recargo'] ?: 0), (int) (($g['defecto'] ?? '') == $pid)]);
+                $stO->execute([$grupoId, (int) $pid, Money::aCentavos(($o['recargo'] ?? '') ?: 0), (int) (($g['defecto'] ?? '') == $pid)]);
             }
         }
     }
@@ -101,12 +101,13 @@ layout_inicio('Combos', 'combos', $db);
           <label>Mín. <input data-campo="min" type="number" min="0" value="1"></label>
           <label>Máx. <input data-campo="max" type="number" min="1" value="1"></label>
         </div>
+        <input type="search" class="filtro-op" placeholder="Filtrar productos…" aria-label="Filtrar productos">
         <div class="opciones-tabla">
           <?php foreach ($productos as $p): ?>
-            <div class="opcion-fila">
+            <div class="opcion-fila" data-nombre="<?= e(mb_strtolower($p['nombre'] . ' ' . $p['categoria'])) ?>">
               <label><input type="checkbox" data-op="<?= $p['id'] ?>" data-sub="on" value="1"> <?= e($p['nombre']) ?></label>
-              <input data-op="<?= $p['id'] ?>" data-sub="recargo" inputmode="decimal" placeholder="Recargo L" aria-label="Recargo">
-              <label class="chico"><input type="radio" data-def="<?= $p['id'] ?>"> Defecto</label>
+              <input data-op="<?= $p['id'] ?>" data-sub="recargo" inputmode="decimal" placeholder="Recargo L" aria-label="Recargo" disabled>
+              <label class="chico"><input type="radio" data-def="<?= $p['id'] ?>" disabled> Defecto</label>
             </div>
           <?php endforeach; ?>
         </div>
@@ -127,6 +128,20 @@ layout_inicio('Combos', 'combos', $db);
       nodo.querySelectorAll('[data-def]').forEach((el) => { el.name = `grupos[${n}][defecto]`; el.value = el.dataset.def; });
       document.getElementById('grupos-nuevos').appendChild(nodo);
     };
+    const zona = document.getElementById('grupos-nuevos');
+    // Solo viajan los productos marcados: con menús grandes el formulario pasaría el límite de campos de PHP
+    zona.addEventListener('change', (e) => {
+      if (e.target.dataset.sub !== 'on') return;
+      e.target.closest('.opcion-fila').querySelectorAll('[data-sub=recargo], [data-def]').forEach((x) => { x.disabled = !e.target.checked; });
+    });
+    const plano = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    zona.addEventListener('input', (e) => {
+      if (!e.target.classList.contains('filtro-op')) return;
+      const q = plano(e.target.value.trim());
+      e.target.closest('fieldset').querySelectorAll('.opcion-fila').forEach((f) => {
+        f.hidden = q !== '' && !plano(f.dataset.nombre).includes(q) && !f.querySelector('[data-sub=on]').checked;
+      });
+    });
     document.getElementById('agregar-grupo').addEventListener('click', agregar);
     agregar();
   })();

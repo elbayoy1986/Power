@@ -26,6 +26,8 @@ final class Menu
      */
     public const RUTAS = [
         'pos'           => ['pos', self::TODOS, false],
+        'mesas'         => ['mesas', self::TODOS, false],
+        'precuenta'     => ['precuenta', self::TODOS, false],
         'factura'       => ['factura', self::TODOS, false],
         'facturas'      => ['facturas', self::TODOS, false],
         'caja'          => ['caja', self::TODOS, false],
@@ -100,6 +102,7 @@ final class Menu
     {
         return [
             ['texto' => 'Vender', 'p' => 'pos'],
+            ['texto' => 'Mesas', 'p' => 'mesas'],
             ['texto' => 'Turno de caja', 'p' => 'caja'],
             ['texto' => 'Facturas', 'p' => 'facturas'],
             ['texto' => 'Mi tienda', 'hijos' => [
@@ -122,6 +125,7 @@ final class Menu
                 ['texto' => 'Facturas', 'p' => 'facturas', 'nota' => 'Consulta y reimpresión, todas las sucursales'],
                 ['texto' => 'Turnos de caja', 'p' => 'caja', 'nota' => 'Aperturas, cierres y arqueos'],
                 ['texto' => 'Vender', 'p' => 'pos', 'nota' => 'Caja en la sucursal seleccionada'],
+                ['texto' => 'Mesas', 'p' => 'mesas', 'nota' => 'Cuentas abiertas y en espera'],
             ]],
             ['texto' => 'Catálogo', 'hijos' => [
                 ['texto' => 'Productos', 'p' => 'productos', 'nota' => 'Alta, precios y carga masiva'],
