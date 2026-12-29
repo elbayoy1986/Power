@@ -20,20 +20,22 @@ ol li::before{content:counter(n);font:800 22px/1 Archivo;color:#d9381e;text-alig
 h3{font-size:16px;font-weight:700;line-height:1.3}
 .tel{width:176px;border-radius:14px;border:1px solid #d8d0c8;display:block}
 figcaption{font-size:13px;color:#5d534b;margin-top:7px;line-height:1.35}
-.dos{padding:46px 54px 0}
+.dos{padding:36px 54px 0}
 .mas{display:grid;grid-template-columns:1fr 154px;gap:40px;margin-top:20px}
-.lista{display:grid;grid-template-columns:1fr 1fr;gap:26px 28px;align-content:start;font-size:15px}
+.lista{display:grid;grid-template-columns:1fr 1fr;gap:17px 28px;align-content:start;font-size:14.5px}
 .lista p{margin-top:2px}
-.fac{width:154px;border:1px solid #d8d0c8;display:block;padding:6px;background:#fff}
-.costo{position:absolute;left:0;right:0;bottom:0;background:#fff3d6;padding:32px 54px 34px}
-.cab{display:grid;grid-template-columns:270px 1fr;gap:30px;align-items:start}
-.precio b{display:block;font-size:54px;line-height:1;font-weight:800;color:#b92c14;margin-top:10px;white-space:nowrap}
-.precio p{margin-top:8px}
+.fac{width:148px;border:1px solid #d8d0c8;display:block;padding:6px;background:#fff}
+.costo{position:absolute;left:0;right:0;bottom:0;background:#fff3d6;padding:26px 54px 28px}
+.isv{margin-top:3px}
+.planes{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin:16px 0 12px}
+.planes b{display:block;font:800 48px/1 Archivo,Inter,sans-serif;color:#b92c14;margin-top:5px;white-space:nowrap}
+.planes p{margin-top:7px}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 th,td{text-align:left;padding:8px 0;border-bottom:1px solid #dcc48b;vertical-align:top}
 th{font-size:13px;font-weight:700}
 td+td,th+th{text-align:right;white-space:nowrap;padding-left:16px}
-.notas{display:grid;grid-template-columns:1fr 1fr 1fr;gap:26px;margin-top:22px}
+td+td{font-weight:700}
+.notas{display:grid;grid-template-columns:1fr 1fr 1fr;gap:26px;margin-top:16px}
 .notas p{margin-top:3px;font-size:13.5px}
 </style></head><body>
 <section class="hoja">
@@ -57,21 +59,24 @@ td+td,th+th{text-align:right;white-space:nowrap;padding-left:16px}
     <div><h3>Combos</h3><p>Con opciones a elegir y recargos: tamaño, bebida, acompañante.</p></div>
     <div><h3>Promociones</h3><p>2 × 1, varios por un precio o porcentaje, por día y por hora.</p></div>
     <div><h3>Compras e inventario</h3><p>Las ventas descuentan existencias por producto. Registra compras, mermas y traslados.</p></div>
-    <div><h3>Varias sucursales</h3><p>Cada una con su CAI, sus mesas y su caja. La oficina central ve todo junto.</p></div>
+    <div><h3>Listo para crecer</h3><p>Si abre otro restaurante, tendrá su CAI, sus mesas y su caja, y usted verá todo junto.</p></div>
     <div><h3>Para llevar</h3><p>Pedidos en espera con el nombre del cliente, sin ocupar mesa.</p></div>
     <div><h3>Usuarios con permisos</h3><p>Cajero, gerente y administrador. Cada quien ve solo lo que le toca.</p></div>
     <div><h3>Menú desde Excel</h3><p>Los platos y precios se cargan de una vez con un archivo.</p></div>
-    <div><h3>Reportes</h3><p>Ventas por sucursal, productos más vendidos e inventario bajo.</p></div>
+    <div><h3>Reportes</h3><p>Ventas por día, productos más vendidos e inventario bajo.</p></div>
   </div><figure><img class="fac" src="factura.png" alt="Factura de 80 mm con CAI, rango autorizado y desglose de ISV"><figcaption>Factura de ejemplo, con datos ficticios</figcaption></figure></div></div>
-  <div class="costo"><div class="cab"><div class="precio"><h2>Cuánto cuesta</h2><b>L 1,250</b><p>al mes más ISV. Sin cobro extra por caja, mesa, celular o usuario.</p></div>
-  <table><thead><tr><th>Concepto</th><th>Precio</th><th>Con ISV 15 %</th></tr></thead><tbody>
-    <tr><td>Primera sucursal, al mes</td><td>L 1,250.00</td><td>L 1,437.50</td></tr>
-    <tr><td>Sucursal adicional, al mes</td><td>L 850.00</td><td>L 977.50</td></tr>
-    <tr><td>Instalación, una sola vez</td><td>L 5,000.00</td><td>L 5,750.00</td></tr>
-  </tbody></table></div>
+  <div class="costo"><h2>Cuánto cuesta</h2><p class="isv">Todos los precios ya incluyen ISV.</p>
+  <div class="planes">
+    <div><h3>Para empezar hoy</h3><b>L 1,150</b><p>al mes. Todo lo que muestra este manual, sin cobro extra por caja, mesa, celular o usuario.</p></div>
+    <div><h3>Con cocina y notas de crédito</h3><b>L 1,450</b><p>al mes. Agrega la impresora de comandas en cocina y las notas de crédito. Está en desarrollo: se cobra solo desde que quede instalado.</p></div>
+  </div>
+  <table><tbody>
+    <tr><td>Instalación, una sola vez</td><td>L 4,750</td></tr>
+    <tr><td>Si abre otro restaurante, cada uno al mes</td><td>L 900</td></tr>
+  </tbody></table>
   <div class="notas">
-    <div><h3>Incluye</h3><p>Uso del sistema, actualizaciones y soporte. La instalación cubre la carga del menú, las mesas y el CAI, y la capacitación del personal.</p></div>
-    <div><h3>El restaurante pone</h3><p>Una computadora con Windows, WiFi, celulares o tablets para los meseros e impresora de recibos de 80 mm.</p></div>
-    <div><h3>No incluye</h3><p>Equipos, internet ni trámites ante la SAR. Todavía no imprime comandas en cocina ni emite notas de crédito.</p></div>
+    <div><h3>Incluye</h3><p>Uso del sistema, actualizaciones y soporte. La instalación cubre la carga del menú, las mesas y el CAI, y la capacitación.</p></div>
+    <div><h3>El restaurante pone</h3><p>Computadora con Windows, WiFi, celulares o tablets e impresora de recibos de 80 mm. Para cocina, una segunda impresora.</p></div>
+    <div><h3>No incluye</h3><p>Equipos, internet ni trámites ante la SAR.</p></div>
   </div></div>
 </section></body></html>
