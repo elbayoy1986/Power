@@ -109,6 +109,11 @@ final class TiendasService
             if ((int) $st->fetchColumn() > 0) {
                 throw new DomainException('La sucursal tiene turnos de caja abiertos. Ciérrelos antes de desactivarla.');
             }
+            $st = $this->db->prepare("SELECT COUNT(*) FROM cuentas WHERE tienda_id = ? AND estado = 'ABIERTA'");
+            $st->execute([$id]);
+            if ((int) $st->fetchColumn() > 0) {
+                throw new DomainException('La sucursal tiene cuentas de mesa sin cobrar. Cóbrelas o cancélelas antes de desactivarla.');
+            }
             if ((int) $this->db->query('SELECT COUNT(*) FROM tiendas WHERE activa = 1')->fetchColumn() <= 1) {
                 throw new DomainException('Debe quedar al menos una sucursal activa.');
             }

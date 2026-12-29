@@ -8,6 +8,9 @@ use PDO;
 
 final class CatalogoRepository
 {
+    /** @var array<int,array> promociones activas por tienda */
+    private array $promos = [];
+
     public function __construct(private PDO $db)
     {
     }
@@ -28,7 +31,11 @@ final class CatalogoRepository
         return array_map(fn ($r) => ['precio' => (int) $r['precio']] + $r, $st->fetchAll());
     }
 
-    /** Combos con sus grupos y opciones, listos para el armador de combos. */
+    /**
+     * Combos con sus grupos y opciones, listos para el armador de combos.
+     * Con $soloActivos (la caja) se omiten las opciones cuyo producto está desactivado y los combos
+     * a los que por eso ya no se les puede completar un grupo obligatorio.
+     */
     public function combos(bool $soloActivos = true): array
     {
         $combos = $this->db->query(
@@ -45,7 +52,8 @@ final class CatalogoRepository
 
         $grupos = $this->db->query('SELECT * FROM combo_grupos ORDER BY orden')->fetchAll();
         $opciones = $this->db->query(
-            'SELECT o.*, p.nombre FROM combo_opciones o JOIN productos p ON p.id = o.producto_id ORDER BY o.id'
+            'SELECT o.*, p.nombre FROM combo_opciones o JOIN productos p ON p.id = o.producto_id'
+            . ($soloActivos ? ' WHERE p.activo = 1' : '') . ' ORDER BY o.id'
         )->fetchAll();
 
         $porGrupo = [];
@@ -64,44 +72,56 @@ final class CatalogoRepository
                 ];
             }
         }
+        if ($soloActivos) {
+            $combos = array_filter($combos, fn ($c) => !array_filter($c['grupos'], fn ($g) => $g['min'] > 0 && !$g['opciones']));
+        }
         return array_values($combos);
     }
 
     /** Promociones vigentes para la tienda en el momento dado, en formato del PricingEngine. */
     public function promocionesVigentes(int $tiendaId, DateTimeImmutable $ahora): array
     {
+        $fecha = $ahora->format('Y-m-d');
+        $hora = $ahora->format('H:i:s');
+        return array_values(array_filter($this->promociones($tiendaId), function (array $p) use ($fecha, $hora, $ahora): bool {
+            $enHorario = $p['hora_inicio'] <= $p['hora_fin']
+                ? $hora >= $p['hora_inicio'] && $hora <= $p['hora_fin']
+                : $hora >= $p['hora_inicio'] || $hora <= $p['hora_fin']; // 18:00 a 02:00 cruza la medianoche
+            return $enHorario && $fecha >= $p['fecha_inicio'] && $fecha <= $p['fecha_fin'] && str_contains($p['dias_semana'], $ahora->format('N'));
+        }));
+    }
+
+    /** Promociones activas de la tienda sin filtrar por fecha u hora (una consulta por instancia). */
+    private function promociones(int $tiendaId): array
+    {
+        if (isset($this->promos[$tiendaId])) {
+            return $this->promos[$tiendaId];
+        }
         $st = $this->db->prepare(
-            "SELECT p.* FROM promociones p
+            'SELECT p.* FROM promociones p
              WHERE p.activa = 1
-               AND :fecha BETWEEN p.fecha_inicio AND p.fecha_fin
-               AND LOCATE(:dia, p.dias_semana) > 0
-               AND :hora BETWEEN p.hora_inicio AND p.hora_fin
                AND (NOT EXISTS (SELECT 1 FROM promocion_tiendas x WHERE x.promocion_id = p.id)
-                    OR EXISTS (SELECT 1 FROM promocion_tiendas x WHERE x.promocion_id = p.id AND x.tienda_id = :tienda))"
+                    OR EXISTS (SELECT 1 FROM promocion_tiendas x WHERE x.promocion_id = p.id AND x.tienda_id = ?))'
         );
-        $st->execute([
-            'fecha' => $ahora->format('Y-m-d'), 'dia' => $ahora->format('N'),
-            'hora' => $ahora->format('H:i:s'), 'tienda' => $tiendaId,
-        ]);
+        $st->execute([$tiendaId]);
         $promos = $st->fetchAll();
-        if (!$promos) {
-            return [];
-        }
-
-        $ids = implode(',', array_map('intval', array_column($promos, 'id')));
         $items = [];
-        foreach ($this->db->query("SELECT * FROM promocion_items WHERE promocion_id IN ($ids)") as $it) {
-            $items[$it['promocion_id']][$it['grupo']][] = [
-                'producto_id' => $it['producto_id'], 'combo_id' => $it['combo_id'], 'categoria_id' => $it['categoria_id'],
-            ];
+        if ($promos) {
+            $ids = implode(',', array_map('intval', array_column($promos, 'id')));
+            foreach ($this->db->query("SELECT * FROM promocion_items WHERE promocion_id IN ($ids)") as $it) {
+                $items[$it['promocion_id']][$it['grupo']][] = [
+                    'producto_id' => $it['producto_id'], 'combo_id' => $it['combo_id'], 'categoria_id' => $it['categoria_id'],
+                ];
+            }
         }
-
-        return array_map(fn ($p) => [
+        return $this->promos[$tiendaId] = array_map(fn ($p) => [
             'id' => (int) $p['id'], 'nombre' => $p['nombre'], 'tipo' => $p['tipo'],
             'prioridad' => (int) $p['prioridad'],
             'cantidad_n' => (int) $p['cantidad_n'], 'cantidad_m' => (int) $p['cantidad_m'],
             'precio' => (int) $p['precio_centavos'], 'porcentaje' => (float) $p['porcentaje'],
             'items_a' => $items[$p['id']]['A'] ?? [], 'items_b' => $items[$p['id']]['B'] ?? [],
+            'fecha_inicio' => $p['fecha_inicio'], 'fecha_fin' => $p['fecha_fin'], 'dias_semana' => $p['dias_semana'],
+            'hora_inicio' => $p['hora_inicio'], 'hora_fin' => $p['hora_fin'],
         ], $promos);
     }
 

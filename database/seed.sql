@@ -57,9 +57,9 @@ INSERT INTO combo_opciones (grupo_id, producto_id, recargo_centavos, por_defecto
 
 -- Promociones mix & match de ejemplo
 INSERT INTO promociones (id, nombre, tipo, cantidad_n, cantidad_m, precio_centavos, porcentaje, prioridad, fecha_inicio, fecha_fin, dias_semana) VALUES
-(1, '2 hamburguesas (cualquiera) por L 199', 'MIX_PRECIO', 2, NULL, 19900, NULL, 10, '2026-01-01', '2026-12-31', '1234567'),
-(2, 'Martes 2x1 en postres',                 'NXM',        2, 1,    NULL,  NULL, 20, '2026-01-01', '2026-12-31', '2'),
-(3, 'Combo + postre al 50%',                 'X_LLEVA_Y',  NULL, NULL, NULL, 50.00, 30, '2026-01-01', '2026-12-31', '1234567');
+(1, '2 hamburguesas (cualquiera) por L 199', 'MIX_PRECIO', 2, NULL, 19900, NULL, 10, DATE_SUB(CURDATE(), INTERVAL 1 DAY), DATE_ADD(CURDATE(), INTERVAL 1 YEAR), '1234567'),
+(2, 'Martes 2x1 en postres',                 'NXM',        2, 1,    NULL,  NULL, 20, DATE_SUB(CURDATE(), INTERVAL 1 DAY), DATE_ADD(CURDATE(), INTERVAL 1 YEAR), '2'),
+(3, 'Combo + postre al 50%',                 'X_LLEVA_Y',  NULL, NULL, NULL, 50.00, 30, DATE_SUB(CURDATE(), INTERVAL 1 DAY), DATE_ADD(CURDATE(), INTERVAL 1 YEAR), '1234567');
 
 INSERT INTO promocion_items (promocion_id, grupo, producto_id, combo_id, categoria_id) VALUES
 (1, 'A', NULL, NULL, 2),       -- cualquier producto de la categoría Hamburguesas
@@ -77,11 +77,11 @@ INSERT INTO descuentos_legales (codigo, nombre, porcentaje, tope_centavos, edad_
 ('DISCAPACIDAD', 'Persona con discapacidad', 25.00, 0, NULL, 0, 0,
  'Ley de Equidad y Desarrollo Integral para Personas con Discapacidad — VALIDAR');
 
--- CAI de ejemplo (ficticios). correlativo_actual = rango_inicial - 1
+-- CAI de ejemplo (ficticios), vigentes un año desde hoy; el de La Ceiba vence en 25 días para mostrar la alerta. correlativo_actual = rango_inicial - 1
 INSERT INTO cai (tienda_id, cai, punto_emision, tipo_documento, rango_inicial, rango_final, correlativo_actual, fecha_limite) VALUES
-(1, '35D3B5-F1A9C2-4B8E9A-D3E6F0-A1B2C3-7F', '001', '01', 1, 5000, 0, '2027-06-30'),
-(2, '8C1E44-0B7D2A-9F3C61-E2A4B8-55D0C7-1A', '001', '01', 1, 5000, 0, '2027-06-30'),
-(3, 'F07A2B-6D9E13-C4B850-1A7F3E-90D2B6-3C', '001', '01', 1, 5000, 0, '2026-11-15');
+(1, '35D3B5-F1A9C2-4B8E9A-D3E6F0-A1B2C3-7F', '001', '01', 1, 5000, 0, DATE_ADD(CURDATE(), INTERVAL 1 YEAR)),
+(2, '8C1E44-0B7D2A-9F3C61-E2A4B8-55D0C7-1A', '001', '01', 1, 5000, 0, DATE_ADD(CURDATE(), INTERVAL 1 YEAR)),
+(3, 'F07A2B-6D9E13-C4B850-1A7F3E-90D2B6-3C', '001', '01', 1, 5000, 0, DATE_ADD(CURDATE(), INTERVAL 25 DAY));
 
 -- Inventario inicial: 200 unidades por tienda, costo de ejemplo = 35% del precio sin ISV
 INSERT INTO inventario (tienda_id, producto_id, existencia, minimo, costo_promedio)
@@ -105,3 +105,9 @@ INSERT INTO parametros (clave, valor, descripcion) VALUES
 -- Gerente de tienda de ejemplo (menú de tienda con gestión)
 INSERT INTO usuarios (tienda_id, nombre, email, password_hash, rol) VALUES
 (1, 'Gerente Morazán', 'gerente1@power.hn', '$2y$10$av9mu7uADXyy211p7zApduHwsmQuENH8Ep1gdEvQ7uwhyr363B99i', 'GERENTE');
+
+-- Mesas de ejemplo en Power Morazán
+INSERT INTO mesas (tienda_id, nombre, zona, orden) VALUES
+(1, 'Mesa 1', 'Salón', 1), (1, 'Mesa 2', 'Salón', 2), (1, 'Mesa 3', 'Salón', 3), (1, 'Mesa 4', 'Salón', 4),
+(1, 'Mesa 5', 'Salón', 5), (1, 'Mesa 6', 'Salón', 6), (1, 'Mesa 7', 'Terraza', 7), (1, 'Mesa 8', 'Terraza', 8),
+(1, 'Barra 1', 'Barra', 9), (1, 'Barra 2', 'Barra', 10);

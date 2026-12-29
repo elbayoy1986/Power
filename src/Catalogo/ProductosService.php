@@ -57,6 +57,9 @@ final class ProductosService
     public function importarCsv(string $contenido): array
     {
         $contenido = preg_replace('/^\xEF\xBB\xBF/', '', $contenido); // BOM de Excel
+        if (!mb_check_encoding($contenido, 'UTF-8')) {
+            $contenido = mb_convert_encoding($contenido, 'UTF-8', 'Windows-1252'); // "CSV" normal de Excel en Windows
+        }
         $lineas = preg_split('/\r\n|\r|\n/', trim($contenido));
         if (count($lineas) < 2) {
             throw new DomainException('El archivo no tiene filas de datos. La primera fila debe ser el encabezado.');

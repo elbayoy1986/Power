@@ -14,7 +14,8 @@ use InvalidArgumentException;
  *
  * Formato de entrada:
  *   items: [{tipo:'PRODUCTO', producto_id, cantidad, aplica_legal},
- *           {tipo:'COMBO', combo_id, cantidad, opciones:[producto_id...], aplica_legal}]
+ *           {tipo:'COMBO', combo_id, cantidad, opciones:{grupo_id:[producto_id...]}, aplica_legal}]
+ *   opciones también acepta una lista simple [producto_id...], que se reparte en el orden de los grupos.
  */
 final class CarritoService
 {
@@ -22,21 +23,43 @@ final class CarritoService
     {
     }
 
-    public function cotizar(int $tiendaId, array $items, ?int $descuentoLegalId, ?DateTimeImmutable $ahora = null): array
+    /**
+     * $guardadas: líneas de una cuenta en espera (id => línea) a las que los items se refieren con
+     * {cuenta_linea_id}. Conservan el precio y las promociones del momento en que se pidieron.
+     */
+    public function cotizar(int $tiendaId, array $items, ?int $descuentoLegalId, ?DateTimeImmutable $ahora = null, array $guardadas = []): array
     {
-        $lineas = $this->construirLineas($tiendaId, $items);
-        $promos = $this->catalogo->promocionesVigentes($tiendaId, $ahora ?? new DateTimeImmutable());
+        $ahora ??= new DateTimeImmutable();
+        $lineas = $this->construirLineas($tiendaId, $items, $guardadas);
+        $promos = [];
+        foreach ($lineas as &$l) {
+            $vigentes = $this->catalogo->promocionesVigentes($tiendaId, isset($l['pedida_en']) ? new DateTimeImmutable($l['pedida_en']) : $ahora);
+            $l['promos'] = array_column($vigentes, 'id');
+            $promos += array_column($vigentes, null, 'id');
+        }
+        unset($l);
+        $promos = array_values($promos);
         $legal = $this->catalogo->reglaLegal($descuentoLegalId);
         return $this->motor->calcular($lineas, $promos, $legal) + ['regla_legal' => $legal];
     }
 
-    public function construirLineas(int $tiendaId, array $items): array
+    public function construirLineas(int $tiendaId, array $items, array $guardadas = []): array
     {
+        $usadas = [];
         $productos = array_column($this->catalogo->productos($tiendaId, false), null, 'id');
         $combos = array_column($this->catalogo->combos(), null, 'id');
         $lineas = [];
 
         foreach ($items as $it) {
+            if (isset($it['cuenta_linea_id'])) {
+                $id = (int) $it['cuenta_linea_id'];
+                if (!isset($guardadas[$id]) || isset($usadas[$id])) {
+                    throw new InvalidArgumentException('La cuenta cambió en otro equipo. Vuelva a abrirla desde Mesas.');
+                }
+                $usadas[$id] = true;
+                $lineas[] = ['aplica_legal' => (bool) ($it['aplica_legal'] ?? true)] + $guardadas[$id];
+                continue;
+            }
             $cantidad = (int) ($it['cantidad'] ?? 0);
             if ($cantidad < 1 || $cantidad > 99) {
                 throw new InvalidArgumentException('Cantidad inválida.');
@@ -60,7 +83,7 @@ final class CarritoService
             if (!$c) {
                 throw new InvalidArgumentException('Combo no disponible.');
             }
-            [$opciones, $recargo] = $this->validarOpciones($c, array_map('intval', $it['opciones'] ?? []));
+            [$opciones, $recargo] = $this->validarOpciones($c, (array) ($it['opciones'] ?? []));
             $lineas[] = [
                 'tipo' => 'COMBO', 'ref_id' => (int) $c['id'], 'categoria_id' => (int) $c['categoria_id'],
                 'descripcion' => $c['nombre'], 'cantidad' => $cantidad, 'precio_unitario' => $c['precio'] + $recargo,
@@ -79,8 +102,16 @@ final class CarritoService
     {
         $elegidas = [];
         $recargo = 0;
-        $pendientes = $seleccion;
+        // Por grupo: {grupo_id: [ids]}. Así un producto que está en dos grupos nunca se asigna al equivocado
+        $porGrupo = (bool) array_filter($seleccion, 'is_array');
+        $pendientes = $porGrupo ? [] : array_map('intval', $seleccion);
+        if ($porGrupo && array_diff(array_keys(array_filter($seleccion)), array_column($combo['grupos'], 'id'))) {
+            throw new InvalidArgumentException("Hay opciones que no pertenecen al {$combo['nombre']}.");
+        }
         foreach ($combo['grupos'] as $g) {
+            if ($porGrupo) {
+                $pendientes = array_map('intval', (array) ($seleccion[$g['id']] ?? []));
+            }
             $permitidas = array_column($g['opciones'], null, 'producto_id');
             $enGrupo = 0;
             foreach ($pendientes as $k => $pid) {
@@ -97,6 +128,9 @@ final class CarritoService
             }
             if ($enGrupo < $g['min']) {
                 throw new InvalidArgumentException("Seleccione {$g['min']} opción(es) en \"{$g['nombre']}\" del {$combo['nombre']}.");
+            }
+            if ($porGrupo && $pendientes) {
+                throw new InvalidArgumentException("Hay opciones de más o que no pertenecen a \"{$g['nombre']}\" del {$combo['nombre']}.");
             }
         }
         if ($pendientes) {

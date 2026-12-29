@@ -30,11 +30,19 @@ final class FacturacionService
         $this->inventario = $inventario ?? new InventarioService($db);
     }
 
-    /** @return array{venta_id:int, total:int, cambio:int} */
+    /** @return array{venta_id:int, numero:string, total:int, cambio:int} */
     public function emitir(int $tiendaId, int $usuarioId, int $turnoId, array $datos): array
     {
         $legalId = !empty($datos['descuento_legal_id']) ? (int) $datos['descuento_legal_id'] : null;
-        $calculo = $this->carrito->cotizar($tiendaId, $datos['items'] ?? [], $legalId);
+        // Cuenta en espera (mesa): se factura todo lo guardado más lo que se haya agregado al cobrar
+        $cuentaId = !empty($datos['cuenta_id']) ? (int) $datos['cuenta_id'] : null;
+        $cuentas = new CuentasService($this->db, $this->carrito);
+        $guardadas = $cuentaId ? $cuentas->lineas($cuentaId) : [];
+        $enviadas = array_filter(array_column($datos['items'] ?? [], 'cuenta_linea_id'));
+        if (array_diff(array_keys($guardadas), array_map('intval', $enviadas))) {
+            throw new DomainException('La cuenta cambió en otro equipo. Vuelva a abrirla desde Mesas y revise el total antes de cobrar.');
+        }
+        $calculo = $this->carrito->cotizar($tiendaId, $datos['items'] ?? [], $legalId, null, $guardadas);
         if (!$calculo['lineas']) {
             throw new DomainException('La orden está vacía.');
         }
@@ -57,6 +65,9 @@ final class FacturacionService
             $turno = $st->fetch();
             if (!$turno || (int) $turno['tienda_id'] !== $tiendaId) {
                 throw new DomainException('Su turno de caja no está abierto en esta tienda. Abra turno para facturar.');
+            }
+            if ($cuentaId) {
+                $cuentas->verificarCobro($cuentaId, $tiendaId, $guardadas);
             }
             $cai = $this->tomarCorrelativo($tiendaId, $turno['punto_emision']);
             $st = $this->db->prepare(
@@ -106,8 +117,11 @@ final class FacturacionService
                 }
             }
 
+            if ($cuentaId) {
+                $cuentas->marcarCobrada($cuentaId, $ventaId, $usuarioId);
+            }
             $this->db->commit();
-            return ['venta_id' => $ventaId, 'total' => $r['total'], 'cambio' => $cambio];
+            return ['venta_id' => $ventaId, 'numero' => $cai['numero'], 'total' => $r['total'], 'cambio' => $cambio];
         } catch (Throwable $e) {
             $this->db->rollBack();
             throw $e;

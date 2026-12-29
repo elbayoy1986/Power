@@ -1,57 +1,19 @@
 <?php
+use App\Catalogo\PromocionesService;
 use App\Support\Auth;
-use App\Support\Money;
 
-$tipos = [
-    'MIX_PRECIO' => 'Mix & match: N artículos por precio fijo',
-    'NXM' => 'Lleva N paga M (2x1, 3x2…)',
-    'PORCENTAJE' => 'Porcentaje de descuento',
-    'X_LLEVA_Y' => 'Compra X y lleva Y con % (100 = gratis)',
-];
+$tipos = PromocionesService::TIPOS;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (isset($_POST['alternar'])) {
         $db->prepare('UPDATE promociones SET activa = 1 - activa WHERE id = ?')->execute([(int) $_POST['alternar']]);
         redirigir('promociones', 'Estado de la promoción actualizado.');
     }
-    $tipo = array_key_exists($_POST['tipo'] ?? '', $tipos) ? $_POST['tipo'] : null;
-    $itemsA = $_POST['items_a'] ?? [];
-    $itemsB = $_POST['items_b'] ?? [];
-    if (!$tipo || trim($_POST['nombre'] ?? '') === '' || !$itemsA || ($tipo === 'X_LLEVA_Y' && !$itemsB)) {
-        redirigir('promociones', 'Complete nombre, tipo y artículos participantes.', true);
+    try {
+        (new PromocionesService($db))->crear($_POST);
+    } catch (DomainException $e) {
+        redirigir('promociones', $e->getMessage(), true);
     }
-    $dias = implode('', array_intersect(['1', '2', '3', '4', '5', '6', '7'], $_POST['dias'] ?? [])) ?: '1234567';
-
-    $db->beginTransaction();
-    $db->prepare(
-        'INSERT INTO promociones (nombre, tipo, cantidad_n, cantidad_m, precio_centavos, porcentaje, prioridad,
-                                  fecha_inicio, fecha_fin, dias_semana, hora_inicio, hora_fin)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?)'
-    )->execute([
-        trim($_POST['nombre']), $tipo,
-        ($_POST['cantidad_n'] ?? '') !== '' ? (int) $_POST['cantidad_n'] : null,
-        ($_POST['cantidad_m'] ?? '') !== '' ? (int) $_POST['cantidad_m'] : null,
-        ($_POST['precio'] ?? '') !== '' ? Money::aCentavos($_POST['precio']) : null,
-        ($_POST['porcentaje'] ?? '') !== '' ? (float) $_POST['porcentaje'] : null,
-        (int) ($_POST['prioridad'] ?? 100),
-        $_POST['fecha_inicio'], $_POST['fecha_fin'], $dias,
-        ($_POST['hora_inicio'] ?: '00:00') . ':00', ($_POST['hora_fin'] ?: '23:59') . ':59',
-    ]);
-    $promoId = (int) $db->lastInsertId();
-
-    // Cada artículo llega como "P:12" (producto), "C:3" (combo) o "K:2" (categoría)
-    $st = $db->prepare('INSERT INTO promocion_items (promocion_id, grupo, producto_id, combo_id, categoria_id) VALUES (?,?,?,?,?)');
-    foreach (['A' => $itemsA, 'B' => $tipo === 'X_LLEVA_Y' ? $itemsB : []] as $grupo => $lista) {
-        foreach ($lista as $ref) {
-            [$clase, $id] = explode(':', $ref) + [null, 0];
-            $st->execute([$promoId, $grupo, $clase === 'P' ? (int) $id : null, $clase === 'C' ? (int) $id : null, $clase === 'K' ? (int) $id : null]);
-        }
-    }
-    $stT = $db->prepare('INSERT INTO promocion_tiendas (promocion_id, tienda_id) VALUES (?, ?)');
-    foreach ($_POST['tiendas'] ?? [] as $t) {
-        $stT->execute([$promoId, (int) $t]);
-    }
-    $db->commit();
     redirigir('promociones', 'Promoción creada.');
 }
 

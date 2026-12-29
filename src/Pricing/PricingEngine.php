@@ -27,8 +27,8 @@ final class PricingEngine
     /**
      * @param array<int,array{
      *   descripcion:string, cantidad:int, precio_unitario:int, tipo_impuesto:string,
-     *   tipo:string, ref_id:int, categoria_id?:int|null, aplica_legal?:bool
-     * }> $lineas
+     *   tipo:string, ref_id:int, categoria_id?:int|null, aplica_legal?:bool, promos?:int[]
+     * }> $lineas  "promos": ids de las promociones vigentes cuando se pidió la línea; sin ella aplican todas.
      * @param array<int,array{
      *   id:int, nombre:string, tipo:string, prioridad?:int,
      *   cantidad_n?:int, cantidad_m?:int, precio?:int, porcentaje?:float,
@@ -75,11 +75,23 @@ final class PricingEngine
         $elegibles = fn (array $items) => array_keys(array_filter(
             $u,
             fn ($x) => !$x['usada'] && self::coincide($lineas[$x['linea']], $items)
+                && (!isset($lineas[$x['linea']]['promos']) || in_array($p['id'], $lineas[$x['linea']]['promos'], true))
         ));
         $porPrecioDesc = function (array $idx) use (&$u): array {
             usort($idx, fn ($a, $b) => $u[$b]['precio'] <=> $u[$a]['precio']);
             return $idx;
         };
+        // Una regla incompleta (sin precio, sin cantidades, fuera de 0-100 %) nunca regala producto: se ignora
+        $pct = (float) ($p['porcentaje'] ?? 0);
+        $valida = match ($p['tipo']) {
+            'MIX_PRECIO' => (int) ($p['cantidad_n'] ?? 0) >= 1 && (int) ($p['precio'] ?? 0) > 0,
+            'NXM' => (int) ($p['cantidad_m'] ?? 0) >= 1 && (int) ($p['cantidad_n'] ?? 0) > (int) $p['cantidad_m'],
+            'PORCENTAJE', 'X_LLEVA_Y' => $pct > 0 && $pct <= 100,
+            default => false,
+        };
+        if (!$valida) {
+            return 0;
+        }
         $total = 0;
 
         switch ($p['tipo']) {
