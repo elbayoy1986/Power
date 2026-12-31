@@ -54,8 +54,8 @@ function layout_inicio(string $titulo, string $activo, PDO $db, string $claseBod
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#d93a1e">
   <title><?= e($titulo) ?> · Power POS</title>
-  <link rel="stylesheet" href="assets/vendor/bootstrap-icons/bootstrap-icons.min.css">
-  <link rel="stylesheet" href="assets/app.css">
+  <link rel="stylesheet" href="<?= recurso('assets/vendor/bootstrap-icons/bootstrap-icons.min.css') ?>">
+  <link rel="stylesheet" href="<?= recurso('assets/app.css') ?>">
 </head>
 <body class="<?= e($claseBody) ?>">
 <header class="barra">
@@ -126,7 +126,7 @@ function layout_fin(array $scripts = []): void
     ?>
 </main>
 <script>document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.body.classList.remove('menu-abierto'); });</script>
-<?php foreach ($scripts as $s): ?><script src="<?= e($s) ?>"></script><?php endforeach; ?>
+<?php foreach ($scripts as $s): ?><script src="<?= recurso($s) ?>"></script><?php endforeach; ?>
 </body>
 </html>
 <?php
