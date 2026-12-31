@@ -74,6 +74,11 @@ Las migraciones de `database/migraciones/` quedan como historial.
 
 ## Módulos
 
+El menú es lateral, con ícono en cada opción. En el teléfono y la tablet se abre con ☰. Cada rol ve solo lo suyo:
+el mesero ve Mesas, la cocina ve su pantalla y el cajero ve Vender, Mesas y Turno.
+Lo que se configura una vez está agrupado en **Configuración**, con una página de resumen que avisa lo que falta
+para operar (por ejemplo, una tienda sin CAI vigente).
+
 | Pantalla | Rol | Qué hace |
 |---|---|---|
 | Caja | Admin, Gerente, Cajero | Catálogo, armado de combos, carrito, descuento de ley, RTN y facturación; el pedido sale a cocina |

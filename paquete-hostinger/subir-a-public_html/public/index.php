@@ -48,6 +48,7 @@ $rutas = [
     'cocina'       => ['vista' => 'cocina', 'roles' => ['ADMIN', 'GERENTE', 'CAJERO', 'COCINA']],
     'comanda'      => ['vista' => 'comanda', 'roles' => ['ADMIN', 'GERENTE', 'CAJERO', 'MESERO', 'COCINA']],
     'salon_config' => ['vista' => 'salon_config', 'roles' => ['ADMIN', 'GERENTE']],
+    'configuracion'=> ['vista' => 'configuracion', 'roles' => ['ADMIN', 'GERENTE']],
     'personal'     => ['vista' => 'personal', 'roles' => ['ADMIN', 'GERENTE']],
 ];
 

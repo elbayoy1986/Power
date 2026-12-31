@@ -55,11 +55,11 @@ $csrf = '<input type="hidden" name="csrf" value="' . e(Auth::csrf()) . '">';
 $tienda = $db->query('SELECT nombre FROM tiendas WHERE id = ' . $tiendaId)->fetchColumn();
 
 require __DIR__ . '/_layout.php';
-layout_inicio('Salón y cocina', 'salon', $db);
+layout_inicio('Salón y cocina', 'salon_config', $db);
 ?>
 <div class="fila-entre">
   <h1>Salón y cocina <small class="tenue">· <?= e($tienda) ?></small></h1>
-  <a class="btn" href="index.php?p=salon">Ver el salón</a>
+  <a class="btn" href="index.php?p=salon"><i class="bi bi-grid-3x3-gap-fill"></i> Ver el salón</a>
 </div>
 
 <div class="columnas">
@@ -84,7 +84,7 @@ layout_inicio('Salón y cocina', 'salon', $db);
     <form method="post" class="fila"><?= $csrf ?><input type="hidden" name="accion" value="zona">
       <label>Nueva zona <input name="nombre" required maxlength="60" placeholder="Terraza" id="zona-nombre"></label>
       <label>Orden <input name="orden" value="<?= count($zonas) + 1 ?>" class="corto" inputmode="numeric"></label>
-      <button class="btn primario">Agregar zona</button>
+      <button class="btn primario"><i class="bi bi-plus-lg"></i> Agregar zona</button>
     </form>
   </section>
 
@@ -101,7 +101,7 @@ layout_inicio('Salón y cocina', 'salon', $db);
         </div>
         <div class="fila">
           <?php if ($editarMesa): ?><a class="btn texto" href="index.php?p=salon_config">Cancelar</a><?php endif; ?>
-          <button class="btn primario">Guardar mesa</button>
+          <button class="btn primario"><i class="bi bi-check-lg"></i> Guardar mesa</button>
         </div>
       </form>
       <?php if (!$editarMesa): ?>
@@ -114,7 +114,7 @@ layout_inicio('Salón y cocina', 'salon', $db);
             <label>Personas <input name="capacidad" type="number" min="1" max="50" value="4" class="corto"></label>
             <label>Zona <select name="zona_id"><?php foreach ($zonasActivas as $z): ?><option value="<?= (int) $z['id'] ?>"><?= e($z['nombre']) ?></option><?php endforeach; ?></select></label>
           </div>
-          <button class="btn">Crear mesas</button>
+          <button class="btn"><i class="bi bi-grid-3x3-gap-fill"></i> Crear mesas</button>
           <p class="tenue chico">Ej.: prefijo "T" del 1 al 6 crea T1…T6. Las que ya existen se saltan.</p>
         </form>
       <?php endif; ?>
@@ -166,7 +166,7 @@ layout_inicio('Salón y cocina', 'salon', $db);
     <form method="post" class="fila"><?= $csrf ?><input type="hidden" name="accion" value="estacion">
       <label>Nueva estación <input name="nombre" required maxlength="60" placeholder="Parrilla" id="estacion-nombre"></label>
       <label>Orden <input name="orden" value="<?= count($estaciones) + 1 ?>" class="corto" inputmode="numeric"></label>
-      <button class="btn primario">Agregar estación</button>
+      <button class="btn primario"><i class="bi bi-plus-lg"></i> Agregar estación</button>
     </form>
   </section>
 
@@ -187,7 +187,7 @@ layout_inicio('Salón y cocina', 'salon', $db);
         <?php endforeach; ?>
         </tbody>
       </table></div>
-      <button class="btn primario">Guardar rutas</button>
+      <button class="btn primario"><i class="bi bi-signpost-split-fill"></i> Guardar rutas</button>
     </form>
   </section>
 </div>

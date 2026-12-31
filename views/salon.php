@@ -12,7 +12,6 @@ layout_inicio('Mesas', 'salon', $db);
   <h1>Salón</h1>
   <div class="fila">
     <label class="check-linea"><input type="checkbox" id="solo-mias"> Solo mis mesas</label>
-    <?php if ($esSupervisor): ?><a class="btn" href="index.php?p=salon_config">Configurar salón y cocina</a><?php endif; ?>
   </div>
 </div>
 <p class="leyenda">
@@ -25,7 +24,7 @@ layout_inicio('Mesas', 'salon', $db);
   <section class="tarjeta apertura">
     <h2>Esta tienda no tiene mesas</h2>
     <p class="tenue">Para atender en mesa, cree las zonas (Salón, Terraza…) y sus mesas.</p>
-    <?php if ($esSupervisor): ?><a class="btn primario" href="index.php?p=salon_config">Configurar el salón</a>
+    <?php if ($esSupervisor): ?><p>Créelas en <a href="index.php?p=salon_config">Configuración → Salón y cocina</a>.</p>
     <?php else: ?><p>Pida a su gerente que configure el salón.</p><?php endif; ?>
   </section>
 <?php endif; ?>

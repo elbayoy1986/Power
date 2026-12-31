@@ -25,7 +25,7 @@ layout_inicio('Cocina · ' . $titulo, 'cocina', $db, 'pantalla-cocina');
 </div>
 <?php if (!$estaciones): ?>
   <section class="tarjeta apertura"><h2>No hay estaciones de cocina activas</h2>
-    <p class="tenue">Cree al menos una (Cocina, Bar…) en <a href="index.php?p=salon_config">Salón y cocina</a> para recibir comandas.</p></section>
+    <p class="tenue">Cree al menos una (Cocina, Bar…) en <a href="index.php?p=salon_config">Configuración → Salón y cocina</a> para recibir comandas.</p></section>
 <?php endif; ?>
 
 <div id="cocina" class="kds" data-csrf="<?= e(Auth::csrf()) ?>" data-estacion="<?= $estacionId ?>" data-todas="<?= $estacionId ? 0 : 1 ?>">

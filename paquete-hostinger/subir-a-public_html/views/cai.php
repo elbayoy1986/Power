@@ -88,7 +88,7 @@ layout_inicio('CAI', 'cai', $db);
         <label>Hasta <input type="number" name="rango_final" min="1" required></label>
       </div>
       <label>Fecha límite de emisión <input type="date" name="fecha_limite" required></label>
-      <button class="btn primario">Guardar</button>
+      <button class="btn primario"><i class="bi bi-check-lg"></i> Guardar CAI</button>
     </form>
     <p class="tenue chico">Al agotarse el rango o vencer la fecha, la caja bloquea la facturación de esa tienda hasta registrar un CAI nuevo.</p>
   </section>

@@ -43,7 +43,7 @@ const Mesa = (() => {
       <button class="btn texto" data-nota="${l.uid}">${l.nota ? 'Editar nota' : '+ Nota'}</button>
     </li>`).join('');
     const n = nuevos.reduce((a, l) => a + l.cantidad, 0);
-    $('#btn-enviar').textContent = `Enviar a cocina (${n})`;
+    $('#btn-enviar').innerHTML = `<i class="bi bi-send-fill"></i> Enviar a cocina (${n})`;
     pintarBarra();
   }
 
@@ -285,7 +285,7 @@ const Mesa = (() => {
     const aCobrar = total + (forma === 'EFECTIVO' ? propinaEfectivo() : 0);
     const rec = aCent($('#recibido').value);
     const el = $('#cambio');
-    $('#btn-facturar').textContent = total ? `Facturar ${lps(total)}${aCent($('#propina').value) > 0 ? ' + propina' : ''}` : 'Facturar';
+    $('#btn-facturar').innerHTML = '<i class="bi bi-receipt-cutoff"></i> ' + (total ? `Facturar ${lps(total)}${aCent($('#propina').value) > 0 ? ' + propina' : ''}` : 'Facturar');
     if (forma !== 'EFECTIVO' || !rec || !total) { el.textContent = ''; return; }
     el.textContent = rec >= aCobrar ? 'Cambio: ' + lps(rec - aCobrar) : 'Falta: ' + lps(aCobrar - rec);
     el.className = 'cambio ' + (rec >= aCobrar ? 'ok-txt' : 'mal-txt');

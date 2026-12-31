@@ -90,7 +90,7 @@ layout_inicio('Personal', 'personal', $db);
         <b>Cajero</b>: vende en mostrador y cobra mesas.</p>
       <div class="fila">
         <?php if (!empty($f['id'])): ?><a class="btn texto" href="index.php?p=personal">Cancelar</a><?php endif; ?>
-        <button class="btn primario">Guardar usuario</button>
+        <button class="btn primario"><i class="bi bi-person-check-fill"></i> Guardar usuario</button>
       </div>
     </form>
   </section>

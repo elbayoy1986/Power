@@ -1,25 +1,49 @@
 <?php
 use App\Support\Auth;
 
+/**
+ * Menú lateral por rol. Cada entrada: [página, texto, ícono Bootstrap Icons, roles].
+ * Los grupos se despliegan; el que contiene la página actual aparece abierto.
+ */
+function menu_principal(): array
+{
+    $todos = ['ADMIN', 'GERENTE', 'CAJERO'];
+    $supervision = ['ADMIN', 'GERENTE'];
+    return [
+        ['erp', 'Tablero', 'bi-speedometer2', $supervision],
+        ['pos', 'Vender', 'bi-cart3', $todos],
+        ['salon', 'Mesas', 'bi-grid-3x3-gap-fill', [...$todos, 'MESERO']],
+        ['cocina', 'Cocina', 'bi-fire', [...$supervision, 'COCINA']],
+        ['caja', 'Turno de caja', 'bi-cash-stack', $todos],
+        ['grupo' => 'Abastecimiento', 'icono' => 'bi-box-seam-fill', 'items' => [
+            ['compras', 'Compras', 'bi-truck', $supervision],
+            ['inventario', 'Inventario', 'bi-clipboard-data', $supervision],
+        ]],
+        ['grupo' => 'Configuración', 'icono' => 'bi-gear-fill', 'items' => [
+            ['configuracion', 'Resumen', 'bi-ui-checks-grid', $supervision],
+            ['productos', 'Productos', 'bi-tag-fill', $supervision],
+            ['combos', 'Combos', 'bi-collection-fill', $supervision],
+            ['promociones', 'Promociones', 'bi-percent', $supervision],
+            ['descuentos', 'Descuentos de ley', 'bi-person-check-fill', ['ADMIN']],
+            ['salon_config', 'Salón y cocina', 'bi-shop', $supervision],
+            ['personal', 'Personal', 'bi-people-fill', $supervision],
+            ['cai', 'Facturación CAI', 'bi-receipt', ['ADMIN']],
+        ]],
+    ];
+}
+
 function layout_inicio(string $titulo, string $activo, PDO $db, string $claseBody = ''): void
 {
     $u = Auth::usuario();
     $tiendas = $db->query('SELECT id, nombre FROM tiendas WHERE activa = 1 ORDER BY id')->fetchAll();
-    $menu = [
-        'pos' => ['Vender', ['ADMIN', 'GERENTE', 'CAJERO']],
-        'salon' => ['Mesas', ['ADMIN', 'GERENTE', 'CAJERO', 'MESERO']],
-        'cocina' => ['Cocina', ['ADMIN', 'GERENTE', 'COCINA']],
-        'caja' => ['Turno', ['ADMIN', 'GERENTE', 'CAJERO']],
-        'productos' => ['Productos', ['ADMIN', 'GERENTE']],
-        'combos' => ['Combos', ['ADMIN', 'GERENTE']],
-        'promociones' => ['Promociones', ['ADMIN', 'GERENTE']],
-        'descuentos' => ['Descuentos', ['ADMIN']],
-        'compras' => ['Compras', ['ADMIN', 'GERENTE']],
-        'inventario' => ['Inventario', ['ADMIN', 'GERENTE']],
-        'cai' => ['CAI', ['ADMIN']],
-        'personal' => ['Personal', ['ADMIN', 'GERENTE']],
-        'erp' => ['Tablero ERP', ['ADMIN', 'GERENTE']],
-    ];
+    $puede = fn (array $roles) => in_array($u['rol'], $roles, true);
+    $roles = ['ADMIN' => 'Administrador', 'GERENTE' => 'Gerente', 'CAJERO' => 'Cajero', 'MESERO' => 'Mesero', 'COCINA' => 'Cocina'];
+    // Dónde está la persona: su tienda, o "Administración" si ve todas
+    $area = $u['tienda_id'] === null ? 'Administración' : (current(array_filter($tiendas, fn ($t) => (int) $t['id'] === $u['tienda_id']))['nombre'] ?? '');
+    $enlace = fn (array $i, string $clase) => sprintf(
+        '<a href="index.php?p=%s" class="%s%s"%s><i class="bi %s" aria-hidden="true"></i><span>%s</span></a>',
+        $i[0], $clase, $i[0] === $activo ? ' activo' : '', $i[0] === $activo ? ' aria-current="page"' : '', $i[2], e($i[1])
+    );
     $flash = $_SESSION['flash'] ?? null;
     unset($_SESSION['flash']);
     ?>
@@ -30,30 +54,68 @@ function layout_inicio(string $titulo, string $activo, PDO $db, string $claseBod
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#d93a1e">
   <title><?= e($titulo) ?> · Power POS</title>
+  <link rel="stylesheet" href="assets/vendor/bootstrap-icons/bootstrap-icons.min.css">
   <link rel="stylesheet" href="assets/app.css">
 </head>
 <body class="<?= e($claseBody) ?>">
 <header class="barra">
+  <button class="menu-btn" aria-label="Abrir menú" aria-controls="menu-lateral" onclick="document.body.classList.add('menu-abierto')"><i class="bi bi-list"></i></button>
   <a class="marca" href="index.php">Power<span>POS</span></a>
-  <button class="menu-btn" aria-label="Menú" onclick="document.body.classList.toggle('menu-abierto')">☰</button>
-  <nav class="nav">
-    <?php foreach ($menu as $clave => [$texto, $roles]): if (in_array($u['rol'], $roles, true)): ?>
-      <a href="index.php?p=<?= $clave ?>" class="<?= $clave === $activo ? 'activo' : '' ?>"><?= e($texto) ?></a>
-    <?php endif; endforeach; ?>
+  <span class="barra-titulo"><?= e($titulo) ?></span>
+</header>
+
+<aside class="lateral" id="menu-lateral" aria-label="Menú principal">
+  <div class="lateral-cab">
+    <a class="marca" href="index.php">Power<span>POS</span></a>
+    <span class="area"><i class="bi <?= $u['tienda_id'] === null ? 'bi-buildings' : 'bi-shop-window' ?>"></i> <?= e($area) ?></span>
+    <button class="cerrar-menu" aria-label="Cerrar menú" onclick="document.body.classList.remove('menu-abierto')"><i class="bi bi-x-lg"></i></button>
+  </div>
+
+  <nav class="lateral-nav">
+    <?php foreach (menu_principal() as $entrada):
+        if (isset($entrada['grupo'])):
+            $items = array_filter($entrada['items'], fn ($i) => $puede($i[3]));
+            if (!$items) {
+                continue;
+            }
+            $abierto = in_array($activo, array_column($items, 0), true); ?>
+      <details class="grupo"<?= $abierto ? ' open' : '' ?>>
+        <summary class="<?= $abierto ? 'con-activo' : '' ?>"><i class="bi <?= $entrada['icono'] ?>" aria-hidden="true"></i><span><?= e($entrada['grupo']) ?></span><i class="bi bi-chevron-down flecha" aria-hidden="true"></i></summary>
+        <div class="subitems">
+          <?php foreach ($items as $i) {
+              echo $enlace($i, 'subitem');
+          } ?>
+        </div>
+      </details>
+    <?php elseif ($puede($entrada[3])):
+            echo $enlace($entrada, 'item');
+        endif;
+    endforeach; ?>
+  </nav>
+
+  <div class="lateral-pie">
     <?php if ($u['tienda_id'] === null): ?>
       <form method="post" action="index.php?p=tienda" class="selector-tienda">
         <input type="hidden" name="csrf" value="<?= e(Auth::csrf()) ?>">
         <input type="hidden" name="volver" value="<?= e($activo) ?>">
-        <select name="tienda_id" onchange="this.form.submit()" aria-label="Tienda">
-          <?php foreach ($tiendas as $t): ?>
-            <option value="<?= $t['id'] ?>" <?= (int) $t['id'] === Auth::tiendaId() ? 'selected' : '' ?>><?= e($t['nombre']) ?></option>
-          <?php endforeach; ?>
-        </select>
+        <label><span><i class="bi bi-shop-window"></i> Tienda</span>
+          <select name="tienda_id" onchange="this.form.submit()">
+            <?php foreach ($tiendas as $t): ?>
+              <option value="<?= $t['id'] ?>" <?= (int) $t['id'] === Auth::tiendaId() ? 'selected' : '' ?>><?= e($t['nombre']) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </label>
       </form>
     <?php endif; ?>
-    <a href="index.php?p=logout" class="salir" title="Cerrar sesión de <?= e($u['nombre']) ?>"><span class="solo-menu"><?= e($u['nombre']) ?> · </span>Salir</a>
-  </nav>
-</header>
+    <div class="usuario">
+      <span class="avatar" aria-hidden="true"><?= e(mb_strtoupper(mb_substr($u['nombre'], 0, 1))) ?></span>
+      <span class="quien"><b><?= e($u['nombre']) ?></b><small><?= e($roles[$u['rol']] ?? $u['rol']) ?></small></span>
+      <a href="index.php?p=logout" class="salir" title="Cerrar sesión"><i class="bi bi-box-arrow-right"></i><span class="sr">Salir</span></a>
+    </div>
+  </div>
+</aside>
+<div class="velo" onclick="document.body.classList.remove('menu-abierto')"></div>
+
 <main class="contenido">
   <?php if ($flash): ?><div class="aviso"><?= e($flash) ?></div><?php endif; ?>
 <?php
@@ -63,6 +125,7 @@ function layout_fin(array $scripts = []): void
 {
     ?>
 </main>
+<script>document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.body.classList.remove('menu-abierto'); });</script>
 <?php foreach ($scripts as $s): ?><script src="<?= e($s) ?>"></script><?php endforeach; ?>
 </body>
 </html>

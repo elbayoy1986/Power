@@ -70,7 +70,7 @@ if (!$cuentaId):
         </label>
       <?php endif; ?>
     </div>
-    <button class="btn primario grande">Abrir mesa</button>
+    <button class="btn primario grande"><i class="bi bi-door-open-fill"></i> Abrir mesa</button>
   </form>
 </section>
 <?php layout_fin(); return; endif;
@@ -107,7 +107,7 @@ $hidden = fn (string $accion) => '<input type="hidden" name="csrf" value="' . e(
     <section id="bloque-nuevos" hidden>
       <h3 class="subtitulo">Por enviar</h3>
       <ul class="lineas" id="nuevos"></ul>
-      <button class="btn primario grande" id="btn-enviar">Enviar a cocina</button>
+      <button class="btn primario grande" id="btn-enviar"><i class="bi bi-send-fill"></i> Enviar a cocina</button>
     </section>
 
     <h3 class="subtitulo">En la mesa</h3>
@@ -117,9 +117,9 @@ $hidden = fn (string $accion) => '<input type="hidden" name="csrf" value="' . e(
     <p class="tenue chico" id="ya-cobrado"></p>
 
     <div class="acciones-mesa">
-      <a class="btn" href="index.php?p=precuenta&cuenta=<?= (int) $c['id'] ?>" target="_blank" id="btn-precuenta">Pre-cuenta</a>
-      <button class="btn" id="btn-pedir">Pidió la cuenta</button>
-      <?php if ($puedeCobrar): ?><button class="btn primario" id="btn-cobrar">Cobrar</button><?php endif; ?>
+      <a class="btn" href="index.php?p=precuenta&cuenta=<?= (int) $c['id'] ?>" target="_blank" id="btn-precuenta"><i class="bi bi-printer-fill"></i> Pre-cuenta</a>
+      <button class="btn" id="btn-pedir"><i class="bi bi-bell-fill"></i> Pidió la cuenta</button>
+      <?php if ($puedeCobrar): ?><button class="btn primario" id="btn-cobrar"><i class="bi bi-credit-card-2-front-fill"></i> Cobrar</button><?php endif; ?>
     </div>
     <p class="aviso error" id="error" hidden></p>
 
@@ -131,7 +131,7 @@ $hidden = fn (string $accion) => '<input type="hidden" name="csrf" value="' . e(
           <select name="mesa_id" required id="destino"><option value="">— Elija una mesa libre —</option>
             <?php foreach ($libres as $l): ?><option value="<?= (int) $l['id'] ?>"><?= e($l['nombre']) ?> · <?= e($l['zona']) ?></option><?php endforeach; ?>
           </select></label>
-        <button class="btn">Transferir</button>
+        <button class="btn"><i class="bi bi-arrow-left-right"></i> Transferir</button>
       </form>
       <form method="post" class="fila">
         <?= $hidden('comensales') ?>
@@ -149,7 +149,7 @@ $hidden = fn (string $accion) => '<input type="hidden" name="csrf" value="' . e(
         <form method="post" class="fila" onsubmit="return confirm('¿Liberar la mesa sin cobrar?')">
           <?= $hidden('liberar') ?>
           <label>Liberar mesa (abierta por error, se fueron sin consumir) <input name="motivo" required maxlength="150" placeholder="Motivo"></label>
-          <button class="btn">Liberar</button>
+          <button class="btn"><i class="bi bi-x-octagon"></i> Liberar</button>
         </form>
       <?php endif; ?>
     </details>
@@ -171,7 +171,7 @@ $hidden = fn (string $accion) => '<input type="hidden" name="csrf" value="' . e(
         <option>Bien cocido</option><option>Salsa aparte</option><option>Para llevar</option><option>Alergia: maní</option>
       </datalist>
     </div>
-    <footer><button value="cancelar" class="btn texto" formnovalidate>Cancelar</button><button value="ok" class="btn primario">Guardar nota</button></footer>
+    <footer><button value="cancelar" class="btn texto" formnovalidate>Cancelar</button><button value="ok" class="btn primario"><i class="bi bi-check-lg"></i> Guardar nota</button></footer>
   </form>
 </dialog>
 
@@ -183,7 +183,7 @@ $hidden = fn (string $accion) => '<input type="hidden" name="csrf" value="' . e(
       <p class="chico">La estación recibe un aviso de anulación. Queda registrado quién lo anuló y por qué.</p>
       <input id="anular-motivo" maxlength="150" required placeholder="Motivo: el cliente cambió el pedido…" autocomplete="off">
     </div>
-    <footer><button value="cancelar" class="btn texto" formnovalidate>Cancelar</button><button value="ok" class="btn primario">Anular</button></footer>
+    <footer><button value="cancelar" class="btn texto" formnovalidate>Cancelar</button><button value="ok" class="btn primario"><i class="bi bi-x-circle-fill"></i> Anular</button></footer>
   </form>
 </dialog>
 

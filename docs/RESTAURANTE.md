@@ -88,7 +88,7 @@ factura no se emite, así que no consume número de CAI.
 
 ### Estaciones y rutas
 Cada **estación** (Cocina, Bar, Parrilla, Postres…) recibe solo lo que prepara:
-- Cada **categoría** va a una estación (Configurar salón y cocina → "¿A dónde va cada categoría?").
+- Cada **categoría** va a una estación (Configuración → Salón y cocina → "¿A dónde va cada categoría?").
 - Un **producto** puede ir a otra estación distinta de la de su categoría (Productos → "Se prepara en").
 - Los **combos se reparten por componente**: en el Combo Clásico, la hamburguesa y las papas van a Cocina
   y el refresco al Bar. La estación de la categoría del combo siempre lo recibe, porque ahí se prepara la
@@ -124,7 +124,7 @@ la cocina trabaja con el papel. Las comandas que nadie despacha dejan de mostrar
 
 ## 4. Configuración inicial
 1. **Personal**: cree los usuarios de los meseros (rol Mesero) y uno para cada pantalla de cocina (rol Cocina).
-2. **Mesas → Configurar salón y cocina**:
+2. **Configuración → Salón y cocina**:
    - Zonas: Salón, Terraza…
    - Mesas: una por una, o "Crear varias de una vez" (prefijo "T" del 1 al 6 → T1…T6).
    - Estaciones: Cocina, Bar…, y la ruta de cada categoría.

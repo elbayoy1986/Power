@@ -54,7 +54,7 @@ layout_inicio('Descuentos de ley', 'descuentos', $db);
     </tbody>
   </table>
   </div>
-  <button class="btn primario">Guardar</button>
+  <button class="btn primario"><i class="bi bi-check-lg"></i> Guardar</button>
 </form>
 
 <h2>Otorgado este mes (todas las tiendas)</h2>

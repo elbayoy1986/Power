@@ -64,7 +64,7 @@ layout_inicio('Productos', 'productos', $db);
     <form method="get" class="fila buscar">
       <input type="hidden" name="p" value="productos">
       <input type="search" name="q" value="<?= e($buscar) ?>" placeholder="Buscar por nombre o SKU" aria-label="Buscar" id="buscar-producto">
-      <button class="btn">Buscar</button>
+      <button class="btn"><i class="bi bi-search"></i> Buscar</button>
     </form>
     <div class="tabla-scroll"><table class="tabla">
       <thead><tr><th>SKU</th><th>Producto</th><th class="num">Precio</th><th>Impuesto</th><th></th></tr></thead>
@@ -125,7 +125,7 @@ layout_inicio('Productos', 'productos', $db);
         </fieldset>
         <div class="fila">
           <?php if (!empty($f['id'])): ?><a class="btn texto" href="index.php?p=productos">Cancelar</a><?php endif; ?>
-          <button class="btn primario">Guardar producto</button>
+          <button class="btn primario"><i class="bi bi-check-lg"></i> Guardar producto</button>
         </div>
       </form>
     </section>
@@ -142,7 +142,7 @@ SAL-EXT,Salsa extra,Acompañantes,10.00,G15,0,0,</pre>
         <input type="hidden" name="accion" value="importar">
         <label>Archivo CSV <input type="file" name="archivo" accept=".csv,text/csv" id="csv-archivo"></label>
         <label>…o pegue el contenido aquí <textarea name="csv" rows="5" class="mono" id="csv-texto" placeholder="sku,nombre,categoria,precio,impuesto"></textarea></label>
-        <button class="btn primario">Importar</button>
+        <button class="btn primario"><i class="bi bi-upload"></i> Importar</button>
       </form>
     </section>
   </div>

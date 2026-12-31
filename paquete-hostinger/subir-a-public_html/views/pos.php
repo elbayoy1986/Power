@@ -22,7 +22,7 @@ if (!$turno || (int) $turno['tienda_id'] !== Auth::tiendaId()):
       <input type="hidden" name="accion" value="abrir">
       <input type="hidden" name="volver" value="pos">
       <label>Fondo inicial (L) <input name="fondo" inputmode="decimal" required placeholder="1,000.00" id="fondo-pos" autofocus></label>
-      <button class="btn primario">Abrir turno</button>
+      <button class="btn primario"><i class="bi bi-unlock-fill"></i> Abrir turno</button>
     </form>
   <?php endif; ?>
 </section>
@@ -66,7 +66,7 @@ if (!$turno || (int) $turno['tienda_id'] !== Auth::tiendaId()):
         <p class="cambio" id="cambio" aria-live="polite"></p>
       </div>
       <label id="bloque-mixto" hidden>Parte en efectivo (L) <input id="monto-efectivo" inputmode="decimal" autocomplete="off"></label>
-      <button class="btn primario grande" id="btn-facturar" disabled>Facturar</button>
+      <button class="btn primario grande" id="btn-facturar" disabled><i class="bi bi-receipt-cutoff"></i> Facturar</button>
     </div>
     <p class="aviso error" id="error" hidden></p>
   </aside>

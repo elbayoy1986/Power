@@ -90,7 +90,7 @@ layout_inicio('Combos', 'combos', $db);
 
       <div id="grupos-nuevos"></div>
       <button type="button" class="btn" id="agregar-grupo">+ Agregar grupo de selección</button>
-      <button class="btn primario">Guardar combo</button>
+      <button class="btn primario"><i class="bi bi-check-lg"></i> Guardar combo</button>
     </form>
 
     <template id="tpl-grupo">
