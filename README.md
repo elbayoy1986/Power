@@ -64,9 +64,13 @@ Paso a paso en hPanel (base de datos, phpMyAdmin, Administrador de archivos y SS
 ### Actualizar una instalación existente
 
 ```bash
-mysql -u root -p < database/migraciones/002_caja_compras_inventario.sql   # si viene de la versión 1
-mysql -u root -p < database/migraciones/003_mesas_meseros_cocina.sql      # mesas, meseros y cocina
+mysql -u root -p power_pos < database/actualizar.sql   # desde cualquier versión anterior; no toca los datos y se puede repetir
 ```
+
+`database/actualizar.sql` reúne todos los cambios de esquema y aplica solo los que falten. Cuando cambie el esquema,
+agregue el cambio ahí (siempre condicional) y compruébelo con `bash tests/actualizacion.sh`, que carga cada versión
+publicada desde el historial de git, la actualiza dos veces y la compara con una instalación nueva.
+Las migraciones de `database/migraciones/` quedan como historial.
 
 ## Módulos
 

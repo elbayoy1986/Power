@@ -11,8 +11,9 @@ Ya viene armado en la carpeta `paquete-hostinger/` del proyecto:
 |---|---|
 | `subir-a-public_html.zip` | El sitio. Se sube y se extrae dentro de `public_html` |
 | `subir-a-public_html/` | Lo mismo sin comprimir, por si prefiere subir las carpetas |
+| `actualizar-public_html.zip` | Para un sitio que ya funciona: el mismo código **sin** `config/config.php` (ver "Actualizar") |
 | `base_de_datos/instalar.sql` | Instalación nueva: estructura + datos de demostración. Se importa en phpMyAdmin |
-| `base_de_datos/actualizar_*.sql` | Solo para quien ya tiene el sistema instalado (ver paso 3) |
+| `base_de_datos/actualizar.sql` | Base que ya está en uso: agrega lo nuevo sin tocar sus datos (ver paso 3) |
 | `VERSION.txt` | De qué versión del código salió el paquete |
 
 Si cambia el código, vuelva a generarlo para que no quede desactualizado:
@@ -50,8 +51,23 @@ En la misma pantalla, junto a la base, haga clic en **Entrar a phpMyAdmin** → 
 seleccione `base_de_datos/instalar.sql` → **Importar**. Deben aparecer las tablas (`empresa`, `tiendas`, `usuarios`, `productos`…).
 
 > `instalar.sql` no trae `CREATE DATABASE` ni `USE` porque Hostinger no los permite: la base es la que eligió en phpMyAdmin.
-> Si ya tenía el sistema instalado, **no** importe `instalar.sql`. Importe en orden los `base_de_datos/actualizar_*.sql` que le
-> falten: `002` si viene de la versión 1, y `003` para agregar mesas, meseros y cocina.
+
+### ¿Ya tiene el sistema funcionando con datos? Use `actualizar.sql`, no `instalar.sql`
+
+`instalar.sql` es solo para una base vacía. Si su base ya tiene tablas y datos (ventas, facturas, CAI):
+
+1. **Respaldo primero**: phpMyAdmin → su base → **Exportar** → **Continuar**. Guarde el archivo.
+2. phpMyAdmin → su base → **Importar** → `base_de_datos/actualizar.sql` → **Importar**.
+3. Al final debe ver: *"Listo: Power POS quedó actualizado"*.
+
+Qué hace `actualizar.sql`:
+- Sirve desde **cualquier versión anterior**: revisa su base y agrega solo lo que le falta (tablas y columnas nuevas).
+- **No borra ni cambia sus datos**. Lo único que agrega es la estación de cocina "Cocina", si no tiene ninguna.
+  No crea mesas ni usuarios de prueba: el salón y los meseros los da de alta usted.
+- **Se puede ejecutar más de una vez**: si se corta a medias, vuelva a importarlo.
+- Si se equivocó de base, se detiene en la primera consulta ("empresa doesn't exist") sin cambiar nada.
+
+Después suba el código nuevo como se explica en [Actualizar un sitio que ya funciona](#actualizar-un-sitio-que-ya-funciona).
 
 ## 4. Subir los archivos
 
@@ -89,6 +105,20 @@ Abra `https://su-dominio.com` e ingrese con **admin@power.hn / Power2026!**
 Los CAI de demostración son ficticios: registre los suyos en **CAI** antes de facturar.
 
 Compruebe también que la protección funciona: `https://su-dominio.com/config/config.php` debe responder **403 Prohibido**.
+
+## Actualizar un sitio que ya funciona
+
+Use este orden: primero la base y luego el código. El código anterior sigue funcionando con la base actualizada,
+así que el sitio no se cae mientras sube los archivos.
+
+1. **Respaldo**: phpMyAdmin → su base → **Exportar**. En el Administrador de archivos, comprima `public_html`
+   y descárguelo (Hostinger además guarda respaldos automáticos en **Archivos → Respaldos**).
+2. **Base de datos**: phpMyAdmin → su base → **Importar** → `base_de_datos/actualizar.sql` (ver paso 3).
+3. **Código**: Administrador de archivos → `public_html` → suba `actualizar-public_html.zip` → **Extraer** en `.` y
+   acepte reemplazar los archivos. Este zip **no trae** `config/config.php`, así que su clave de la base se conserva.
+   **No use** `subir-a-public_html.zip` para actualizar: ese sí trae un `config.php` de ejemplo y lo reemplazaría.
+4. Borre el zip y entre al sistema. Las opciones nuevas (`propina_sugerida`, `comandas_mostrador`) funcionan con
+   sus valores por defecto aunque su `config.php` no las tenga.
 
 ## Problemas comunes
 

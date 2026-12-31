@@ -167,8 +167,8 @@ impresión) y `src/Usuarios/UsuariosService.php` (personal). Pruebas: `tests/res
 - Instalación nueva: `schema.sql` + `seed.sql` ya traen todo. Los datos de demostración incluyen un salón en
   Power Morazán con 12 mesas, las estaciones Cocina y Bar y los usuarios `mesero1@power.hn`, `mesero2@power.hn`
   y `cocina1@power.hn` (clave `Power2026!`).
-- Instalación existente: `mysql -u root -p < database/migraciones/003_mesas_meseros_cocina.sql`, que crea la
-  estación "Cocina". En Hostinger, importe `base_de_datos/actualizar_003_mesas_meseros_cocina.sql` del paquete.
+- Instalación existente: `mysql -u root -p power_pos < database/actualizar.sql`, que no toca sus datos y crea la
+  estación "Cocina". En Hostinger, importe `base_de_datos/actualizar.sql` del paquete (respaldo primero).
 
 ## 7. Pendiente para siguientes versiones
 - Juntar mesas (una cuenta para varias mesas) y dividir una línea en partes (3 cervezas: 2 y 1).

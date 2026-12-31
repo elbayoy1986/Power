@@ -1,4 +1,4 @@
--- Power POS 9866dbc · instalación nueva para Hostinger (phpMyAdmin > su base > Importar)
+-- Power POS 0e4a811 · instalación nueva para Hostinger (phpMyAdmin > su base > Importar)
 -- Incluye la estructura y los datos de demostración. Usuario: admin@power.hn / Power2026!
 
 -- =====================================================================

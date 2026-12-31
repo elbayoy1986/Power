@@ -2,7 +2,8 @@
 # Arma el paquete listo para subir a Hostinger en paquete-hostinger/ (se guarda en git junto al código):
 #   paquete-hostinger/subir-a-public_html.zip   -> se sube y se extrae dentro de public_html
 #   paquete-hostinger/subir-a-public_html/      -> lo mismo sin comprimir
-#   paquete-hostinger/base_de_datos/            -> instalar.sql (instalación nueva) y actualizar_*.sql (instalaciones existentes)
+#   paquete-hostinger/actualizar-public_html.zip -> para un sitio que ya funciona: el mismo código SIN config/config.php
+#   paquete-hostinger/base_de_datos/            -> instalar.sql (instalación nueva) y actualizar.sql (base que ya está en uso)
 #   paquete-hostinger/LEEME-HOSTINGER.md        -> la guía paso a paso
 # Vuelva a ejecutarlo después de cada cambio en el código para que el paquete no quede desactualizado.
 # Uso: bash deploy/empaquetar-hostinger.sh
@@ -38,9 +39,8 @@ sin_base() { grep -vE '^(CREATE DATABASE|USE) ' "$1"; }
     echo
     sin_base "$raiz/database/seed.sql"
 } > "$bd/instalar.sql"
-for m in "$raiz"/database/migraciones/*.sql; do
-    sin_base "$m" > "$bd/actualizar_$(basename "$m")"
-done
+# Actualización para bases en uso: ya viene sin USE y sirve desde cualquier versión anterior
+cp "$raiz/database/actualizar.sql" "$bd/actualizar.sql"
 
 cp "$raiz/docs/HOSTINGER.md" "$salida/LEEME-HOSTINGER.md"
 echo "Power POS · código de la versión $version · generado $(date '+%Y-%m-%d %H:%M')" > "$salida/VERSION.txt"
@@ -51,6 +51,8 @@ if command -v php >/dev/null; then
 fi
 
 (cd "$web" && zip -qr -X "$salida/subir-a-public_html.zip" .)
+# Sin config.php: al extraerlo sobre el sitio en uso no pisa la clave de la base de datos
+(cd "$web" && zip -qr -X "$salida/actualizar-public_html.zip" . -x config/config.php)
 
 echo "Listo ($version) en paquete-hostinger/:"
 ls -lh "$salida" "$bd"
