@@ -172,5 +172,78 @@ prueba('CSV con ; (Excel en español): crea, actualiza y crea categoría', funct
     igual(12.0, (float) $db->query("SELECT minimo FROM inventario i JOIN productos p ON p.id = i.producto_id WHERE p.sku = 'CSV-1' LIMIT 1")->fetchColumn(), 'mínimo');
 });
 
+echo "CAI\n";
+$cais = new App\Ventas\CaiService($db);
+$nuevoCai = fn (array $d = []) => $d + ['tienda_id' => 1, 'cai' => 'AB12CD-34EF56-7890AB-CDEF12-345678-9A', 'punto_emision' => '001',
+    'rango_inicial' => 5001, 'rango_final' => 6000, 'fecha_limite' => date('Y-m-d', strtotime('+1 year'))];
+prueba('un CAI repetido se rechaza con un mensaje claro', fn () => rechaza('ya está registrado', fn () => $cais->registrar($nuevoCai(['cai' => '35D3B5-F1A9C2-4B8E9A-D3E6F0-A1B2C3-7F']))));
+prueba('un rango que repite números de la misma tienda y punto se rechaza', fn () => rechaza('siguiente número libre es 5,001', fn () => $cais->registrar($nuevoCai(['rango_inicial' => 4000]))));
+prueba('el mismo rango en otro punto de emisión sí se puede', function () use ($cais, $nuevoCai, $db) {
+    $id = $cais->registrar($nuevoCai(['cai' => 'AB12CD-34EF56-7890AB-CDEF12-345678-02', 'punto_emision' => '002', 'rango_inicial' => 1, 'rango_final' => 100]));
+    igual(0, (int) $db->query("SELECT correlativo_actual FROM cai WHERE id = $id")->fetchColumn(), 'arranca en rango_inicial - 1');
+});
+prueba('formato, rango y fecha inválidos se rechazan', function () use ($cais, $nuevoCai) {
+    rechaza('formato', fn () => $cais->registrar($nuevoCai(['cai' => '123'])));
+    rechaza('Rango inválido', fn () => $cais->registrar($nuevoCai(['rango_final' => 10])));
+    rechaza('ya pasó', fn () => $cais->registrar($nuevoCai(['fecha_limite' => '2020-01-01'])));
+});
+prueba('el CAI siguiente se registra y factura con su numeración', function () use ($cais, $nuevoCai) {
+    $cais->registrar($nuevoCai());
+    igual(6001, $cais->siguienteLibre(1, '001'));
+});
+prueba('un CAI desactivado y vigente se vuelve a activar', function () use ($cais, $db) {
+    $cais->desactivar(1);
+    igual(0, (int) $db->query('SELECT activo FROM cai WHERE id = 1')->fetchColumn());
+    $cais->activar(1);
+    igual(1, (int) $db->query('SELECT activo FROM cai WHERE id = 1')->fetchColumn());
+});
+prueba('un CAI vencido no se puede activar', function () use ($cais, $db) {
+    $db->exec("INSERT INTO cai (tienda_id, cai, punto_emision, rango_inicial, rango_final, correlativo_actual, fecha_limite, activo)
+               VALUES (2, 'EEEEEE-111111-222222-333333-444444-55', '009', 1, 10, 0, '2025-01-31', 0)");
+    rechaza('venció', fn () => $cais->activar((int) $db->lastInsertId()));
+});
+
+echo "Promociones por artículo\n";
+$promos = new App\Catalogo\PromocionesService($db);
+// La familia Cervezas con la Nacional y una importada a otro precio
+$db->exec("INSERT INTO productos (categoria_id, sku, nombre, precio_centavos, tipo_impuesto, vendible_solo) VALUES (7, 'CER-IMP', 'Cerveza Importada', 8000, 'G18', 1)");
+$NAC = 14;
+$IMP = (int) $db->lastInsertId();
+$basePromo = fn (array $d = []) => $d + ['nombre' => 'Prueba', 'tipo' => 'NXM', 'cantidad_n' => 2, 'cantidad_m' => 1, 'prioridad' => 100,
+    'fecha_inicio' => date('Y-m-d', strtotime('-1 day')), 'fecha_fin' => date('Y-m-d', strtotime('+30 days')),
+    'hora_inicio' => '00:00', 'hora_fin' => '23:59', 'dias' => ['1', '2', '3', '4', '5', '6', '7']];
+prueba('el selector muestra la familia Cervezas con sus dos cervezas', function () use ($promos) {
+    $cervezas = array_values(array_filter($promos->familias(), fn ($f) => $f['nombre'] === 'Cervezas'))[0];
+    igual(['Cerveza Importada', 'Cerveza Nacional'], array_column($cervezas['articulos'], 'nombre'));
+});
+prueba('una promoción puede llevar solo un artículo de la familia', function () use ($promos, $basePromo, $NAC) {
+    $id = $promos->guardar($basePromo(['nombre' => '2x1 Nacional', 'items_a' => ["P:$NAC"]]));
+    igual(["P:$NAC"], $promos->obtener($id)['items_a']);
+});
+prueba('si se marca toda la familia, sobran sus artículos sueltos', function () use ($promos, $basePromo, $NAC) {
+    $id = $promos->guardar($basePromo(['nombre' => 'Todas las cervezas', 'items_a' => ['K:7', "P:$NAC"]]));
+    igual(['K:7'], $promos->obtener($id)['items_a']);
+});
+prueba('editar reemplaza artículos y tiendas sin duplicar', function () use ($promos, $basePromo, $NAC, $IMP) {
+    $id = $promos->guardar($basePromo(['nombre' => 'Editable', 'items_a' => ["P:$NAC"], 'tiendas' => [1, 2]]));
+    $promos->guardar($basePromo(['id' => $id, 'nombre' => 'Editada', 'tipo' => 'PORCENTAJE', 'porcentaje' => '15', 'items_a' => ["P:$IMP"], 'tiendas' => [2]]));
+    $e = $promos->obtener($id);
+    igual(['Editada', [2], ["P:$IMP"], null], [$e['nombre'], $e['tiendas'], $e['items_a'], $e['cantidad_n']]);
+});
+prueba('el 2x1 de la Nacional no toca la importada', function () use ($db, $promos, $basePromo, $NAC, $IMP) {
+    $db->exec('UPDATE promociones SET activa = 0');
+    $promos->guardar($basePromo(['nombre' => '2x1 Nacional', 'items_a' => ["P:$NAC"]]));
+    $carrito = new App\Ventas\CarritoService(new App\Catalogo\CatalogoRepository($db));
+    $r = $carrito->cotizar(1, [['tipo' => 'PRODUCTO', 'producto_id' => $NAC, 'cantidad' => 2], ['tipo' => 'PRODUCTO', 'producto_id' => $IMP, 'cantidad' => 2]], null);
+    igual(5500, $r['resumen']['descuento_promos'], 'regala una Nacional (L 55), no una importada');
+});
+prueba('reglas inválidas se rechazan con mensajes claros', function () use ($promos, $basePromo, $NAC) {
+    rechaza('M menor que N', fn () => $promos->guardar($basePromo(['cantidad_m' => 2, 'items_a' => ["P:$NAC"]])));
+    rechaza('participan', fn () => $promos->guardar($basePromo(['items_a' => []])));
+    rechaza('ya no existe', fn () => $promos->guardar($basePromo(['items_a' => ['P:999999']])));
+    rechaza('premio', fn () => $promos->guardar($basePromo(['tipo' => 'X_LLEVA_Y', 'porcentaje' => 100, 'items_a' => ["P:$NAC"]])));
+    rechaza('fechas', fn () => $promos->guardar($basePromo(['fecha_fin' => '2020-01-01', 'items_a' => ["P:$NAC"]])));
+});
+
 echo "\n$ok/" . ($ok + $fallos) . " pruebas de integración OK\n";
 exit($fallos ? 1 : 0);

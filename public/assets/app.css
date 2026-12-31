@@ -404,3 +404,35 @@ h1 .bi { font-size: .95em; margin-right: .2rem; }
   .pendientes h2 { color: #f2c46b; }
   .ok-aviso { background: #183324; color: #7fd6a0; border-color: #24543a; }
 }
+
+/* ---------- Promociones: selector de artículos por familia ---------- */
+.campo { margin-bottom: .7rem; }
+.campo[hidden] { display: none; }
+.etiqueta { display: block; font-size: .9rem; margin-bottom: .3rem; }
+.selector-articulos { border: 1px solid var(--borde); border-radius: 12px; background: var(--superficie); overflow: hidden; }
+.sa-cab { padding: .6rem; border-bottom: 1px solid var(--borde); display: grid; gap: .5rem; }
+.sa-buscar { position: relative; display: block; }
+.sa-buscar .bi { position: absolute; left: .7rem; top: 50%; transform: translateY(-50%); color: var(--tenue); pointer-events: none; }
+.sa-buscar input { padding-left: 2.1rem; width: 100%; }
+.sa-resumen { display: flex; flex-wrap: wrap; gap: .3rem; }
+.sa-resumen .chip { padding: .15rem .6rem; font-size: .8rem; cursor: default; }
+.sa-familias { max-height: 340px; overflow-y: auto; }
+.sa-familia { border-bottom: 1px solid var(--borde); }
+.sa-familia:last-child { border-bottom: 0; }
+.sa-familia summary { display: flex; align-items: center; gap: .5rem; padding: .6rem .75rem; cursor: pointer; list-style: none; min-height: 44px; }
+.sa-familia summary::-webkit-details-marker { display: none; }
+.sa-familia summary .flecha { transition: transform .15s; color: var(--tenue); }
+.sa-familia[open] summary .flecha { transform: rotate(90deg); }
+.sa-familia.con-seleccion summary { background: color-mix(in srgb, var(--primario) 8%, transparent); }
+.sa-cuenta { margin-left: auto; font-size: .78rem; font-weight: 700; color: var(--primario); white-space: nowrap; }
+.sa-items { padding: 0 .75rem .5rem 2rem; display: grid; gap: .1rem; }
+.sa-items label { display: flex; align-items: center; gap: .55rem; margin: 0; padding: .4rem .45rem; border-radius: 8px; cursor: pointer; min-height: 40px; }
+.sa-items label:hover { background: var(--fondo); }
+.sa-items label[hidden] { display: none; }
+.sa-items input[type=checkbox] { width: 18px; height: 18px; min-height: 0; flex: none; accent-color: var(--primario); }
+.sa-items input:disabled + span { opacity: .55; }
+.sa-todo { border-bottom: 1px dashed var(--borde); border-radius: 8px 8px 0 0 !important; margin-bottom: .2rem !important; }
+.sa-todo span { display: grid; }
+.sa-todo small { color: var(--tenue); font-size: .78rem; }
+.sa-articulo span:first-of-type { flex: 1; }
+.sa-precio { font-size: .82rem; color: var(--tenue); font-variant-numeric: tabular-nums; }

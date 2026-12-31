@@ -8,6 +8,23 @@ use App\Support\Database;
 
 Auth::iniciar();
 
+// Si algo falla sin control: el detalle va al registro de errores del servidor y la persona ve qué pasó y cómo volver
+set_exception_handler(function (Throwable $e): void {
+    $paraUsuario = $e instanceof DomainException || $e instanceof InvalidArgumentException;
+    if (!$paraUsuario) {
+        error_log((string) $e);
+    }
+    if (!headers_sent()) {
+        http_response_code($paraUsuario ? 422 : 500);
+    }
+    $mensaje = $paraUsuario ? $e->getMessage() : 'Ocurrió un error inesperado y no se guardó nada de esta operación. Intente de nuevo; si se repite, avise al administrador.';
+    echo '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+        . '<title>No se pudo completar · Power POS</title><link rel="stylesheet" href="' . recurso('assets/app.css') . '"></head>'
+        . '<body class="pantalla-login"><div class="tarjeta login"><h1 class="marca">Power<span>POS</span></h1>'
+        . '<div class="aviso error">' . e($mensaje) . '</div>'
+        . '<a class="btn primario grande" href="javascript:history.back()">Volver</a></div></body></html>';
+});
+
 function e(mixed $v): string
 {
     return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');

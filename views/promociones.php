@@ -1,63 +1,27 @@
 <?php
+use App\Catalogo\PromocionesService;
 use App\Support\Auth;
-use App\Support\Money;
 
-$tipos = [
-    'MIX_PRECIO' => 'Mix & match: N artículos por precio fijo',
-    'NXM' => 'Lleva N paga M (2x1, 3x2…)',
-    'PORCENTAJE' => 'Porcentaje de descuento',
-    'X_LLEVA_Y' => 'Compra X y lleva Y con % (100 = gratis)',
-];
+$servicio = new PromocionesService($db);
+$tipos = PromocionesService::TIPOS;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (isset($_POST['alternar'])) {
-        $db->prepare('UPDATE promociones SET activa = 1 - activa WHERE id = ?')->execute([(int) $_POST['alternar']]);
-        redirigir('promociones', 'Estado de la promoción actualizado.');
-    }
-    $tipo = array_key_exists($_POST['tipo'] ?? '', $tipos) ? $_POST['tipo'] : null;
-    $itemsA = $_POST['items_a'] ?? [];
-    $itemsB = $_POST['items_b'] ?? [];
-    if (!$tipo || trim($_POST['nombre'] ?? '') === '' || !$itemsA || ($tipo === 'X_LLEVA_Y' && !$itemsB)) {
-        redirigir('promociones', 'Complete nombre, tipo y artículos participantes.');
-    }
-    $dias = implode('', array_intersect(['1', '2', '3', '4', '5', '6', '7'], $_POST['dias'] ?? [])) ?: '1234567';
-
-    $db->beginTransaction();
-    $db->prepare(
-        'INSERT INTO promociones (nombre, tipo, cantidad_n, cantidad_m, precio_centavos, porcentaje, prioridad,
-                                  fecha_inicio, fecha_fin, dias_semana, hora_inicio, hora_fin)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?)'
-    )->execute([
-        trim($_POST['nombre']), $tipo,
-        ($_POST['cantidad_n'] ?? '') !== '' ? (int) $_POST['cantidad_n'] : null,
-        ($_POST['cantidad_m'] ?? '') !== '' ? (int) $_POST['cantidad_m'] : null,
-        ($_POST['precio'] ?? '') !== '' ? Money::aCentavos($_POST['precio']) : null,
-        ($_POST['porcentaje'] ?? '') !== '' ? (float) $_POST['porcentaje'] : null,
-        (int) ($_POST['prioridad'] ?? 100),
-        $_POST['fecha_inicio'], $_POST['fecha_fin'], $dias,
-        ($_POST['hora_inicio'] ?: '00:00') . ':00', ($_POST['hora_fin'] ?: '23:59') . ':59',
-    ]);
-    $promoId = (int) $db->lastInsertId();
-
-    // Cada artículo llega como "P:12" (producto), "C:3" (combo) o "K:2" (categoría)
-    $st = $db->prepare('INSERT INTO promocion_items (promocion_id, grupo, producto_id, combo_id, categoria_id) VALUES (?,?,?,?,?)');
-    foreach (['A' => $itemsA, 'B' => $tipo === 'X_LLEVA_Y' ? $itemsB : []] as $grupo => $lista) {
-        foreach ($lista as $ref) {
-            [$clase, $id] = explode(':', $ref) + [null, 0];
-            $st->execute([$promoId, $grupo, $clase === 'P' ? (int) $id : null, $clase === 'C' ? (int) $id : null, $clase === 'K' ? (int) $id : null]);
+    try {
+        if (isset($_POST['alternar'])) {
+            $servicio->alternar((int) $_POST['alternar']);
+            redirigir('promociones', 'Estado de la promoción actualizado.');
         }
+        $servicio->guardar($_POST);
+        redirigir('promociones', empty($_POST['id']) ? 'Promoción creada.' : 'Promoción actualizada.');
+    } catch (DomainException $e) {
+        $_SESSION['form_promo'] = array_diff_key($_POST, ['csrf' => 1]);
+        redirigir('promociones' . (!empty($_POST['id']) ? '&editar=' . (int) $_POST['id'] : ''), $e->getMessage());
     }
-    $stT = $db->prepare('INSERT INTO promocion_tiendas (promocion_id, tienda_id) VALUES (?, ?)');
-    foreach ($_POST['tiendas'] ?? [] as $t) {
-        $stT->execute([$promoId, (int) $t]);
-    }
-    $db->commit();
-    redirigir('promociones', 'Promoción creada.');
 }
 
 $promos = $db->query(
     "SELECT p.*,
-       (SELECT GROUP_CONCAT(CONCAT(i.grupo, ': ', COALESCE(pr.nombre, co.nombre, CONCAT('Categoría ', ca.nombre))) SEPARATOR ' · ')
+       (SELECT GROUP_CONCAT(CONCAT(i.grupo, ': ', COALESCE(pr.nombre, co.nombre, CONCAT(ca.nombre, ' (toda la familia)'))) SEPARATOR ' · ')
           FROM promocion_items i LEFT JOIN productos pr ON pr.id = i.producto_id
           LEFT JOIN combos co ON co.id = i.combo_id LEFT JOIN categorias ca ON ca.id = i.categoria_id
          WHERE i.promocion_id = p.id) AS articulos,
@@ -65,23 +29,47 @@ $promos = $db->query(
          WHERE pt.promocion_id = p.id) AS tiendas
      FROM promociones p ORDER BY p.activa DESC, p.prioridad"
 )->fetchAll();
-$opciones = [
-    'Categorías' => $db->query("SELECT CONCAT('K:', id) v, nombre FROM categorias ORDER BY orden")->fetchAll(),
-    'Combos' => $db->query("SELECT CONCAT('C:', id) v, nombre FROM combos ORDER BY nombre")->fetchAll(),
-    'Productos' => $db->query("SELECT CONCAT('P:', id) v, nombre FROM productos ORDER BY nombre")->fetchAll(),
-];
+$familias = $servicio->familias();
 $tiendas = $db->query('SELECT id, nombre FROM tiendas WHERE activa = 1')->fetchAll();
 $diasNombre = ['1' => 'Lun', '2' => 'Mar', '3' => 'Mié', '4' => 'Jue', '5' => 'Vie', '6' => 'Sáb', '7' => 'Dom'];
-$selector = function (string $nombre) use ($opciones): string {
-    $h = "<select name=\"{$nombre}[]\" multiple size=\"8\">";
-    foreach ($opciones as $grupo => $lista) {
-        $h .= '<optgroup label="' . e($grupo) . '">';
-        foreach ($lista as $o) {
-            $h .= '<option value="' . e($o['v']) . '">' . e($o['nombre']) . '</option>';
+
+$editar = !empty($_GET['editar']) ? $servicio->obtener((int) $_GET['editar']) : null;
+$f = $_SESSION['form_promo'] ?? ($editar ? [
+    'id' => $editar['id'], 'nombre' => $editar['nombre'], 'tipo' => $editar['tipo'], 'cantidad_n' => $editar['cantidad_n'], 'cantidad_m' => $editar['cantidad_m'],
+    'precio' => $editar['precio_centavos'] !== null ? number_format($editar['precio_centavos'] / 100, 2, '.', '') : '',
+    'porcentaje' => $editar['porcentaje'] !== null ? (float) $editar['porcentaje'] : '', 'prioridad' => $editar['prioridad'],
+    'fecha_inicio' => $editar['fecha_inicio'], 'fecha_fin' => $editar['fecha_fin'], 'hora_inicio' => substr($editar['hora_inicio'], 0, 5),
+    'hora_fin' => substr($editar['hora_fin'], 0, 5), 'dias' => str_split($editar['dias_semana']), 'tiendas' => $editar['tiendas'],
+    'items_a' => $editar['items_a'], 'items_b' => $editar['items_b'],
+] : ['prioridad' => 100, 'fecha_inicio' => date('Y-m-d'), 'fecha_fin' => date('Y-m-d', strtotime('+30 days')), 'hora_inicio' => '00:00', 'hora_fin' => '23:59',
+    'dias' => array_keys($diasNombre), 'tiendas' => [], 'items_a' => [], 'items_b' => []]);
+unset($_SESSION['form_promo']);
+
+/**
+ * Selector de artículos por familia: la familia completa (incluye lo que se agregue después)
+ * o artículos sueltos de ella, con buscador.
+ */
+$selector = function (string $nombre, array $elegidos) use ($familias): string {
+    $elegidos = array_flip(array_map('strval', $elegidos));
+    $h = '<div class="selector-articulos"><div class="sa-cab"><span class="sa-buscar"><i class="bi bi-search"></i>'
+        . '<input type="search" placeholder="Buscar artículo o familia…" aria-label="Buscar artículo"></span>'
+        . '<div class="sa-resumen" aria-live="polite"></div></div><div class="sa-familias">';
+    foreach ($familias as $fam) {
+        $refFam = 'K:' . $fam['id'];
+        $abierta = isset($elegidos[$refFam]) || array_filter($fam['articulos'], fn ($a) => isset($elegidos[$a['ref']]));
+        $h .= '<details class="sa-familia"' . ($abierta ? ' open' : '') . '><summary><i class="bi bi-chevron-right flecha"></i><b>' . e($fam['nombre']) . '</b>'
+            . '<small class="tenue">' . count($fam['articulos']) . ' artículos</small><span class="sa-cuenta"></span></summary><div class="sa-items">'
+            . '<label class="sa-todo"><input type="checkbox" name="' . $nombre . '[]" value="' . $refFam . '" data-familia' . (isset($elegidos[$refFam]) ? ' checked' : '') . '>'
+            . ' <span><b>Toda la familia</b><small>Incluye los artículos que agregue después a ' . e($fam['nombre']) . '</small></span></label>';
+        foreach ($fam['articulos'] as $a) {
+            $h .= '<label class="sa-articulo"><input type="checkbox" name="' . $nombre . '[]" value="' . e($a['ref']) . '" data-nombre="' . e($a['nombre']) . '"'
+                . (isset($elegidos[$a['ref']]) ? ' checked' : '') . '> <span>' . e($a['nombre'])
+                . ($a['clase'] === 'combo' ? ' <small class="pill neutro">Combo</small>' : '') . ($a['clase'] === 'componente' ? ' <small class="pill neutro">Solo en combos</small>' : '')
+                . '</span><span class="sa-precio">' . lps($a['precio']) . '</span></label>';
         }
-        $h .= '</optgroup>';
+        $h .= '</div></details>';
     }
-    return $h . '</select>';
+    return $h . '</div></div>';
 };
 
 require __DIR__ . '/_layout.php';
@@ -107,7 +95,8 @@ layout_inicio('Promociones', 'promociones', $db);
             <?= e(implode(' ', array_map(fn ($d) => $diasNombre[$d], str_split($p['dias_semana'])))) ?>
             · <?= e(substr($p['hora_inicio'], 0, 5)) ?>–<?= e(substr($p['hora_fin'], 0, 5)) ?><br>
             <?= e($p['tiendas'] ?: 'Todas las tiendas') ?></small></td>
-          <td><form method="post"><input type="hidden" name="csrf" value="<?= e(Auth::csrf()) ?>">
+          <td class="num"><a href="index.php?p=promociones&editar=<?= (int) $p['id'] ?>#form-promo">Editar</a>
+            <form method="post" class="en-linea"><input type="hidden" name="csrf" value="<?= e(Auth::csrf()) ?>">
             <button class="btn texto" name="alternar" value="<?= $p['id'] ?>"><?= $p['activa'] ? 'Pausar' : 'Activar' ?></button></form></td>
         </tr>
       <?php endforeach; ?>
@@ -116,42 +105,48 @@ layout_inicio('Promociones', 'promociones', $db);
     </div>
   </section>
 
-  <section class="tarjeta">
-    <h2>Nueva promoción</h2>
+  <section class="tarjeta" id="form-promo">
+    <h2><?= !empty($f['id']) ? 'Editar promoción' : 'Nueva promoción' ?></h2>
     <form method="post">
       <input type="hidden" name="csrf" value="<?= e(Auth::csrf()) ?>">
-      <label>Nombre <input name="nombre" required placeholder="3 postres por L 75"></label>
+      <?php if (!empty($f['id'])): ?><input type="hidden" name="id" value="<?= (int) $f['id'] ?>"><?php endif; ?>
+      <label>Nombre <input name="nombre" required maxlength="120" placeholder="2 cervezas nacionales por L 99" value="<?= e($f['nombre'] ?? '') ?>" id="promo-nombre"></label>
       <label>Tipo
-        <select name="tipo" id="promo-tipo"><?php foreach ($tipos as $k => $t): ?><option value="<?= $k ?>"><?= e($t) ?></option><?php endforeach; ?></select>
+        <select name="tipo" id="promo-tipo"><?php foreach ($tipos as $k => $t): ?><option value="<?= $k ?>" <?= ($f['tipo'] ?? '') === $k ? 'selected' : '' ?>><?= e($t) ?></option><?php endforeach; ?></select>
       </label>
       <div class="fila">
-        <label data-para="MIX_PRECIO NXM">Lleva (N) <input type="number" name="cantidad_n" min="1"></label>
-        <label data-para="NXM">Paga (M) <input type="number" name="cantidad_m" min="0"></label>
-        <label data-para="MIX_PRECIO">Precio del grupo (L) <input name="precio" inputmode="decimal"></label>
-        <label data-para="PORCENTAJE X_LLEVA_Y">Porcentaje % <input name="porcentaje" inputmode="decimal"></label>
-        <label>Prioridad <input type="number" name="prioridad" value="100"></label>
+        <label data-para="MIX_PRECIO NXM">Lleva (N) <input type="number" name="cantidad_n" min="2" value="<?= e($f['cantidad_n'] ?? '') ?>" id="promo-n"></label>
+        <label data-para="NXM">Paga (M) <input type="number" name="cantidad_m" min="0" value="<?= e($f['cantidad_m'] ?? '') ?>" id="promo-m"></label>
+        <label data-para="MIX_PRECIO">Precio del grupo (L) <input name="precio" inputmode="decimal" value="<?= e($f['precio'] ?? '') ?>" id="promo-precio"></label>
+        <label data-para="PORCENTAJE X_LLEVA_Y">Porcentaje % <input name="porcentaje" inputmode="decimal" value="<?= e($f['porcentaje'] ?? '') ?>" id="promo-porcentaje"></label>
+        <label>Prioridad <input type="number" name="prioridad" value="<?= e($f['prioridad'] ?? 100) ?>"></label>
       </div>
-      <label><span id="lbl-a">Artículos participantes</span> <?= $selector('items_a') ?></label>
-      <label data-para="X_LLEVA_Y">Artículos premio (Y) <?= $selector('items_b') ?></label>
+      <div class="campo"><span class="etiqueta" id="lbl-a">Artículos participantes</span>
+        <?= $selector('items_a', $f['items_a'] ?? []) ?></div>
+      <div class="campo" data-para="X_LLEVA_Y"><span class="etiqueta">Artículos premio (Y)</span>
+        <?= $selector('items_b', $f['items_b'] ?? []) ?></div>
       <div class="fila">
-        <label>Desde <input type="date" name="fecha_inicio" required value="<?= date('Y-m-d') ?>"></label>
-        <label>Hasta <input type="date" name="fecha_fin" required value="<?= date('Y-m-d', strtotime('+30 days')) ?>"></label>
-        <label>Hora inicio <input type="time" name="hora_inicio" value="00:00"></label>
-        <label>Hora fin <input type="time" name="hora_fin" value="23:59"></label>
+        <label>Desde <input type="date" name="fecha_inicio" required value="<?= e($f['fecha_inicio'] ?? '') ?>"></label>
+        <label>Hasta <input type="date" name="fecha_fin" required value="<?= e($f['fecha_fin'] ?? '') ?>"></label>
+        <label>Hora inicio <input type="time" name="hora_inicio" value="<?= e($f['hora_inicio'] ?? '00:00') ?>"></label>
+        <label>Hora fin <input type="time" name="hora_fin" value="<?= e($f['hora_fin'] ?? '23:59') ?>"></label>
       </div>
       <fieldset class="chips"><legend>Días</legend>
-        <?php foreach ($diasNombre as $n => $d): ?><label><input type="checkbox" name="dias[]" value="<?= $n ?>" checked> <?= $d ?></label><?php endforeach; ?>
+        <?php foreach ($diasNombre as $n => $d): ?><label><input type="checkbox" name="dias[]" value="<?= $n ?>" <?= in_array((string) $n, array_map('strval', $f['dias'] ?? []), true) ? 'checked' : '' ?>> <?= $d ?></label><?php endforeach; ?>
       </fieldset>
       <fieldset class="chips"><legend>Tiendas (ninguna = todas)</legend>
-        <?php foreach ($tiendas as $t): ?><label><input type="checkbox" name="tiendas[]" value="<?= $t['id'] ?>"> <?= e($t['nombre']) ?></label><?php endforeach; ?>
+        <?php foreach ($tiendas as $t): ?><label><input type="checkbox" name="tiendas[]" value="<?= $t['id'] ?>" <?= in_array((int) $t['id'], array_map('intval', $f['tiendas'] ?? []), true) ? 'checked' : '' ?>> <?= e($t['nombre']) ?></label><?php endforeach; ?>
       </fieldset>
-      <button class="btn primario"><i class="bi bi-check-lg"></i> Guardar promoción</button>
+      <div class="fila">
+        <?php if (!empty($f['id'])): ?><a class="btn texto" href="index.php?p=promociones">Cancelar</a><?php endif; ?>
+        <button class="btn primario"><i class="bi bi-check-lg"></i> <?= !empty($f['id']) ? 'Guardar cambios' : 'Guardar promoción' ?></button>
+      </div>
     </form>
   </section>
 </div>
 <script>
-  // Muestra solo los campos que aplican al tipo de promoción elegido
   (() => {
+    // Muestra solo los campos que aplican al tipo de promoción elegido
     const tipo = document.getElementById('promo-tipo');
     const sync = () => {
       document.querySelectorAll('[data-para]').forEach((el) => { el.hidden = !el.dataset.para.split(' ').includes(tipo.value); });
@@ -159,6 +154,49 @@ layout_inicio('Promociones', 'promociones', $db);
     };
     tipo.addEventListener('change', sync);
     sync();
+
+    // Selector por familia: "Toda la familia" marca y bloquea sus artículos; buscador sin acentos
+    const sinAcentos = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    document.querySelectorAll('.selector-articulos').forEach((sel) => {
+      const familias = [...sel.querySelectorAll('.sa-familia')];
+      const pintar = () => {
+        const chips = [];
+        familias.forEach((fam) => {
+          const todo = fam.querySelector('[data-familia]');
+          const items = [...fam.querySelectorAll('.sa-articulo input')];
+          items.forEach((i) => { i.disabled = todo.checked; if (todo.checked) i.checked = true; });
+          const n = items.filter((i) => i.checked).length;
+          const nombre = fam.querySelector('summary b').textContent;
+          fam.querySelector('.sa-cuenta').textContent = todo.checked ? 'Toda la familia' : (n ? `${n} de ${items.length}` : '');
+          fam.classList.toggle('con-seleccion', todo.checked || n > 0);
+          if (todo.checked) chips.push(`${nombre} (toda)`);
+          else items.filter((i) => i.checked).forEach((i) => chips.push(i.dataset.nombre));
+        });
+        sel.querySelector('.sa-resumen').innerHTML = chips.length
+          ? chips.map((c) => `<span class="chip activo">${c.replace(/[&<>"']/g, (x) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[x]))}</span>`).join('')
+          : '<span class="tenue chico">Ningún artículo elegido: abra una familia y marque los artículos o la familia completa.</span>';
+      };
+      sel.addEventListener('change', (e) => {
+        const todo = e.target.closest('[data-familia]');
+        if (todo && !todo.checked) todo.closest('.sa-familia').querySelectorAll('.sa-articulo input').forEach((i) => { i.checked = false; });
+        pintar();
+      });
+      sel.querySelector('input[type=search]').addEventListener('input', (e) => {
+        const q = sinAcentos(e.target.value.trim());
+        familias.forEach((fam) => {
+          const famCoincide = sinAcentos(fam.querySelector('summary b').textContent).includes(q);
+          let alguno = false;
+          fam.querySelectorAll('.sa-articulo').forEach((a) => {
+            const ver = !q || famCoincide || sinAcentos(a.textContent).includes(q);
+            a.hidden = !ver;
+            alguno ||= ver && !!q;
+          });
+          fam.hidden = !!q && !famCoincide && !alguno;
+          if (q) fam.open = famCoincide || alguno;
+        });
+      });
+      pintar();
+    });
   })();
 </script>
 <?php layout_fin(); ?>
