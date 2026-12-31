@@ -1,4 +1,4 @@
--- Power POS ac2c223 · instalación nueva para Hostinger (phpMyAdmin > su base > Importar)
+-- Power POS 6f0fa1f · instalación nueva para Hostinger (phpMyAdmin > su base > Importar)
 -- Incluye la estructura y los datos de demostración. Usuario: admin@power.hn / Power2026!
 
 -- =====================================================================

@@ -4,6 +4,7 @@
 #   paquete-hostinger/subir-a-public_html/      -> lo mismo sin comprimir
 #   paquete-hostinger/actualizar-public_html.zip -> para un sitio que ya funciona: el mismo código SIN config/config.php
 #   paquete-hostinger/base_de_datos/            -> instalar.sql (instalación nueva) y actualizar.sql (base que ya está en uso)
+#                                                  cambios/*.sql (cada ajuste suelto, ya incluido en actualizar.sql)
 #   paquete-hostinger/LEEME-HOSTINGER.md        -> la guía paso a paso
 # Vuelva a ejecutarlo después de cada cambio en el código para que el paquete no quede desactualizado.
 # Uso: bash deploy/empaquetar-hostinger.sh
@@ -41,6 +42,10 @@ sin_base() { grep -vE '^(CREATE DATABASE|USE) ' "$1"; }
 } > "$bd/instalar.sql"
 # Actualización para bases en uso: ya viene sin USE y sirve desde cualquier versión anterior
 cp "$raiz/database/actualizar.sql" "$bd/actualizar.sql"
+# Cambios sueltos (un solo ajuste a la base, para quien no quiere correr actualizar.sql completo)
+if compgen -G "$raiz/database/cambios/*.sql" > /dev/null; then
+  mkdir -p "$bd/cambios" && cp "$raiz"/database/cambios/*.sql "$bd/cambios/"
+fi
 
 cp "$raiz/docs/HOSTINGER.md" "$salida/LEEME-HOSTINGER.md"
 echo "Power POS · código de la versión $version · generado $(date '+%Y-%m-%d %H:%M')" > "$salida/VERSION.txt"
