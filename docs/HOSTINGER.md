@@ -3,19 +3,23 @@
 Guía para subir el sistema a un plan de Hostinger con PHP (Premium, Business o Cloud) usando solo hPanel:
 Administrador de archivos y phpMyAdmin. No hace falta SSH.
 
-## 0. Generar el paquete
+## 0. El paquete
 
-```bash
-bash deploy/empaquetar-hostinger.sh
-```
-
-Crea en `dist/`:
+Ya viene armado en la carpeta `paquete-hostinger/` del proyecto:
 
 | Archivo | Para qué |
 |---|---|
 | `subir-a-public_html.zip` | El sitio. Se sube y se extrae dentro de `public_html` |
-| `instalar.sql` | La base de datos (estructura + datos de demostración). Se importa en phpMyAdmin |
-| `power-pos-hostinger/` | Lo mismo sin comprimir, más los SQL de actualización (`base_de_datos/`) |
+| `subir-a-public_html/` | Lo mismo sin comprimir, por si prefiere subir las carpetas |
+| `base_de_datos/instalar.sql` | Instalación nueva: estructura + datos de demostración. Se importa en phpMyAdmin |
+| `base_de_datos/actualizar_*.sql` | Solo para quien ya tiene el sistema instalado (ver paso 3) |
+| `VERSION.txt` | De qué versión del código salió el paquete |
+
+Si cambia el código, vuelva a generarlo para que no quede desactualizado:
+
+```bash
+bash deploy/empaquetar-hostinger.sh
+```
 
 Dentro del zip queda esta estructura. Solo `public/` se ve desde el navegador; el `.htaccess` de la raíz bloquea el resto:
 
@@ -43,7 +47,7 @@ Hostinger les agrega el prefijo de su cuenta: anote los nombres completos, por e
 ## 3. Importar las tablas
 
 En la misma pantalla, junto a la base, haga clic en **Entrar a phpMyAdmin** → pestaña **Importar** →
-seleccione `instalar.sql` → **Importar**. Deben aparecer las tablas (`empresa`, `tiendas`, `usuarios`, `productos`…).
+seleccione `base_de_datos/instalar.sql` → **Importar**. Deben aparecer las tablas (`empresa`, `tiendas`, `usuarios`, `productos`…).
 
 > `instalar.sql` no trae `CREATE DATABASE` ni `USE` porque Hostinger no los permite: la base es la que eligió en phpMyAdmin.
 > Si ya tenía el sistema instalado, **no** importe `instalar.sql`. Importe en orden los `base_de_datos/actualizar_*.sql` que le

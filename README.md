@@ -55,9 +55,10 @@ DB_DSN='mysql:host=127.0.0.1;dbname=power_pos;charset=utf8mb4' DB_USER=root DB_P
 ### Publicar en Hostinger
 
 ```bash
-bash deploy/empaquetar-hostinger.sh   # genera dist/subir-a-public_html.zip y dist/instalar.sql
+bash deploy/empaquetar-hostinger.sh   # regenera la carpeta paquete-hostinger/ (zip del sitio + SQL)
 ```
 
+El paquete ya viene listo en [`paquete-hostinger/`](paquete-hostinger/); regenérelo después de cambiar el código.
 Paso a paso en hPanel (base de datos, phpMyAdmin, Administrador de archivos y SSL): [`docs/HOSTINGER.md`](docs/HOSTINGER.md)
 
 ### Actualizar una instalación existente

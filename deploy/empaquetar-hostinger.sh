@@ -1,20 +1,21 @@
 #!/usr/bin/env bash
-# Arma el paquete listo para subir a Hostinger en dist/:
-#   dist/subir-a-public_html.zip  -> se sube y se extrae dentro de public_html
-#   dist/instalar.sql             -> se importa en phpMyAdmin (estructura + datos de demostración)
-#   dist/power-pos-hostinger/     -> la misma carpeta sin comprimir, más la guía
+# Arma el paquete listo para subir a Hostinger en paquete-hostinger/ (se guarda en git junto al código):
+#   paquete-hostinger/subir-a-public_html.zip   -> se sube y se extrae dentro de public_html
+#   paquete-hostinger/subir-a-public_html/      -> lo mismo sin comprimir
+#   paquete-hostinger/base_de_datos/            -> instalar.sql (instalación nueva) y actualizar_*.sql (instalaciones existentes)
+#   paquete-hostinger/LEEME-HOSTINGER.md        -> la guía paso a paso
+# Vuelva a ejecutarlo después de cada cambio en el código para que el paquete no quede desactualizado.
 # Uso: bash deploy/empaquetar-hostinger.sh
 set -euo pipefail
 
 raiz="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 plantillas="$raiz/deploy/hostinger"
-dist="$raiz/dist"
-paquete="$dist/power-pos-hostinger"
-web="$paquete/subir-a-public_html"
-bd="$paquete/base_de_datos"
+salida="$raiz/paquete-hostinger"
+web="$salida/subir-a-public_html"
+bd="$salida/base_de_datos"
 version="$(git -C "$raiz" rev-parse --short HEAD 2>/dev/null || echo 'sin-git')"
 
-rm -rf "$dist"
+rm -rf "${salida:?}"
 mkdir -p "$web" "$bd"
 
 # Código de la aplicación (sin pruebas, documentación ni configuración local)
@@ -41,17 +42,15 @@ for m in "$raiz"/database/migraciones/*.sql; do
     sin_base "$m" > "$bd/actualizar_$(basename "$m")"
 done
 
-cp "$raiz/docs/HOSTINGER.md" "$paquete/LEEME-HOSTINGER.md"
-echo "Power POS · versión $version · generado $(date '+%Y-%m-%d %H:%M')" > "$paquete/VERSION.txt"
+cp "$raiz/docs/HOSTINGER.md" "$salida/LEEME-HOSTINGER.md"
+echo "Power POS · código de la versión $version · generado $(date '+%Y-%m-%d %H:%M')" > "$salida/VERSION.txt"
 
 # Validación rápida de sintaxis PHP si hay php disponible
 if command -v php >/dev/null; then
     find "$web" -name '*.php' -print0 | xargs -0 -n1 php -l >/dev/null
 fi
 
-(cd "$web" && zip -qr -X "$dist/subir-a-public_html.zip" .)
-cp "$bd/instalar.sql" "$dist/instalar.sql"
-(cd "$dist" && zip -qr -X "power-pos-hostinger.zip" "power-pos-hostinger")
+(cd "$web" && zip -qr -X "$salida/subir-a-public_html.zip" .)
 
-echo "Listo ($version):"
-ls -lh "$dist"
+echo "Listo ($version) en paquete-hostinger/:"
+ls -lh "$salida" "$bd"
