@@ -293,4 +293,10 @@ CREATE TABLE IF NOT EXISTS comanda_items (
   FOREIGN KEY (cuenta_item_id) REFERENCES cuenta_items(id)
 ) ENGINE=InnoDB;
 
-SELECT 'Listo: Power POS quedó actualizado (caja con arqueo, compras, mesas, meseros y cocina).' AS resultado;
+-- Estaciones: dónde se imprimen sus comandas (en la estación, en la caja o solo pantalla)
+SET @paso = IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'estaciones' AND COLUMN_NAME = 'impresion') = 0,
+  'ALTER TABLE estaciones ADD COLUMN impresion ENUM(''ESTACION'',''CAJA'',''NINGUNA'') NOT NULL DEFAULT ''ESTACION'' COMMENT ''Dónde se imprimen sus comandas: equipo de la estación, impresora de la caja o solo pantalla'' AFTER orden',
+  'DO 0');
+PREPARE paso FROM @paso; EXECUTE paso; DEALLOCATE PREPARE paso;
+
+SELECT 'Listo: Power POS quedó actualizado (caja con arqueo, compras, mesas, meseros, cocina e impresión de comandas en caja).' AS resultado;

@@ -129,6 +129,7 @@ const POS = (() => {
         monto_efectivo: $('#monto-efectivo').value ? aCent($('#monto-efectivo').value) : 0,
       });
       window.open('index.php?p=factura&id=' + venta_id, '_blank');
+      window.PowerImpresionCaja?.revisar(); // la comanda de cocina sale ya si este equipo la imprime
       orden = []; cotizacion = null;
       ['#ben-nombre', '#ben-doc', '#cli-rtn', '#cli-nombre', '#legal', '#recibido', '#monto-efectivo'].forEach((s) => { $(s).value = ''; });
       $('#forma-pago').value = 'EFECTIVO';

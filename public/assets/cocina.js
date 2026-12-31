@@ -1,11 +1,14 @@
 /* Power POS · Pantalla de cocina (KDS): comandas por estación, se actualiza cada 4 segundos.
    Toque un artículo para marcarlo listo; cuando no queda nada pendiente la comanda sale sola.
-   Con "Imprimir automáticamente", este equipo imprime cada comanda nueva una sola vez (aunque haya otra pantalla igual). */
+   Con "Imprimir automáticamente", este equipo imprime cada comanda nueva una sola vez (aunque haya otra pantalla igual).
+   Solo las de estaciones que imprimen "en la estación": las de "en la caja" las imprime la caja. */
 (() => {
   const { $, api, esc } = Power;
   const raiz = $('#cocina');
   const estacion = +raiz.dataset.estacion;
   const todas = raiz.dataset.todas === '1';
+  // Este equipo recuerda su estación: la próxima vez que abra Cocina entra directo a ella
+  if (estacion) { try { localStorage.setItem('cocina-estacion', String(estacion)); } catch { /* sin almacenamiento */ } }
   const pref = (k) => { try { return localStorage.getItem(`cocina-${estacion}-${k}`) === '1'; } catch { return false; } };
   const guardarPref = (k, v) => { try { localStorage.setItem(`cocina-${estacion}-${k}`, v ? '1' : '0'); } catch { /* sin almacenamiento */ } };
 
@@ -54,7 +57,7 @@
   }
   async function autoImprimir() {
     if (!chkImprimir.checked) return;
-    for (const k of datos.activas.filter((x) => !x.impresa)) {
+    for (const k of datos.activas.filter((x) => !x.impresa && x.impresion === 'ESTACION')) {
       try { if ((await api('reclamar_impresion', { comanda_id: k.id })).imprimir) { k.impresa = true; imprimir(k.id); } } catch { /* reintenta luego */ }
     }
   }

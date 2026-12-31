@@ -253,6 +253,34 @@ prueba('sin estaciones activas no se generan comandas', function () use ($salon,
     $salon->alternarEstacion($EST_COCINA);
 });
 
+echo "Impresión de comandas en la caja\n";
+prueba('una estación sin impresora manda sus comandas a la caja, una sola vez', function () use ($db, $salon, $fact, $comandas, $T, $T2, $CAJERO, &$turno, $EST_BAR) {
+    $salon->guardarEstacion(['id' => $EST_BAR, 'nombre' => 'Bar', 'orden' => 2, 'impresion' => 'CAJA']);
+    $r = $fact->emitir($T, $CAJERO, $turno, ['items' => [['tipo' => 'PRODUCTO', 'producto_id' => 9, 'cantidad' => 1]]],
+        $comandas->alFacturarMostrador($T, $CAJERO, 'Ana'));
+    $id = (int) $db->query('SELECT id FROM comandas WHERE venta_id = ' . $r['venta_id'])->fetchColumn();
+    igual(true, in_array($id, array_column($comandas->porImprimirEnCaja($T), 'id'), true), 'la caja la ve');
+    igual(false, in_array($id, array_column($comandas->porImprimirEnCaja($T2), 'id'), true), 'otra tienda no');
+    igual(true, $comandas->reclamarImpresion($T, $id), 'la primera caja la imprime');
+    igual(false, $comandas->reclamarImpresion($T, $id), 'la segunda caja no');
+    igual(false, in_array($id, array_column($comandas->porImprimirEnCaja($T), 'id'), true), 'ya no está pendiente');
+});
+prueba('las estaciones que imprimen en la estación o solo en pantalla no van a la caja', function () use ($db, $salon, $comandas, $T, $EST_BAR, $EST_COCINA) {
+    $db->exec('UPDATE comandas SET impresa_en = NULL');
+    $salon->guardarEstacion(['id' => $EST_BAR, 'nombre' => 'Bar', 'orden' => 2, 'impresion' => 'NINGUNA']);
+    igual([], array_column($comandas->porImprimirEnCaja($T), 'id'), 'Cocina imprime en la estación y Bar no imprime');
+    igual(['ESTACION'], array_values(array_unique(array_column($comandas->pantalla($T, $EST_COCINA)['activas'], 'impresion'))), 'la pantalla sabe el modo');
+    $salon->guardarEstacion(['id' => $EST_BAR, 'nombre' => 'Bar', 'orden' => 2]);
+    igual('ESTACION', $db->query("SELECT impresion FROM estaciones WHERE id = $EST_BAR")->fetchColumn(), 'por omisión, en la estación');
+});
+prueba('no se imprime papel viejo al activar la caja', function () use ($db, $salon, $comandas, $T, $EST_BAR) {
+    $salon->guardarEstacion(['id' => $EST_BAR, 'nombre' => 'Bar', 'orden' => 2, 'impresion' => 'CAJA']);
+    $db->exec("UPDATE comandas SET creada_en = NOW() - INTERVAL 3 HOUR WHERE estacion_id = $EST_BAR");
+    igual([], $comandas->porImprimirEnCaja($T));
+    $salon->guardarEstacion(['id' => $EST_BAR, 'nombre' => 'Bar', 'orden' => 2, 'impresion' => 'ESTACION']);
+});
+prueba('un modo de impresión desconocido se rechaza', fn () => rechaza('dónde se imprimen', fn () => $salon->guardarEstacion(['nombre' => 'Parrilla', 'impresion' => 'FAX'])));
+
 echo "Configuración del salón\n";
 prueba('crear varias mesas de una vez salta las que ya existen', function () use ($salon, $T) {
     igual(2, $salon->crearVarias($T, 2, 'T', 3, 6, 4), 'T5 y T6 nuevas');

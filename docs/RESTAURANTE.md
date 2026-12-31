@@ -99,28 +99,49 @@ Las ventas de **mostrador** también salen a cocina. La referencia es el nombre 
 los últimos dígitos de la factura (`Mostrador · #0012`) para llamarlo. Para apagarlo:
 `'comandas_mostrador' => false` en `config.php`.
 
-### Pantalla de cocina (KDS)
-`index.php?p=cocina&estacion=N`, o "Todas" para una sola pantalla que vea todo:
+### Pantalla de cocina (KDS): cada estación ve solo lo suyo
+Lo de cocina sale en la pantalla de Cocina y lo del bar en la del Bar. Un combo se reparte: la hamburguesa y
+las papas van a Cocina y el refresco al Bar.
+- La primera vez que un equipo abre **Cocina** pregunta **"¿Qué estación es esta pantalla?"** y lo recuerda.
+  Después entra directo a su estación. **Cambiar estación** está junto al título.
+- La vista de todas las estaciones juntas es solo para supervisar (administrador y gerente).
 - Las comandas aparecen en orden de llegada y se actualizan cada 4 segundos. El reloj de cada una cambia a
   naranja a los 10 minutos y a rojo a los 20.
 - Tocar un artículo lo marca listo. Cuando no queda nada pendiente, la comanda sale de la pantalla sola, o con **Listo ✓**.
 - **Despachadas recientemente** permite **Recuperar** una comanda despachada por error.
 - 🔔 **Sonido** al llegar una comanda nueva (el navegador lo permite después de tocar la pantalla una vez).
 
+### De la cocina al mesero
+1. El mesero envía la ronda: cada estación recibe su comanda.
+2. La estación toca **Listo ✓** cuando termina.
+3. En **Mesas**, la mesa cambia de color con **🔔 Listo para servir**. Dentro de la mesa aparece
+   "🔔 Listo en Cocina para servir" con el botón **Ya lo serví**.
+4. Al tocar **Ya lo serví** queda como servido. La pantalla de **Mesas** se actualiza sola.
+
 ### Impresión de comandas
-En la pantalla de la estación, active **🖨 Imprimir automáticamente** en el equipo que tiene conectada la
-impresora térmica de 80 mm (puede ser la PC de la caja). Cada comanda nueva se imprime **una sola vez**,
-aunque haya dos pantallas de la misma estación con la opción activa: la primera que la toma la marca como impresa.
-El botón 🖨 de cada comanda reimprime.
+Cada estación elige en **Configuración → Salón y cocina** dónde se imprimen sus comandas:
+
+| Opción | Cuándo usarla |
+|---|---|
+| **En la estación** | La estación tiene su propia impresora: en el equipo de esa pantalla active **🖨 Imprimir automáticamente** |
+| **En la impresora de la caja** | La cocina no tiene impresora: las comandas salen en la misma impresora de facturación |
+| **No se imprime (solo pantalla)** | La estación trabaja solo con la pantalla |
+
+Cada comanda se imprime **una sola vez**, aunque haya dos equipos con la impresión activa: el primero que la toma
+la marca como impresa. El botón 🖨 de cada comanda reimprime.
+
+**En la impresora de la caja:** en la computadora de caja active **🖨 Imprimir comandas aquí** al pie del menú.
+Queda guardado en ese equipo. Desde cualquier pantalla (Vender, Mesas, Turno) imprime cada comanda nueva en unos
+segundos. Si nadie la tiene activa y una comanda espera más de 20 segundos, todas las cajas muestran un aviso con
+el botón **Imprimir en este equipo**. Al activarla no sale papel de más de 2 horas atrás.
 
 Para que imprima sin mostrar el cuadro de diálogo:
 1. Instale la impresora térmica y póngala como **predeterminada** en Windows.
 2. Abra Chrome con impresión silenciosa: cree un acceso directo con
-   `chrome.exe --kiosk-printing "https://su-dominio.com/index.php?p=cocina&estacion=1"`.
-3. Ingrese con el usuario de cocina y active **🖨 Imprimir automáticamente**. La opción queda guardada en ese equipo.
+   `chrome.exe --kiosk-printing "https://su-dominio.com/index.php"`.
+3. Ingrese y active la impresión (en la pantalla de la estación o al pie del menú de la caja).
 
-¿Solo impresora, sin pantalla? Use la misma página en la PC conectada a la impresora con impresión automática;
-la cocina trabaja con el papel. Las comandas que nadie despacha dejan de mostrarse después de 24 horas.
+Las comandas que nadie despacha dejan de mostrarse después de 24 horas.
 
 ## 4. Configuración inicial
 1. **Personal**: cree los usuarios de los meseros (rol Mesero) y uno para cada pantalla de cocina (rol Cocina).
@@ -156,6 +177,7 @@ erDiagram
 | `estaciones` | Dónde se prepara. Son compartidas por todas las tiendas, como el catálogo |
 | `cuentas` | La mesa abierta: mesero, personas y estado (`ABIERTA`, `POR_COBRAR`, `COBRADA`, `ANULADA`). La columna generada `mesa_activa` con índice único impide abrir dos veces la misma mesa |
 | `cuenta_items` | Lo pedido, ronda por ronda, con nota. `venta_id` indica con qué factura se cobró, y eso permite dividir la cuenta. No guarda precios: se calculan al cobrar |
+| `estaciones` | Cocina, Bar…; `impresion`: en la estación, en la caja o solo pantalla |
 | `comandas`, `comanda_items` | Lo que recibe cada estación, con estado `EN_COCINA` → `LISTA` → `ENTREGADA`, tipo `PEDIDO` o `ANULACION`, e `impresa_en` para no imprimir dos veces |
 | `ventas.cuenta_id`, `ventas.propina`, `ventas.propina_efectivo` | Factura de mesa y propina fuera del total facturado |
 

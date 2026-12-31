@@ -186,6 +186,12 @@ final class MesasService
         )->fetchAll();
     }
 
+    public const IMPRESION = [
+        'ESTACION' => 'En la estación',
+        'CAJA' => 'En la impresora de la caja',
+        'NINGUNA' => 'No se imprime (solo pantalla)',
+    ];
+
     public function guardarEstacion(array $d): int
     {
         $nombre = trim((string) ($d['nombre'] ?? ''));
@@ -193,13 +199,17 @@ final class MesasService
             throw new DomainException('Escriba el nombre de la estación (máximo 60 letras), por ejemplo "Bar" o "Parrilla".');
         }
         $orden = (int) ($d['orden'] ?? 0);
+        $impresion = (string) ($d['impresion'] ?? 'ESTACION');
+        if (!isset(self::IMPRESION[$impresion])) {
+            throw new DomainException('Elija dónde se imprimen las comandas de la estación.');
+        }
         $id = (int) ($d['id'] ?? 0);
         try {
             if ($id) {
-                $this->db->prepare('UPDATE estaciones SET nombre = ?, orden = ? WHERE id = ?')->execute([$nombre, $orden, $id]);
+                $this->db->prepare('UPDATE estaciones SET nombre = ?, orden = ?, impresion = ? WHERE id = ?')->execute([$nombre, $orden, $impresion, $id]);
                 return $id;
             }
-            $this->db->prepare('INSERT INTO estaciones (nombre, orden) VALUES (?,?)')->execute([$nombre, $orden]);
+            $this->db->prepare('INSERT INTO estaciones (nombre, orden, impresion) VALUES (?,?,?)')->execute([$nombre, $orden, $impresion]);
             return (int) $this->db->lastInsertId();
         } catch (PDOException $e) {
             throw $e->getCode() === '23000' ? new DomainException("Ya existe la estación \"$nombre\".") : $e;

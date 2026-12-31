@@ -119,7 +119,7 @@ final class ComandasService
     /** Comandas de la pantalla: las que están en cocina (la más antigua primero) y las últimas despachadas. */
     public function pantalla(int $tiendaId, ?int $estacionId): array
     {
-        $base = "SELECT k.*, e.nombre AS estacion, u.nombre AS enviada_por_nombre, m.nombre AS mesero, cu.comensales,
+        $base = "SELECT k.*, e.nombre AS estacion, e.impresion, u.nombre AS enviada_por_nombre, m.nombre AS mesero, cu.comensales,
                         TIMESTAMPDIFF(SECOND, k.creada_en, NOW()) AS segundos
                  FROM comandas k JOIN estaciones e ON e.id = k.estacion_id JOIN usuarios u ON u.id = k.enviada_por
                  LEFT JOIN cuentas cu ON cu.id = k.cuenta_id LEFT JOIN usuarios m ON m.id = cu.mesero_id
@@ -204,6 +204,22 @@ final class ComandasService
         if ($st->rowCount() !== 1) {
             throw new DomainException('Esa comanda ya se entregó o no existe.');
         }
+    }
+
+    /**
+     * Comandas que esperan salir por la impresora de la caja (estaciones sin impresora propia).
+     * Solo las de las últimas 2 horas: al activar la impresión en un equipo no sale papel viejo.
+     */
+    public function porImprimirEnCaja(int $tiendaId): array
+    {
+        $st = $this->db->prepare(
+            "SELECT k.id, k.referencia, e.nombre AS estacion, TIMESTAMPDIFF(SECOND, k.creada_en, NOW()) AS segundos
+             FROM comandas k JOIN estaciones e ON e.id = k.estacion_id
+             WHERE k.tienda_id = ? AND e.impresion = 'CAJA' AND k.impresa_en IS NULL AND k.creada_en >= NOW() - INTERVAL 2 HOUR
+             ORDER BY k.id"
+        );
+        $st->execute([$tiendaId]);
+        return array_map(fn ($k) => ['id' => (int) $k['id'], 'referencia' => $k['referencia'], 'estacion' => $k['estacion'], 'segundos' => (int) $k['segundos']], $st->fetchAll());
     }
 
     /**
@@ -303,6 +319,7 @@ final class ComandasService
             'mesero' => $k['mesero'], 'comensales' => $k['comensales'] !== null ? (int) $k['comensales'] : null,
             'enviada_por' => $k['enviada_por_nombre'], 'creada_en' => $k['creada_en'], 'lista_en' => $k['lista_en'],
             'segundos' => isset($k['segundos']) ? (int) $k['segundos'] : null, 'impresa' => $k['impresa_en'] !== null,
+            'impresion' => $k['impresion'] ?? 'ESTACION',
             'tienda' => $k['tienda'] ?? null,
             'items' => $porComanda[$k['id']] ?? [],
         ], $comandas);

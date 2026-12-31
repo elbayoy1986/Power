@@ -436,3 +436,33 @@ h1 .bi { font-size: .95em; margin-right: .2rem; }
 .sa-todo small { color: var(--tenue); font-size: .78rem; }
 .sa-articulo span:first-of-type { flex: 1; }
 .sa-precio { font-size: .82rem; color: var(--tenue); font-variant-numeric: tabular-nums; }
+
+/* ---------- Impresora de la caja (comandas de estaciones sin impresora) ---------- */
+.impresora-caja { display: flex; align-items: flex-start; gap: .55rem; margin: 0 0 .6rem; padding: .55rem .65rem; border-radius: 10px;
+  background: rgb(255 255 255 / .05); border: 1px solid rgb(255 255 255 / .1); cursor: pointer; font-size: .85rem; color: #e8e2da; }
+.impresora-caja input { width: 18px; height: 18px; min-height: 0; margin-top: .1rem; flex: none; accent-color: var(--acento); }
+.impresora-caja span { display: grid; gap: .1rem; }
+.impresora-caja small { color: #a89f94; font-size: .75rem; }
+.impresora-caja.activa { border-color: color-mix(in srgb, var(--acento) 55%, transparent); background: color-mix(in srgb, var(--acento) 12%, transparent); }
+.impresora-caja.activa small { color: #f2c46b; }
+.aviso-impresion { position: fixed; z-index: 60; left: 50%; bottom: 1rem; transform: translateX(-50%); width: min(560px, calc(100% - 2rem));
+  display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; padding: .85rem 1rem; border-radius: 14px;
+  background: var(--superficie); color: var(--texto); border: 2px solid var(--acento); box-shadow: 0 10px 30px rgb(0 0 0 / .25); }
+.aviso-impresion > .bi { font-size: 1.6rem; color: var(--acento); }
+.aviso-impresion > span { flex: 1 1 220px; display: grid; gap: .15rem; }
+.aviso-impresion small { color: var(--tenue); }
+@media (min-width: 1200px) { .aviso-impresion { left: calc(50% + var(--lateral) / 2); } }
+
+/* ---------- Cocina: una pantalla por estación ---------- */
+.estacion-titulo { display: flex; align-items: baseline; gap: .9rem; flex-wrap: wrap; }
+.estacion-titulo h1 { margin: 0; font-size: 1.6rem; }
+.estacion-titulo h1 .bi { color: var(--primario); }
+.elegir-estacion { max-width: 760px; margin: 2rem auto; text-align: center; }
+.elegir-estacion h1 { font-size: 1.7rem; }
+.estaciones-botones { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin: 1.5rem 0; }
+.estacion-boton { display: grid; justify-items: center; gap: .35rem; padding: 1.6rem 1rem; border-radius: 16px; text-decoration: none;
+  background: var(--superficie); color: var(--texto); border: 2px solid var(--borde); box-shadow: var(--sombra); transition: transform .12s, border-color .12s; }
+.estacion-boton:hover, .estacion-boton:focus-visible { border-color: var(--primario); transform: translateY(-2px); }
+.estacion-boton .bi { font-size: 2.4rem; color: var(--primario); }
+.estacion-boton b { font-size: 1.35rem; }
+.estacion-boton small { color: var(--tenue); }
