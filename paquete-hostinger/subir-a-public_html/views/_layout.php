@@ -46,6 +46,16 @@ function layout_inicio(string $titulo, string $activo, PDO $db, string $claseBod
     );
     $flash = $_SESSION['flash'] ?? null;
     unset($_SESSION['flash']);
+    // Estaciones sin impresora propia: sus comandas salen por la impresora de la caja
+    $imprimeEnCaja = [];
+    if ($puede(['ADMIN', 'GERENTE', 'CAJERO'])) {
+        try {
+            $imprimeEnCaja = $db->query("SELECT nombre FROM estaciones WHERE activa = 1 AND impresion = 'CAJA' ORDER BY orden, id")->fetchAll(PDO::FETCH_COLUMN);
+        } catch (PDOException) {
+            // Base sin actualizar todavía (falta la columna estaciones.impresion): sin impresión en caja
+        }
+    }
+    $GLOBALS['imprime_en_caja'] = (bool) $imprimeEnCaja;
     ?>
 <!doctype html>
 <html lang="es">
@@ -107,6 +117,12 @@ function layout_inicio(string $titulo, string $activo, PDO $db, string $claseBod
         </label>
       </form>
     <?php endif; ?>
+    <?php if ($imprimeEnCaja): ?>
+      <label class="impresora-caja" data-csrf="<?= e(Auth::csrf()) ?>" title="Este equipo tiene la impresora de facturación e imprime las comandas de <?= e(implode(', ', $imprimeEnCaja)) ?>">
+        <input type="checkbox" id="imprime-comandas">
+        <span><b><i class="bi bi-printer"></i> Imprimir comandas aquí</b><small><?= e(implode(', ', $imprimeEnCaja)) ?> · <span id="imprime-estado">apagado</span></small></span>
+      </label>
+    <?php endif; ?>
     <div class="usuario">
       <span class="avatar" aria-hidden="true"><?= e(mb_strtoupper(mb_substr($u['nombre'], 0, 1))) ?></span>
       <span class="quien"><b><?= e($u['nombre']) ?></b><small><?= e($roles[$u['rol']] ?? $u['rol']) ?></small></span>
@@ -127,6 +143,7 @@ function layout_fin(array $scripts = []): void
 </main>
 <script>document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.body.classList.remove('menu-abierto'); });</script>
 <?php foreach ($scripts as $s): ?><script src="<?= recurso($s) ?>"></script><?php endforeach; ?>
+<?php if (!empty($GLOBALS['imprime_en_caja'])): ?><iframe id="impresora-caja" title="Impresión de comandas" class="oculto-impresion" tabindex="-1" aria-hidden="true"></iframe><script src="<?= recurso('assets/impresion-caja.js') ?>"></script><?php endif; ?>
 </body>
 </html>
 <?php

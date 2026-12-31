@@ -1,4 +1,4 @@
--- Power POS a6485c3 · instalación nueva para Hostinger (phpMyAdmin > su base > Importar)
+-- Power POS ac2c223 · instalación nueva para Hostinger (phpMyAdmin > su base > Importar)
 -- Incluye la estructura y los datos de demostración. Usuario: admin@power.hn / Power2026!
 
 -- =====================================================================
@@ -52,6 +52,8 @@ CREATE TABLE estaciones (
   id      INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   nombre  VARCHAR(60) NOT NULL UNIQUE,
   orden   SMALLINT NOT NULL DEFAULT 0,
+  impresion ENUM('ESTACION','CAJA','NINGUNA') NOT NULL DEFAULT 'ESTACION'
+          COMMENT 'Dónde se imprimen sus comandas: equipo de la estación, impresora de la caja o solo pantalla',
   activa  TINYINT(1) NOT NULL DEFAULT 1
 ) ENGINE=InnoDB;
 

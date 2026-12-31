@@ -149,6 +149,11 @@ try {
             $comandas->recuperar($tiendaId, (int) ($entrada['comanda_id'] ?? 0));
             responder(['ok' => true]);
 
+        // La impresora de la caja: comandas de las estaciones que no tienen impresora propia
+        case 'comandas_caja':
+            permitir(CAJA);
+            responder(['pendientes' => $comandas->porImprimirEnCaja($tiendaId)]);
+
         case 'reclamar_impresion':
             permitir(PANTALLA_COCINA);
             responder(['imprimir' => $comandas->reclamarImpresion($tiendaId, (int) ($entrada['comanda_id'] ?? 0))]);

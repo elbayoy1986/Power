@@ -86,6 +86,7 @@ const Mesa = (() => {
       nuevos = [];
       guardar();
       pintarNuevos();
+      window.PowerImpresionCaja?.revisar(); // si este equipo es la impresora de la caja, sale ya
       mostrarAviso(r.comandas.length
         ? `Ronda ${r.ronda} enviada a ${r.comandas.length === 1 ? '1 estación' : r.comandas.length + ' estaciones'}.`
         : `Ronda ${r.ronda} anotada en la cuenta (no hay estaciones de cocina activas).`);

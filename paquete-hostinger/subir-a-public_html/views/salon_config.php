@@ -146,14 +146,18 @@ layout_inicio('Salón y cocina', 'salon_config', $db);
 <div class="columnas">
   <section class="tarjeta">
     <h2>Estaciones de cocina</h2>
-    <p class="tenue chico">Cada estación recibe solo sus comandas, en su pantalla y/o su impresora. Son las mismas en todas las tiendas.</p>
+    <p class="tenue chico">Cada estación recibe solo sus comandas en su pantalla. <b>¿Dónde se imprimen?</b>
+      <b>En la estación</b>: el equipo con la pantalla de esa estación y "Imprimir automáticamente".
+      <b>En la impresora de la caja</b>: para cocinas sin impresora; sale en la misma impresora de facturación.
+      <b>Solo pantalla</b>: no se imprime. Son las mismas en todas las tiendas.</p>
     <div class="tabla-scroll"><table class="tabla">
-      <thead><tr><th>Estación y orden</th><th class="num">Categorías</th><th></th></tr></thead>
+      <thead><tr><th>Estación, orden e impresión</th><th class="num">Categorías</th><th></th></tr></thead>
       <tbody>
       <?php foreach ($estaciones as $est): ?>
         <tr class="<?= $est['activa'] ? '' : 'inactivo' ?>">
           <td><form method="post" class="fila en-tabla"><?= $csrf ?><input type="hidden" name="accion" value="estacion"><input type="hidden" name="id" value="<?= (int) $est['id'] ?>">
             <input name="nombre" value="<?= e($est['nombre']) ?>" maxlength="60" aria-label="Nombre"><input name="orden" value="<?= (int) $est['orden'] ?>" class="corto" inputmode="numeric" aria-label="Orden">
+            <select name="impresion" aria-label="Dónde se imprimen las comandas de <?= e($est['nombre']) ?>"><?php foreach (MesasService::IMPRESION as $k => $t): ?><option value="<?= $k ?>" <?= ($est['impresion'] ?? 'ESTACION') === $k ? 'selected' : '' ?>><?= e($t) ?></option><?php endforeach; ?></select>
             <button class="btn">Guardar</button></form></td>
           <td class="num"><?= (int) $est['categorias'] ?></td>
           <td class="num"><a href="index.php?p=cocina&estacion=<?= (int) $est['id'] ?>" target="_blank">Abrir pantalla</a>
@@ -166,6 +170,7 @@ layout_inicio('Salón y cocina', 'salon_config', $db);
     <form method="post" class="fila"><?= $csrf ?><input type="hidden" name="accion" value="estacion">
       <label>Nueva estación <input name="nombre" required maxlength="60" placeholder="Parrilla" id="estacion-nombre"></label>
       <label>Orden <input name="orden" value="<?= count($estaciones) + 1 ?>" class="corto" inputmode="numeric"></label>
+      <label>Impresión <select name="impresion"><?php foreach (MesasService::IMPRESION as $k => $t): ?><option value="<?= $k ?>"><?= e($t) ?></option><?php endforeach; ?></select></label>
       <button class="btn primario"><i class="bi bi-plus-lg"></i> Agregar estación</button>
     </form>
   </section>
