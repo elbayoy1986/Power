@@ -18,6 +18,16 @@ function lps(int|string|null $centavos): string
     return App\Support\Money::fmt((int) $centavos);
 }
 
+/**
+ * Dirección de un archivo de public/ con su versión (?v=fecha del archivo). Al subir uno nuevo cambia la
+ * dirección y el navegador, el teléfono del mesero o la caché de Hostinger lo descargan de nuevo.
+ */
+function recurso(string $ruta): string
+{
+    $archivo = __DIR__ . '/' . $ruta;
+    return e($ruta . (is_file($archivo) ? '?v=' . filemtime($archivo) : ''));
+}
+
 function redirigir(string $pagina, string $msg = ''): never
 {
     if ($msg !== '') {

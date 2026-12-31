@@ -15,7 +15,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ingresar · Power POS</title>
-  <link rel="stylesheet" href="assets/app.css">
+  <link rel="stylesheet" href="<?= recurso('assets/app.css') ?>">
 </head>
 <body class="pantalla-login">
   <form method="post" class="tarjeta login">
