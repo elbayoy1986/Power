@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Power POS: pantallas de cocina y menú QR</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&display=block">
+<!-- Fuente del PDF PowerPOS-cocina-y-menu-qr.pdf. Para cambiar precios: edite aquí y vuelva a generar el PDF
+     (Chromium → Imprimir → Guardar como PDF, tamaño Carta, sin márgenes, con gráficos de fondo). -->
+<style>
+@font-face{font-family:bi;src:url(../../public/assets/vendor/bootstrap-icons/fonts/bootstrap-icons.woff2) format('woff2')}
+@page{size:Letter;margin:0}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:14.5px/1.45 Inter,sans-serif;color:#231d19;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+h1,h2,h3,.planes b,th,.etiqueta{font-family:Archivo,Inter,sans-serif}
+.hoja{width:816px;height:1056px;position:relative;overflow:hidden;break-after:page}
+.hoja:last-child{break-after:auto}
+.portada{background:#ffc247;color:#2a1512;height:410px;padding:34px 54px 0}
+.etiqueta{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#8a2a12}
+h1{font-size:44px;line-height:1.05;font-weight:800;letter-spacing:-.01em;margin-top:6px}
+.portada p{font-size:17.5px;line-height:1.4;max-width:640px;margin-top:10px}
+.cocina{position:absolute;left:54px;top:200px;width:708px;height:336px;object-fit:cover;object-position:top left;border-radius:10px;box-shadow:0 8px 26px #3a200033}
+.pie-foto{position:absolute;left:54px;top:542px;font-size:13px;color:#5d534b}
+h2{font-size:25px;line-height:1.15;font-weight:800}
+.uso{position:absolute;left:54px;right:54px;top:582px;display:grid;grid-template-columns:1fr 176px;gap:34px}
+ol{list-style:none;counter-reset:n;margin-top:12px;display:grid;gap:8px}
+ol li{counter-increment:n;display:grid;grid-template-columns:30px 1fr;gap:12px}
+ol li::before{content:counter(n);font:800 22px/1 Archivo;color:#d9381e;text-align:center;padding-top:2px}
+h3{font-size:16px;font-weight:700;line-height:1.3}
+.tel{width:176px;border-radius:14px;border:1px solid #d8d0c8;display:block}
+figcaption{font-size:13px;color:#5d534b;margin-top:7px;line-height:1.35}
+.dos{padding:36px 54px 0}
+.mas{display:grid;grid-template-columns:1fr 1fr 148px;gap:28px;margin-top:14px}
+.modulo h3{font-size:18px;display:flex;align-items:center;gap:8px}
+.modulo h3 i{font:normal 19px/1 bi;color:#d9381e;font-style:normal}
+.fuego::before{content:"\f7f6"}.qr::before{content:"\f6ad"}
+.modulo ul{list-style:none;margin-top:8px;display:grid;gap:6px}
+.modulo li{padding-left:16px;position:relative;font-size:14px;line-height:1.4}
+.modulo li::before{content:"";position:absolute;left:2px;top:.55em;width:6px;height:6px;border-radius:50%;background:#d9381e}
+.modulo li b{font-weight:650}
+.tel2{width:148px;border-radius:12px;border:1px solid #d8d0c8;display:block}
+.costo{position:absolute;left:0;right:0;bottom:0;background:#fff3d6;padding:22px 54px 24px}
+.isv{margin-top:3px}
+.planes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:30px;margin:14px 0 10px}
+.planes b{display:block;font:800 44px/1 Archivo,Inter,sans-serif;color:#b92c14;margin-top:5px;white-space:nowrap}
+.planes p{margin-top:6px;font-size:14px}
+.planes .junto b{color:#8a2a12}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td{text-align:left;padding:7px 0;border-bottom:1px solid #dcc48b;vertical-align:top}
+td+td{text-align:right;white-space:nowrap;padding-left:16px;font-weight:700}
+td small{color:#6b5a44;font-size:13px}
+.notas{display:grid;grid-template-columns:1fr 1fr 1fr;gap:26px;margin-top:14px}
+.notas p{margin-top:3px;font-size:13.5px}
+</style></head><body>
+<section class="hoja">
+  <div class="portada">
+    <div class="etiqueta">Power POS · módulos adicionales</div>
+    <h1>Pantallas de cocina y menú QR</h1>
+    <p>El cliente pide desde su mesa, cada estación ve solo lo suyo y el mesero se entera al instante, aunque tenga el teléfono bloqueado.</p>
+  </div>
+  <img class="cocina" src="cocina.jpg" alt="Pantalla de la cocina con seis pedidos, el tiempo de espera de cada uno y las notas resaltadas">
+  <div class="pie-foto">Pantalla de la cocina en una tablet. El bar tiene la suya, solo con las bebidas.</div>
+  <div class="uso"><div><h2>Cómo funciona, de la mesa a la cocina</h2><ol>
+    <li><div><h3>El cliente escanea el código de su mesa</h3>Ve el menú con fotos, precios y las promociones de hoy. No instala nada.</div></li>
+    <li><div><h3>Arma su pedido</h3>Elige las opciones del combo, escribe notas como "sin cebolla" y ve el total con las promociones aplicadas.</div></li>
+    <li><div><h3>Al mesero le suena el aviso</h3>Revisa el pedido y lo confirma con un toque. Si la mesa estaba libre, se abre a su nombre.</div></li>
+    <li><div><h3>Cada estación ve lo suyo</h3>La cocina ve los platos y el bar las bebidas, con el tiempo de espera y las notas.</div></li>
+    <li><div><h3>La cocina toca Listo</h3>Al mesero le llega "Mesa 5 · listo para servir" y lleva el plato caliente.</div></li>
+    <li><div><h3>El cliente sigue su pedido</h3>En Mi cuenta ve qué está listo. Desde ahí llama al mesero o pide la cuenta.</div></li>
+  </ol></div>
+  <figure><img class="tel" src="menu-qr.jpg" alt="Menú QR de la Mesa 5 en un celular, con fotos de los combos y la promoción del día"><figcaption>El menú en el celular del cliente</figcaption></figure></div>
+</section>
+<section class="hoja">
+  <div class="dos"><h2>Qué incluye cada módulo</h2><div class="mas">
+    <div class="modulo"><h3><i class="fuego"></i> Pantallas de cocina</h3><ul>
+      <li><b>Una pantalla por estación:</b> cocina, bar, postres… Cada una ve solo lo suyo.</li>
+      <li>El tiempo de cada pedido se pone naranja a los 10 minutos y rojo a los 20.</li>
+      <li>Las notas de cada plato, resaltadas.</li>
+      <li>Marque plato por plato o todo el pedido. Si se despachó por error, se recupera.</li>
+      <li>Suena al llegar un pedido y puede imprimir la comanda sola.</li>
+      <li>¿Sin impresora en cocina? La comanda sale en la de la caja.</li>
+      <li>Para llevar: llega con el nombre del cliente y el cajero recibe el aviso de listo.</li>
+    </ul></div>
+    <div class="modulo"><h3><i class="qr"></i> Menú QR en la mesa</h3><ul>
+      <li><b>Solo menú:</b> fotos, precios y promociones del día, al día con la caja.</li>
+      <li><b>Con pedidos:</b> el cliente pide, llama al mesero y pide la cuenta.</li>
+      <li>Nada entra solo a cocina: el mesero confirma, o rechaza con un motivo.</li>
+      <li>Avisos al teléfono del mesero con la pantalla apagada. Si la mesa espera, vuelve a sonar.</li>
+      <li>Un código secreto por mesa. Si alguien lo copia, se cambia con un toque.</li>
+      <li>¿Noche llena? Pause los pedidos y el cliente solo ve el menú.</li>
+      <li>Pedidos sin límite y sin comisión.</li>
+    </ul></div>
+    <figure><img class="tel2" src="aviso-mesero.jpg" alt="Teléfono de la mesera con el aviso Mesa 5, pedido por confirmar"><figcaption>El aviso en el teléfono del mesero</figcaption></figure>
+  </div></div>
+  <div class="costo"><h2>Cuánto cuesta</h2><p class="isv">Precios al mes por restaurante, con ISV incluido. Se suman a la mensualidad de Power POS.</p>
+  <div class="planes">
+    <div><h3>Pantallas de cocina</h3><b>L&nbsp;350</b><p>al mes, con todas las pantallas y estaciones que necesite. Sin cobro por pantalla.</p></div>
+    <div><h3>Menú QR con pedidos</h3><b>L&nbsp;750</b><p>al mes, con los avisos al teléfono de los meseros. Solo el menú, sin pedidos: L&nbsp;250.</p></div>
+    <div class="junto"><h3>Los dos juntos</h3><b>L&nbsp;950</b><p>al mes: ahorra L&nbsp;150. Con Power POS, el restaurante completo queda en L&nbsp;2,100.</p></div>
+  </div>
+  <table><tbody>
+    <tr><td>Instalación de las pantallas de cocina, una sola vez</td><td>L&nbsp;1,500</td></tr>
+    <tr><td>Instalación del menú QR, una sola vez <small>· incluye subir las fotos de hasta 60 platos</small></td><td>L&nbsp;2,500</td></tr>
+    <tr><td>Instalación de los dos módulos juntos</td><td>L&nbsp;3,500</td></tr>
+  </tbody></table>
+  <div class="notas">
+    <div><h3>Incluye</h3><p>Uso, actualizaciones y soporte. La instalación configura las estaciones, deja los códigos listos para imprimir, activa los avisos en el teléfono de cada mesero y capacita al personal.</p></div>
+    <div><h3>El restaurante pone</h3><p>Una tablet o pantalla por estación (una tablet Samsung de 64 GB cuesta entre L&nbsp;3,800 en oferta y L&nbsp;7,100), un teléfono por mesero y un portacódigo o calcomanía por mesa.</p></div>
+    <div><h3>No incluye</h3><p>Equipos, soportes de pared, impresión de los códigos en acrílico o calcomanía, ni fotos profesionales de los platos.</p></div>
+  </div></div>
+</section></body></html>

@@ -54,7 +54,8 @@ h1, h2, h3 { margin: 0; line-height: 1.2; }
   background: linear-gradient(135deg, #fde8df, #fbd5c6); }
 @media (prefers-color-scheme: dark) { .m-foto { background: #2b231d; } .m-sin-foto { background: linear-gradient(135deg, #3a2418, #4a2a1a); color: #ff8a6b; } }
 .m-badge { position: absolute; left: .35rem; bottom: .35rem; right: .35rem; background: var(--acento); color: #3a2600; font-size: .68rem; font-weight: 700;
-  border-radius: 6px; padding: .15rem .35rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  border-radius: 6px; padding: .2rem .4rem; line-height: 1.2; overflow: hidden;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 .m-info { display: flex; flex-direction: column; gap: .25rem; padding: .7rem .8rem; min-width: 0; }
 .m-info h3 { font-size: 1rem; }
 .m-info p { margin: 0; color: var(--tenue); font-size: .85rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
