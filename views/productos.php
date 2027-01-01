@@ -2,6 +2,7 @@
 use App\Catalogo\ProductosService;
 use App\Inventario\InventarioService;
 use App\Support\Auth;
+use App\Support\Fotos;
 
 $servicio = new ProductosService($db, new InventarioService($db));
 
@@ -24,6 +25,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $datos['categoria'] = $datos['categoria_nueva'] ?? '';
         }
         $id = $servicio->guardar($datos);
+        try {
+            Fotos::aplicar($db, 'productos', $id, $_FILES['foto'] ?? null, !empty($_POST['quitar_foto']));
+        } catch (DomainException $e) {
+            redirigir('productos&editar=' . $id, 'Producto guardado, pero la foto no: ' . $e->getMessage());
+        }
         redirigir('productos', 'Producto "' . trim($_POST['nombre']) . '" guardado.' . (empty($_POST['id']) ? ' Ya puede cargar existencias con una compra.' : ''));
     } catch (DomainException $e) {
         $_SESSION['form_producto'] = $_POST;
@@ -72,7 +78,7 @@ layout_inicio('Productos', 'productos', $db);
       <?php foreach ($productos as $p): ?>
         <tr class="<?= $p['activo'] ? '' : 'inactivo' ?>">
           <td class="mono chico"><?= e($p['sku']) ?></td>
-          <td><b><?= e($p['nombre']) ?></b><br><small class="tenue"><?= e($p['categoria']) ?>
+          <td><b><?= e($p['nombre']) ?></b><?= $p['imagen'] ?? null ? ' <i class="bi bi-image tenue" title="Tiene foto para el menú QR"></i>' : '' ?><br><small class="tenue"><?= e($p['categoria']) ?>
             <?= $p['vendible_solo'] ? '' : ' · solo en combos' ?><?= $p['controla_stock'] ? '' : ' · sin inventario' ?></small></td>
           <td class="num"><?= lps($p['precio_centavos']) ?></td>
           <td><?= e($imp[$p['tipo_impuesto']]) ?></td>
@@ -91,7 +97,7 @@ layout_inicio('Productos', 'productos', $db);
   <div>
     <section class="tarjeta" id="form-producto">
       <h2><?= !empty($f['id']) ? 'Editar producto' : 'Nuevo producto' ?></h2>
-      <form method="post">
+      <form method="post" enctype="multipart/form-data">
         <input type="hidden" name="csrf" value="<?= e(Auth::csrf()) ?>">
         <?php if (!empty($f['id'])): ?><input type="hidden" name="id" value="<?= (int) $f['id'] ?>"><?php endif; ?>
         <div class="fila">
@@ -119,6 +125,12 @@ layout_inicio('Productos', 'productos', $db);
             </select>
           </label>
         <?php endif; ?>
+        <div class="campo-foto">
+          <?php if (!empty($editar['imagen'])): ?><img src="fotos/<?= e($editar['imagen']) ?>" alt="Foto actual" class="foto-mini"><?php endif; ?>
+          <label>Foto para el menú QR <small class="tenue">(opcional · JPG, PNG o WebP)</small>
+            <input type="file" name="foto" accept="image/jpeg,image/png,image/webp" id="prod-foto"></label>
+          <?php if (!empty($editar['imagen'])): ?><label class="check-linea"><input type="checkbox" name="quitar_foto" value="1"> Quitar foto</label><?php endif; ?>
+        </div>
         <fieldset class="chips">
           <label><input type="hidden" name="vendible_solo" value="0"><input type="checkbox" name="vendible_solo" value="1" <?= !empty($f['vendible_solo']) ? 'checked' : '' ?>> Se vende solo (si no, solo dentro de combos)</label>
           <label><input type="hidden" name="controla_stock" value="0"><input type="checkbox" name="controla_stock" value="1" <?= !empty($f['controla_stock']) ? 'checked' : '' ?>> Controla inventario</label>

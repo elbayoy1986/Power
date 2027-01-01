@@ -50,6 +50,7 @@ php tests/run.php          # motor de precios, promos, ley, ISV y montos en letr
 # Integración (use una BD de PRUEBA recién cargada con schema.sql + seed.sql antes de cada una)
 DB_DSN='mysql:host=127.0.0.1;dbname=power_pos;charset=utf8mb4' DB_USER=root DB_PASS= php tests/integracion.php  # caja, ventas, compras, inventario y CSV
 DB_DSN='mysql:host=127.0.0.1;dbname=power_pos;charset=utf8mb4' DB_USER=root DB_PASS= php tests/restaurante.php  # mesas, comandas, cuenta dividida, propina y personal
+DB_DSN='mysql:host=127.0.0.1;dbname=power_pos;charset=utf8mb4' DB_USER=root DB_PASS= php tests/menu_qr.php      # menú QR, avisos al personal, notificaciones (VAPID) y fotos
 ```
 
 ### Publicar en Hostinger
@@ -94,6 +95,8 @@ para operar (por ejemplo, una tienda sin CAI vigente).
 | Inventario | Admin, Gerente | Existencias, mínimos, ajustes, mermas, traslados y kárdex |
 | Personal | Admin, Gerente | Usuarios y roles (el gerente gestiona cajeros, meseros y cocina de su tienda) |
 | Salón y cocina | Admin, Gerente | Zonas, mesas, estaciones de cocina y a qué estación va cada categoría |
+| Menú QR *(adicional)* | Admin, Gerente | Código QR por mesa para imprimir: el cliente ve el menú con fotos y promociones, pide, llama al mesero y pide la cuenta; el mesero confirma y sale a cocina |
+| Avisos | Meseros, caja, gerencia | Pila de avisos con sonido en todas las pantallas (pedido del QR, llaman al mesero, listo para servir, mostrador listo) y notificaciones al teléfono con la pantalla apagada |
 | Tablero ERP | Admin, Gerente | KPIs consolidados, compras, diferencias de caja, ranking, top de artículos e inventario |
 
 > ⚠️ Los porcentajes de los descuentos de ley y el tratamiento del ISV vienen como **valores por defecto parametrizables**.

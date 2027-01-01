@@ -77,6 +77,7 @@ $rutas = [
     'salon_config' => ['vista' => 'salon_config', 'roles' => ['ADMIN', 'GERENTE']],
     'configuracion'=> ['vista' => 'configuracion', 'roles' => ['ADMIN', 'GERENTE']],
     'personal'     => ['vista' => 'personal', 'roles' => ['ADMIN', 'GERENTE']],
+    'menu_qr'      => ['vista' => 'menu_qr', 'roles' => ['ADMIN', 'GERENTE']],
 ];
 
 // Sin página: cada rol entra a su pantalla (caja, salón, cocina o tablero)

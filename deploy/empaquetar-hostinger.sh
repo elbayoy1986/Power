@@ -22,6 +22,8 @@ mkdir -p "$web" "$bd"
 
 # Código de la aplicación (sin pruebas, documentación ni configuración local)
 cp -R "$raiz/public" "$raiz/src" "$raiz/views" "$web/"
+# Las fotos que se subieron en este equipo no viajan: en el servidor están las del restaurante
+find "$web/public/fotos" -type f ! -name .htaccess ! -name .gitkeep -delete 2>/dev/null || true
 mkdir -p "$web/config"
 cp "$raiz/config/config.example.php" "$web/config/"
 cp "$plantillas/config.php" "$web/config/config.php"

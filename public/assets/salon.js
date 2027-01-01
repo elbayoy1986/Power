@@ -15,17 +15,26 @@
   const estado = (c) => !c ? 'libre' : c.estado === 'POR_COBRAR' ? 'cobrar' : c.listas ? 'lista' : 'ocupada';
   const tiempo = (min) => min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`;
 
+  // Avisos desde el QR de la mesa: pedido por confirmar, llaman al mesero, piden la cuenta
+  const qr = (m) => {
+    const q = m.qr || {};
+    return [q.PEDIDO ? `<b class="qr-flag pedido">📱 ${q.PEDIDO > 1 ? q.PEDIDO + ' pedidos' : 'Pedido'} por confirmar</b>` : '',
+      q.MESERO ? '<b class="qr-flag llama">🙋 Llama al mesero</b>' : '',
+      q.CUENTA ? '<b class="qr-flag cuenta">🧾 Pide la cuenta</b>' : ''].join('');
+  };
+
   function tarjeta(m) {
     const c = m.cuenta;
     const est = estado(c);
+    const avisoQr = qr(m);
     const detalle = !c
-      ? `<span class="mesa-info">${m.capacidad} personas</span>`
+      ? `<span class="mesa-info">${m.capacidad} personas</span>${avisoQr ? `<span class="mesa-flags">${avisoQr}</span>` : ''}`
       : `<span class="mesa-info"><b>${esc(c.mesero)}</b> · ${c.comensales} pers. · ${tiempo(c.minutos)}</span>
-         <span class="mesa-flags">${c.listas ? `<b>🔔 ${c.listas === 1 ? 'Listo para servir' : c.listas + ' listos'}</b>` : ''}
+         <span class="mesa-flags">${avisoQr}${c.listas ? `<b>🔔 ${c.listas === 1 ? 'Listo para servir' : c.listas + ' listos'}</b>` : ''}
            ${c.en_cocina ? `<span>🍳 ${c.en_cocina} en cocina</span>` : ''}
            ${!c.articulos ? '<span>Sin pedido</span>' : ''}
            ${est === 'cobrar' ? '<b>💳 Cobrar</b>' : ''}</span>`;
-    return `<a class="mesa-tarjeta ${est}" href="index.php?p=mesa&id=${m.id}" data-mesa="${m.id}">
+    return `<a class="mesa-tarjeta ${est}${avisoQr ? ' con-qr' : ''}" href="index.php?p=mesa&id=${m.id}" data-mesa="${m.id}">
       <span class="mesa-num">${esc(m.nombre)}</span>${detalle}</a>`;
   }
 
@@ -48,5 +57,7 @@
 
   pintar();
   setInterval(refrescar, 10000);
+  // Cuando llega un aviso nuevo, el salón se actualiza de una vez
+  window.PowerAvisos = Object.assign(window.PowerAvisos || {}, { alCambiar: refrescar });
   document.addEventListener('visibilitychange', refrescar);
 })();

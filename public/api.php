@@ -6,21 +6,50 @@ require dirname(__DIR__) . '/src/bootstrap.php';
 use App\Caja\CajaService;
 use App\Catalogo\CatalogoRepository;
 use App\Cocina\ComandasService;
+use App\Mesas\AvisosService;
 use App\Mesas\CuentasService;
+use App\Mesas\MenuQrService;
 use App\Mesas\MesasService;
 use App\Support\Auth;
 use App\Support\Database;
+use App\Support\PushService;
 use App\Ventas\CarritoService;
 use App\Ventas\FacturacionService;
 
 header('Content-Type: application/json; charset=utf-8');
 Auth::iniciar();
 
+/** Tareas que corren después de contestar (avisos al teléfono): quien marcó o confirmó no espera por ellas. */
+$GLOBALS['despues'] = [];
+
 function responder(array $data, int $codigo = 200): never
 {
     http_response_code($codigo);
     echo json_encode($data, JSON_UNESCAPED_UNICODE);
+    if ($GLOBALS['despues']) {
+        session_write_close();
+        if (function_exists('fastcgi_finish_request')) {
+            fastcgi_finish_request();
+        } elseif (function_exists('litespeed_finish_request')) {
+            litespeed_finish_request();
+        }
+        foreach ($GLOBALS['despues'] as $tarea) {
+            try {
+                $tarea();
+            } catch (Throwable $e) {
+                error_log('Aviso al teléfono: ' . $e->getMessage());
+            }
+        }
+    }
     exit;
+}
+
+/** Despierta los teléfonos de esos usuarios cuando termine la respuesta. */
+function avisarTelefonos(PDO $db, callable $destinatarios): void
+{
+    $GLOBALS['despues'][] = function () use ($db, $destinatarios): void {
+        (new PushService($db))->avisar($destinatarios());
+    };
 }
 
 $usuario = Auth::usuario() ?? responder(['error' => 'Sesión expirada.'], 401);
@@ -30,6 +59,8 @@ $catalogo = new CatalogoRepository($db);
 $carrito = new CarritoService($catalogo);
 $comandas = new ComandasService($db);
 $cuentas = new CuentasService($db, $carrito, $comandas);
+$menuQr = new MenuQrService($db, $catalogo, $carrito, $cuentas);
+$avisos = new AvisosService($db, $menuQr);
 $entrada = json_decode(file_get_contents('php://input') ?: '[]', true) ?: [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -90,7 +121,7 @@ try {
         // ---------- Salón y cuentas de mesa ----------
         case 'salon':
             permitir(VENTAS);
-            responder(['zonas' => (new MesasService($db))->salon($tiendaId)]);
+            responder(['zonas' => (new MesasService($db))->salon($tiendaId, $menuQr->pendientesPorMesa($tiendaId))]);
 
         case 'cuenta':
             permitir(VENTAS);
@@ -136,12 +167,16 @@ try {
 
         case 'item_listo':
             permitir(PANTALLA_COCINA);
-            $comandas->marcarItem($tiendaId, (int) ($entrada['item_id'] ?? 0), (bool) ($entrada['listo'] ?? true));
+            if ($lista = $comandas->marcarItem($tiendaId, (int) ($entrada['item_id'] ?? 0), (bool) ($entrada['listo'] ?? true))) {
+                avisarTelefonos($db, fn () => $avisos->destinatariosComanda($lista));
+            }
             responder(['ok' => true]);
 
         case 'despachar':
             permitir(PANTALLA_COCINA);
-            $comandas->despachar($tiendaId, (int) ($entrada['comanda_id'] ?? 0));
+            $comandaId = (int) ($entrada['comanda_id'] ?? 0);
+            $comandas->despachar($tiendaId, $comandaId);
+            avisarTelefonos($db, fn () => $avisos->destinatariosComanda($comandaId));
             responder(['ok' => true]);
 
         case 'recuperar':
@@ -157,6 +192,51 @@ try {
         case 'reclamar_impresion':
             permitir(PANTALLA_COCINA);
             responder(['imprimir' => $comandas->reclamarImpresion($tiendaId, (int) ($entrada['comanda_id'] ?? 0))]);
+
+        // ---------- Avisos al personal (menú QR, listo para servir, mostrador listo) ----------
+        case 'avisos':
+            permitir(VENTAS);
+            responder(['avisos' => $avisos->paraUsuario($tiendaId, $usuario)]);
+
+        case 'solicitudes_mesa':
+            permitir(VENTAS);
+            responder(['solicitudes' => $menuQr->pendientes($tiendaId, (int) ($_GET['mesa'] ?? 0) ?: null)]);
+
+        case 'solicitud_confirmar':
+            permitir(VENTAS);
+            $meseroId = !empty($entrada['mesero_id']) ? (int) $entrada['mesero_id'] : null;
+            responder($menuQr->confirmar($tiendaId, (int) ($entrada['id'] ?? 0), $usuario, (int) ($entrada['comensales'] ?? 0), $meseroId));
+
+        case 'solicitud_rechazar':
+            permitir(VENTAS);
+            $menuQr->rechazar($tiendaId, (int) ($entrada['id'] ?? 0), $usuario['id'], (string) ($entrada['motivo'] ?? ''));
+            responder(['ok' => true]);
+
+        case 'solicitud_atender':
+            permitir(VENTAS);
+            $menuQr->atender($tiendaId, (int) ($entrada['id'] ?? 0), $usuario['id']);
+            responder(['ok' => true]);
+
+        // Notificaciones con la pantalla apagada: este teléfono se suscribe o se da de baja
+        case 'push_clave':
+            permitir(VENTAS);
+            responder(['clave' => (new PushService($db))->clavePublica()]);
+
+        case 'push_suscribir':
+            permitir(VENTAS);
+            $origen = (($_SERVER['HTTPS'] ?? '') !== '' && $_SERVER['HTTPS'] !== 'off' ? 'https://' : 'http://') . ($_SERVER['HTTP_HOST'] ?? '');
+            $clave = (new PushService($db))->suscribir($usuario['id'], $tiendaId, (array) ($entrada['suscripcion'] ?? []),
+                (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), $origen);
+            responder(['clave' => $clave]);
+
+        case 'push_quitar':
+            permitir(VENTAS);
+            (new PushService($db))->quitar((string) ($entrada['endpoint'] ?? ''));
+            responder(['ok' => true]);
+
+        case 'push_probar':
+            permitir(VENTAS);
+            responder(['enviados' => (new PushService($db))->probar($usuario['id'])]);
 
         default:
             responder(['error' => 'Acción desconocida.'], 404);

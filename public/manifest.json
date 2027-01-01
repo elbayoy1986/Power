@@ -1,0 +1,15 @@
+{
+  "name": "Power POS",
+  "short_name": "Power POS",
+  "description": "Punto de venta para restaurantes: mesas, cocina y avisos.",
+  "start_url": "index.php",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#d93a1e",
+  "lang": "es",
+  "icons": [
+    { "src": "assets/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "assets/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

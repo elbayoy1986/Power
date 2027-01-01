@@ -143,7 +143,72 @@ Para que imprima sin mostrar el cuadro de diálogo:
 
 Las comandas que nadie despacha dejan de mostrarse después de 24 horas.
 
-## 4. Configuración inicial
+## 4. Menú QR en la mesa (módulo adicional)
+
+El cliente escanea el código pegado en su mesa y abre el menú en su teléfono, sin instalar nada ni crear cuenta.
+
+| Nivel (`config.php` → `'menu_qr'`) | Qué puede hacer el cliente |
+|---|---|
+| `0` (o la línea no existe) | Nada: el módulo está apagado y el enlace responde "Menú no disponible" |
+| `1` Solo menú | Ver el menú por familias, con fotos, precios de su tienda y las promociones de hoy |
+| `2` Menú y pedidos | Lo anterior y además armar su pedido (combos con sus opciones, notas para cocina), ver el total real con promociones, **llamar al mesero**, **pedir la cuenta** y ver **Mi cuenta** (lo pedido con su estado en cocina y el total) |
+
+**El pedido del cliente no entra solo a cocina.** Queda como "pedido por confirmar" y el mesero lo confirma con un
+toque. Así no entran pedidos de broma y el mesero sigue a cargo de su mesa:
+
+1. El cliente envía el pedido. En su teléfono ve "Su pedido espera la confirmación del mesero".
+2. Suena el aviso (ver sección 5). Si la mesa está libre, les llega a todos los meseros; si ya tiene cuenta, solo
+   a su mesero. Caja, gerencia y administración ven todos.
+3. El mesero abre la mesa y ve el pedido con artículos, notas y total. Con **Confirmar y enviar a cocina**:
+   - Si la mesa estaba libre, se abre a su nombre (caja o gerencia eligen el mesero) con las personas que indicó el cliente.
+   - El pedido sale a cocina como una ronda más, por estación, igual que si lo hubiera tomado él.
+   - Si otro compañero ya lo confirmó, el sistema lo dice y no lo envía dos veces.
+4. También puede **Rechazar** con un motivo ("se acabaron las papas, le ofrezco otra cosa"): el cliente lo ve en su teléfono.
+5. Las llamadas ("Llama al mesero", "Pide la cuenta") se marcan **Voy / Ya la llevé**. Si el cliente toca dos
+   veces, no se duplican.
+
+Topes para evitar abusos: hasta 3 pedidos esperando por mesa, 30 líneas por pedido y 20 unidades por línea. Al
+cerrar la cuenta de la mesa, los avisos viejos se borran solos y no los hereda el siguiente cliente.
+
+**Configuración → Menú QR** (Admin, Gerente):
+- Un código por mesa, listo para imprimir (**Imprimir códigos**: dos por fila en hoja carta, con recorte punteado).
+- **Ver como cliente**: abre el menú de esa mesa tal como lo ve el cliente.
+- **Cambiar código**: si un QR se copia o se pierde, el impreso anterior deja de funcionar. El código es secreto
+  (24 caracteres al azar), así que nadie puede adivinar el de otra mesa cambiando un número.
+- **Pausar pedidos**: en una noche llena, el cliente solo ve el menú y puede llamar al mesero.
+- Lista del personal que **no ha activado las notificaciones**.
+
+**Fotos**: en **Productos** (al editar) y en **Combos** se sube una foto JPG, PNG o WebP. El sistema la reduce a
+900 px y la guarda de nuevo, así el menú carga rápido con datos móviles. Sin foto, se muestra un ícono.
+
+## 5. Avisos al personal y notificaciones al teléfono
+
+Todas las pantallas de meseros, caja y gerencia muestran una **pila de avisos** que suena, vibra y se queda a la
+vista hasta que alguien los atiende. Mientras una mesa espera, vuelve a sonar cada 30 segundos.
+
+| Aviso | A quién le llega | Se quita con |
+|---|---|---|
+| 📱 Mesa 5 · pedido por confirmar | Mesa libre: todos los meseros. Con cuenta: su mesero. Siempre: caja y gerencia | Confirmar o rechazar |
+| 🙋 Mesa 5 · llama al mesero | Igual que arriba | **Voy** |
+| 🧾 Mesa 5 · pide la cuenta | Igual que arriba | **Ya la llevé** |
+| 🔔 Mesa 5 · listo para servir | El mesero de esa mesa | **Entregado** |
+| 🛍️ Mostrador · Carlos · listo | El cajero que hizo la venta (para llamar al cliente) | **Entregado** |
+
+Los avisos de cocina ("listo para servir" y "mostrador listo") funcionan aunque no se use el menú QR.
+
+**Notificaciones con la pantalla apagada (Web Push).** En el menú lateral, **Notificaciones → Activar**. Desde
+entonces el teléfono avisa aunque esté bloqueado o con otra aplicación abierta. Cada equipo se activa una vez, y
+mientras no lo esté, el sistema muestra un recuadro rojo pidiendo activarlas.
+- Necesita **HTTPS** (candado en la dirección). En Hostinger: hPanel → Seguridad → SSL.
+- **Android** (Chrome, Edge, Samsung Internet): funciona desde el navegador.
+- **iPhone** (iOS 16.4 o más nuevo): abra el sitio en Safari → Compartir → **Agregar a inicio**, entre desde ese
+  ícono y active ahí las notificaciones. Apple no permite notificaciones desde una pestaña de Safari.
+- Tableta compartida: los avisos van a quien entró de último en ese equipo.
+- No hay que contratar nada: el sistema crea sus propias claves (VAPID) la primera vez. Al teléfono solo le llega
+  un "toque" sin contenido, y él mismo pregunta a Power POS qué hay. Así los datos del restaurante no pasan por
+  los servicios de Google o Apple.
+
+## 6. Configuración inicial
 1. **Personal**: cree los usuarios de los meseros (rol Mesero) y uno para cada pantalla de cocina (rol Cocina).
 2. **Configuración → Salón y cocina**:
    - Zonas: Salón, Terraza…
@@ -151,7 +216,7 @@ Las comandas que nadie despacha dejan de mostrarse después de 24 horas.
    - Estaciones: Cocina, Bar…, y la ruta de cada categoría.
 3. En cada estación abra su pantalla (enlace "Abrir pantalla") en una tablet o PC, e ingrese con el usuario de cocina.
 
-## 5. Modelo de datos
+## 7. Modelo de datos
 
 ```mermaid
 erDiagram
@@ -169,6 +234,9 @@ erDiagram
     ventas ||--o{ comandas : "mostrador"
     comandas ||--|{ comanda_items : contiene
     cuenta_items ||--o{ comanda_items : "se reparte en"
+    mesas ||--o{ solicitudes_mesa : "QR: pedidos y llamadas"
+    solicitudes_mesa }o--o| cuentas : "confirmado en"
+    usuarios ||--o{ push_suscripciones : "teléfonos con avisos"
 ```
 
 | Tabla | Para qué |
@@ -180,21 +248,27 @@ erDiagram
 | `estaciones` | Cocina, Bar…; `impresion`: en la estación, en la caja o solo pantalla |
 | `comandas`, `comanda_items` | Lo que recibe cada estación, con estado `EN_COCINA` → `LISTA` → `ENTREGADA`, tipo `PEDIDO` o `ANULACION`, e `impresa_en` para no imprimir dos veces |
 | `ventas.cuenta_id`, `ventas.propina`, `ventas.propina_efectivo` | Factura de mesa y propina fuera del total facturado |
+| `mesas.qr_token`, `tiendas.qr_pedidos`, `productos.imagen`, `combos.imagen` | Código secreto del QR de cada mesa, pausa de pedidos por tienda y fotos del menú |
+| `solicitudes_mesa` | Lo que pide el cliente desde el QR: `PEDIDO` (en formato del carrito), `MESERO` o `CUENTA`; estado `PENDIENTE` → `ATENDIDA` / `RECHAZADA`, quién lo atendió y en qué cuenta y ronda quedó |
+| `push_suscripciones`, `ajustes` | Teléfonos con notificaciones activas (por usuario) y las claves VAPID del sistema |
 
 Código: `src/Mesas/CuentasService.php` (abrir, enviar rondas, anular, transferir, cobrar),
 `src/Mesas/MesasService.php` (salón y configuración), `src/Cocina/ComandasService.php` (rutas, pantalla,
-impresión) y `src/Usuarios/UsuariosService.php` (personal). Pruebas: `tests/restaurante.php` (54 casos).
+impresión), `src/Usuarios/UsuariosService.php` (personal), `src/Mesas/MenuQrService.php` (menú QR),
+`src/Mesas/AvisosService.php` (a quién le toca cada aviso) y `src/Support/PushService.php` (notificaciones).
+Pruebas: `tests/restaurante.php` (58 casos) y `tests/menu_qr.php` (44 casos, incluida la firma VAPID).
 
-## 6. Instalar o actualizar
+## 8. Instalar o actualizar
 - Instalación nueva: `schema.sql` + `seed.sql` ya traen todo. Los datos de demostración incluyen un salón en
   Power Morazán con 12 mesas, las estaciones Cocina y Bar y los usuarios `mesero1@power.hn`, `mesero2@power.hn`
   y `cocina1@power.hn` (clave `Power2026!`).
 - Instalación existente: `mysql -u root -p power_pos < database/actualizar.sql`, que no toca sus datos y crea la
   estación "Cocina". En Hostinger, importe `base_de_datos/actualizar.sql` del paquete (respaldo primero).
 
-## 7. Pendiente para siguientes versiones
+## 9. Pendiente para siguientes versiones
 - Juntar mesas (una cuenta para varias mesas) y dividir una línea en partes (3 cervezas: 2 y 1).
 - Modificadores con precio (extra queso +L 15) y tiempos de servicio ("marchar" el plato fuerte).
 - Reservaciones y mapa del salón con la posición real de las mesas.
 - Agente de impresión local (ESC/POS por red) para imprimir sin una pantalla abierta.
+- Menú QR: pago en línea desde "Mi cuenta" y menú en inglés.
 - Reporte de tiempos de cocina y de ventas y propinas por mesero en el Tablero ERP.

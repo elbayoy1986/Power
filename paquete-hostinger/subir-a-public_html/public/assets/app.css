@@ -466,3 +466,93 @@ h1 .bi { font-size: .95em; margin-right: .2rem; }
 .estacion-boton .bi { font-size: 2.4rem; color: var(--primario); }
 .estacion-boton b { font-size: 1.35rem; }
 .estacion-boton small { color: var(--tenue); }
+
+/* ---------- Avisos al personal: campana, notificaciones y pila de avisos ---------- */
+.campana { position: relative; display: grid; place-items: center; min-width: 40px; min-height: 40px; margin-left: .25rem; background: none; border: 0; color: #fff; font-size: 1.35rem; cursor: pointer; }
+.campana.con-avisos i { animation: campaneo 1.2s ease-in-out infinite; }
+.campana[data-cuenta]:not([data-cuenta=""])::after { content: attr(data-cuenta); position: absolute; top: 2px; right: 0; min-width: 18px; height: 18px; padding: 0 4px;
+  border-radius: 9px; background: #ffd23f; color: #3a2600; font-size: .7rem; font-weight: 800; display: grid; place-items: center; }
+@keyframes campaneo { 0%, 60%, 100% { transform: rotate(0); } 10%, 30% { transform: rotate(14deg); } 20%, 40% { transform: rotate(-14deg); } }
+.notificaciones { display: flex; align-items: center; gap: .55rem; width: 100%; padding: .55rem .65rem; border-radius: 10px; text-align: left; cursor: pointer;
+  background: rgb(198 40 40 / .18); border: 1px solid rgb(255 120 100 / .45); color: #ffd9d2; font: inherit; font-size: .85rem; }
+.notificaciones > i { font-size: 1.1rem; }
+.notificaciones span { display: grid; gap: .1rem; }
+.notificaciones small { font-size: .75rem; opacity: .85; }
+.notificaciones.activo { background: rgb(31 138 76 / .16); border-color: rgb(80 200 120 / .4); color: #c9f1d8; }
+.aviso-activar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; padding: .8rem 1rem; margin-bottom: 1rem; border-radius: 12px;
+  background: #fdecea; color: #7a1d14; border: 2px solid #f19b8f; }
+.aviso-activar > .bi { font-size: 1.5rem; color: var(--error); }
+.aviso-activar > span { flex: 1 1 260px; }
+.avisos-pila { position: fixed; z-index: 70; top: .75rem; right: .75rem; width: min(400px, calc(100% - 1.5rem)); display: grid; gap: .4rem;
+  filter: drop-shadow(0 10px 24px rgb(0 0 0 / .22)); }
+.avisos-cab { display: flex; align-items: center; gap: .5rem; justify-content: space-between; width: 100%; padding: .5rem .8rem; border: 0; border-radius: 12px;
+  background: var(--primario); color: #fff; font: inherit; cursor: pointer; }
+.avisos-cab b { flex: 1; text-align: left; }
+.avisos-lista { display: grid; gap: .4rem; max-height: min(70vh, 520px); overflow-y: auto; }
+.avisos-pila.min .avisos-lista { display: none; }
+.aviso-tarjeta { display: grid; grid-template-columns: auto 1fr; gap: .2rem .7rem; padding: .7rem .8rem; border-radius: 12px; background: var(--superficie);
+  color: var(--texto); border-left: 5px solid var(--acento); }
+.aviso-tarjeta.nuevo { animation: entra-aviso .25s ease-out; }
+.aviso-tarjeta.tipo-PEDIDO { border-left-color: var(--primario); }
+.aviso-tarjeta.tipo-MESERO, .aviso-tarjeta.tipo-CUENTA { border-left-color: #3b6fd8; }
+.aviso-tarjeta.tipo-LISTO, .aviso-tarjeta.tipo-MOSTRADOR { border-left-color: var(--ok); }
+.aviso-icono { grid-row: span 2; font-size: 1.5rem; color: var(--primario); align-self: center; }
+.tipo-MESERO .aviso-icono, .tipo-CUENTA .aviso-icono { color: #3b6fd8; }
+.tipo-LISTO .aviso-icono, .tipo-MOSTRADOR .aviso-icono { color: var(--ok); }
+.aviso-texto { display: grid; gap: .1rem; min-width: 0; }
+.aviso-texto small { color: var(--tenue); }
+.aviso-acciones { display: flex; flex-wrap: wrap; gap: .4rem; }
+.aviso-acciones .btn { min-height: 36px; padding: .35rem .8rem; }
+@keyframes entra-aviso { from { transform: translateX(20px); opacity: 0; } }
+@media (max-width: 899px) { .avisos-pila { top: auto; bottom: .75rem; left: .75rem; right: .75rem; width: auto; } }
+
+/* ---------- Menú QR: avisos en el salón y en la mesa ---------- */
+.qr-flag { display: inline-block; margin: .1rem 0; padding: .1rem .45rem; border-radius: 6px; font-size: .75rem; }
+.qr-flag.pedido { background: var(--primario); color: #fff; }
+.qr-flag.llama, .qr-flag.cuenta { background: #3b6fd8; color: #fff; }
+.mesa-tarjeta.con-qr { box-shadow: 0 0 0 3px color-mix(in srgb, var(--primario) 35%, transparent); animation: pulso-qr 1.6s ease-in-out infinite; }
+@keyframes pulso-qr { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--primario) 12%, transparent); } }
+.solicitudes-qr { display: grid; gap: .6rem; margin-bottom: 1rem; }
+.sol { padding: .75rem .85rem; border-radius: 12px; background: var(--superficie); border: 2px solid var(--primario); }
+.sol-MESERO, .sol-CUENTA { border-color: #3b6fd8; }
+.sol-cab { display: flex; justify-content: space-between; gap: .5rem; align-items: baseline; margin-bottom: .4rem; }
+.sol-cab small { color: var(--tenue); }
+.sol-lineas { list-style: none; margin: 0 0 .4rem; padding: 0; }
+.sol-lineas li { display: flex; justify-content: space-between; gap: .5rem; padding: .25rem 0; border-bottom: 1px dashed var(--borde); }
+.sol-total { display: flex; justify-content: space-between; margin: .3rem 0 .5rem; }
+.sol-abrir { margin-bottom: .4rem; }
+
+/* ---------- Página Menú QR (configuración) ---------- */
+.qr-resumen { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; }
+.qr-resumen > div { flex: 1 1 320px; }
+.qr-pausa { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+.qr-hojas { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.qr-tarjeta { display: grid; justify-items: center; gap: .3rem; padding: 1rem; border-radius: 14px; background: var(--superficie); border: 1px solid var(--borde);
+  box-shadow: var(--sombra); text-align: center; break-inside: avoid; }
+.qr-tarjeta.inactiva { opacity: .55; }
+.qr-tienda { margin: 0; font-weight: 800; color: var(--primario); }
+.qr-codigo { width: 170px; height: 170px; background: #fff; padding: 4px; border-radius: 8px; }
+.qr-codigo svg { width: 100%; height: 100%; display: block; }
+.qr-mesa { margin: 0; font-size: 1.4rem; font-weight: 800; }
+.qr-texto { margin: 0; font-size: .85rem; color: var(--tenue); }
+.qr-acciones { display: grid; justify-items: center; gap: .2rem; margin-top: .3rem; }
+@media print {
+  body.pagina-qr { background: #fff; padding: 0 !important; }
+  body.pagina-qr .no-imprimir { display: none !important; }
+  body.pagina-qr .barra, body.pagina-qr .lateral, body.pagina-qr .velo, body.pagina-qr .aviso, body.pagina-qr .aviso-activar, body.pagina-qr .avisos-pila { display: none !important; }
+  body.pagina-qr .contenido { margin: 0; padding: 0; max-width: none; }
+  body.pagina-qr .qr-hojas { grid-template-columns: repeat(2, 1fr); gap: 8mm; }
+  body.pagina-qr .qr-tarjeta { border: 1.5px dashed #999; box-shadow: none; padding: 8mm 4mm; color: #000; }
+  body.pagina-qr .qr-tarjeta.inactiva { display: none; }
+  body.pagina-qr .qr-codigo { width: 55mm; height: 55mm; }
+  body.pagina-qr .qr-texto { color: #333; }
+}
+
+/* ---------- Fotos de productos y combos ---------- */
+.foto-mini { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; border: 1px solid var(--borde); flex: none; }
+.campo-foto { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin: .5rem 0; }
+.campo-foto > label:not(.check-linea) { flex: 1 1 220px; }
+.combo-cuerpo { display: flex; gap: .75rem; align-items: center; }
+.foto-combo { margin-top: .5rem; align-items: center; }
+.foto-combo label { cursor: pointer; }
+.foto-combo input[type=file] { max-width: 220px; font-size: .8rem; }

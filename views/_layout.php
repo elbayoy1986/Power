@@ -26,6 +26,7 @@ function menu_principal(): array
             ['promociones', 'Promociones', 'bi-percent', $supervision],
             ['descuentos', 'Descuentos de ley', 'bi-person-check-fill', ['ADMIN']],
             ['salon_config', 'Salón y cocina', 'bi-shop', $supervision],
+            ...(\App\Mesas\MenuQrService::nivel() > 0 ? [['menu_qr', 'Menú QR', 'bi-qr-code', $supervision]] : []),
             ['personal', 'Personal', 'bi-people-fill', $supervision],
             ['cai', 'Facturación CAI', 'bi-receipt', ['ADMIN']],
         ]],
@@ -56,6 +57,9 @@ function layout_inicio(string $titulo, string $activo, PDO $db, string $claseBod
         }
     }
     $GLOBALS['imprime_en_caja'] = (bool) $imprimeEnCaja;
+    // Avisos (pedidos del QR, mesas que llaman, platos listos): para quien atiende mesas o caja
+    $avisos = $puede(['ADMIN', 'GERENTE', 'CAJERO', 'MESERO']) && Auth::tiendaId() !== null;
+    $GLOBALS['avisos_personal'] = $avisos;
     ?>
 <!doctype html>
 <html lang="es">
@@ -63,6 +67,11 @@ function layout_inicio(string $titulo, string $activo, PDO $db, string $claseBod
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#d93a1e">
+  <meta name="csrf" content="<?= e(Auth::csrf()) ?>">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="assets/icono-192.png">
+  <link rel="apple-touch-icon" href="assets/icono-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <title><?= e($titulo) ?> · Power POS</title>
   <link rel="stylesheet" href="<?= recurso('assets/vendor/bootstrap-icons/bootstrap-icons.min.css') ?>">
   <link rel="stylesheet" href="<?= recurso('assets/app.css') ?>">
@@ -72,6 +81,7 @@ function layout_inicio(string $titulo, string $activo, PDO $db, string $claseBod
   <button class="menu-btn" aria-label="Abrir menú" aria-controls="menu-lateral" onclick="document.body.classList.add('menu-abierto')"><i class="bi bi-list"></i></button>
   <a class="marca" href="index.php">Power<span>POS</span></a>
   <span class="barra-titulo"><?= e($titulo) ?></span>
+  <?php if ($avisos): ?><button class="campana" data-campana aria-label="Avisos" onclick="sessionStorage.setItem('avisos-min','0'); window.PowerAvisos?.revisar()"><i class="bi bi-bell"></i></button><?php endif; ?>
 </header>
 
 <aside class="lateral" id="menu-lateral" aria-label="Menú principal">
@@ -117,6 +127,12 @@ function layout_inicio(string $titulo, string $activo, PDO $db, string $claseBod
         </label>
       </form>
     <?php endif; ?>
+    <?php if ($avisos): ?>
+      <button type="button" class="notificaciones" id="notificaciones" title="Avisos de mesas y cocina en este equipo, aunque la pantalla esté apagada">
+        <i class="bi bi-bell-fill"></i>
+        <span><b>Notificaciones</b><small data-estado>…</small></span>
+      </button>
+    <?php endif; ?>
     <?php if ($imprimeEnCaja): ?>
       <label class="impresora-caja" data-csrf="<?= e(Auth::csrf()) ?>" title="Este equipo tiene la impresora de facturación e imprime las comandas de <?= e(implode(', ', $imprimeEnCaja)) ?>">
         <input type="checkbox" id="imprime-comandas">
@@ -134,6 +150,14 @@ function layout_inicio(string $titulo, string $activo, PDO $db, string $claseBod
 
 <main class="contenido">
   <?php if ($flash): ?><div class="aviso"><?= e($flash) ?></div><?php endif; ?>
+  <?php if ($avisos): ?>
+    <div class="aviso-activar" id="aviso-activar" hidden>
+      <i class="bi bi-bell-slash-fill"></i>
+      <span><b>Active las notificaciones en este equipo.</b> Así se entera de los pedidos de las mesas, de quien llama al mesero y de los platos listos, aunque tenga la pantalla apagada.</span>
+      <button class="btn primario" data-activar-notificaciones><i class="bi bi-bell"></i> Activar</button>
+      <button class="btn texto" data-cerrar-activar aria-label="Ahora no"><i class="bi bi-x-lg"></i></button>
+    </div>
+  <?php endif; ?>
 <?php
 }
 
@@ -143,6 +167,7 @@ function layout_fin(array $scripts = []): void
 </main>
 <script>document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.body.classList.remove('menu-abierto'); });</script>
 <?php foreach ($scripts as $s): ?><script src="<?= recurso($s) ?>"></script><?php endforeach; ?>
+<?php if (!empty($GLOBALS['avisos_personal'])): ?><div class="avisos-pila" id="avisos-pila" aria-live="assertive" hidden></div><script src="<?= recurso('assets/avisos.js') ?>"></script><?php endif; ?>
 <?php if (!empty($GLOBALS['imprime_en_caja'])): ?><iframe id="impresora-caja" title="Impresión de comandas" class="oculto-impresion" tabindex="-1" aria-hidden="true"></iframe><script src="<?= recurso('assets/impresion-caja.js') ?>"></script><?php endif; ?>
 </body>
 </html>

@@ -1,8 +1,14 @@
 <?php
+use App\Catalogo\CatalogoRepository;
+use App\Mesas\CuentasService;
+use App\Mesas\MenuQrService;
 use App\Mesas\MesasService;
 use App\Support\Auth;
+use App\Ventas\CarritoService;
 
-$zonas = (new MesasService($db))->salon(Auth::tiendaId());
+$carrito = new CarritoService($catalogo = new CatalogoRepository($db));
+$qr = (new MenuQrService($db, $catalogo, $carrito, new CuentasService($db, $carrito)))->pendientesPorMesa(Auth::tiendaId());
+$zonas = (new MesasService($db))->salon(Auth::tiendaId(), $qr);
 $esSupervisor = in_array($usuario['rol'], ['ADMIN', 'GERENTE'], true);
 
 require __DIR__ . '/_layout.php';

@@ -120,6 +120,19 @@ así que el sitio no se cae mientras sube los archivos.
 4. Borre el zip y entre al sistema. Las opciones nuevas (`propina_sugerida`, `comandas_mostrador`) funcionan con
    sus valores por defecto aunque su `config.php` no las tenga.
 
+### Activar el menú QR (módulo adicional)
+1. Importe el cambio de la base (`base_de_datos/cambios/2027-01-menu-qr-y-notificaciones.sql`, o `actualizar.sql`).
+2. En el Administrador de archivos abra `public_html/config/config.php` y agregue antes del `];` final:
+   ```php
+       'menu_qr' => 2, // 0 = apagado, 1 = solo ver el menú, 2 = menú y pedidos desde la mesa
+   ```
+3. Active el SSL (paso 6): las notificaciones al teléfono no funcionan sin `https://`.
+4. Entre como administrador → **Configuración → Menú QR** → **Imprimir códigos**, y pegue cada uno en su mesa.
+5. Cada mesero entra desde su teléfono y toca **Notificaciones → Activar** (en iPhone, primero "Agregar a inicio").
+
+Las fotos que suban en Productos y Combos quedan en `public_html/public/fotos`. Los zips de actualización no
+las borran.
+
 ## Problemas comunes
 
 | Síntoma | Causa probable | Solución |
@@ -129,6 +142,8 @@ así que el sitio no se cae mientras sube los archivos.
 | `Access denied for user` | Usuario o clave incorrectos | Revise `config/config.php`; puede cambiar la clave en hPanel → Bases de datos |
 | `Unknown database` | Nombre de base sin el prefijo `u123…_` | Use el nombre completo que muestra hPanel |
 | `Table … doesn't exist` | No se importó el SQL | Paso 3 |
+| Las notificaciones no se activan | El sitio abre con `http://` | Paso 6 (SSL). En iPhone, además, "Agregar a inicio" |
+| "No se pudo guardar la foto" | La carpeta `public/fotos` no existe o no tiene permiso de escritura | Créela en el Administrador de archivos (permisos 755) |
 | Se ve el listado de carpetas o un 404 | Falta el `.htaccess` (en Mac queda oculto al comprimir a mano) | Use el zip generado por el script, o súbalo desde `deploy/hostinger/.htaccess` |
 
 ## Instalar en un subdominio o subcarpeta

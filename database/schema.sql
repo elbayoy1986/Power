@@ -27,6 +27,7 @@ CREATE TABLE tiendas (
   direccion               VARCHAR(255) NOT NULL,
   telefono                VARCHAR(30),
   codigo_establecimiento  CHAR(3)      NOT NULL COMMENT 'Código SAR del establecimiento (000)',
+  qr_pedidos              TINYINT(1)   NOT NULL DEFAULT 1 COMMENT 'Menú QR: 0 = pedidos en pausa (solo se ve el menú)',
   activa                  TINYINT(1)   NOT NULL DEFAULT 1
 ) ENGINE=InnoDB;
 
@@ -78,6 +79,7 @@ CREATE TABLE productos (
   vendible_solo    TINYINT(1) NOT NULL DEFAULT 1 COMMENT '0 = solo como opción de combo',
   controla_stock   TINYINT(1) NOT NULL DEFAULT 1,
   estacion_id      INT UNSIGNED NULL COMMENT 'NULL = la estación de su categoría',
+  imagen           VARCHAR(80) NULL COMMENT 'Foto para el menú QR (archivo en public/fotos)',
   activo           TINYINT(1) NOT NULL DEFAULT 1,
   FOREIGN KEY (categoria_id) REFERENCES categorias(id),
   FOREIGN KEY (estacion_id)  REFERENCES estaciones(id)
@@ -102,6 +104,7 @@ CREATE TABLE combos (
   descripcion      VARCHAR(255),
   precio_centavos  INT UNSIGNED NOT NULL COMMENT 'Precio CON ISV',
   tipo_impuesto    ENUM('G15','G18','EXE') NOT NULL DEFAULT 'G15',
+  imagen           VARCHAR(80) NULL COMMENT 'Foto para el menú QR (archivo en public/fotos)',
   activo           TINYINT(1) NOT NULL DEFAULT 1,
   FOREIGN KEY (categoria_id) REFERENCES categorias(id)
 ) ENGINE=InnoDB;
@@ -263,8 +266,10 @@ CREATE TABLE mesas (
   nombre     VARCHAR(20) NOT NULL COMMENT 'Ej. 12, T3, Barra 1',
   capacidad  TINYINT UNSIGNED NOT NULL DEFAULT 4,
   orden      SMALLINT NOT NULL DEFAULT 0,
+  qr_token   CHAR(24) NULL COMMENT 'Código secreto del QR de la mesa (se puede regenerar)',
   activa     TINYINT(1) NOT NULL DEFAULT 1,
   UNIQUE KEY uq_mesa (tienda_id, nombre),
+  UNIQUE KEY uq_mesa_qr (qr_token),
   FOREIGN KEY (tienda_id) REFERENCES tiendas(id),
   FOREIGN KEY (zona_id)   REFERENCES zonas(id)
 ) ENGINE=InnoDB;
@@ -507,6 +512,56 @@ CREATE TABLE compra_lineas (
   FOREIGN KEY (compra_id)   REFERENCES compras(id) ON DELETE CASCADE,
   FOREIGN KEY (producto_id) REFERENCES productos(id),
   CONSTRAINT chk_compra_cantidad CHECK (cantidad > 0)
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------------
+-- Menú QR en la mesa y avisos al personal
+-- ---------------------------------------------------------------------
+-- Lo que piden los clientes desde el QR de la mesa: un pedido (el mesero lo confirma y sale a cocina),
+-- llamar al mesero o pedir la cuenta
+CREATE TABLE solicitudes_mesa (
+  id            BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  tienda_id     INT UNSIGNED NOT NULL,
+  mesa_id       INT UNSIGNED NOT NULL,
+  tipo          ENUM('PEDIDO','MESERO','CUENTA') NOT NULL,
+  estado        ENUM('PENDIENTE','ATENDIDA','RECHAZADA') NOT NULL DEFAULT 'PENDIENTE',
+  items         TEXT NULL COMMENT 'Pedido del cliente en formato del carrito (JSON)',
+  personas      TINYINT UNSIGNED NULL,
+  nombre        VARCHAR(40) NULL COMMENT 'Nombre que dejó el cliente (opcional)',
+  creada_en     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  atendida_por  INT UNSIGNED NULL,
+  atendida_en   DATETIME NULL,
+  cuenta_id     BIGINT UNSIGNED NULL COMMENT 'Cuenta a la que se pasó el pedido',
+  ronda         SMALLINT UNSIGNED NULL,
+  motivo        VARCHAR(150) NULL COMMENT 'Por qué se rechazó',
+  FOREIGN KEY (tienda_id)    REFERENCES tiendas(id),
+  FOREIGN KEY (mesa_id)      REFERENCES mesas(id),
+  FOREIGN KEY (atendida_por) REFERENCES usuarios(id),
+  FOREIGN KEY (cuenta_id)    REFERENCES cuentas(id),
+  INDEX idx_solicitudes_pendientes (tienda_id, estado, creada_en),
+  INDEX idx_solicitudes_mesa (mesa_id, estado)
+) ENGINE=InnoDB;
+
+-- Teléfonos y equipos que reciben notificaciones con la pantalla apagada (Web Push)
+CREATE TABLE push_suscripciones (
+  id             BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  usuario_id     INT UNSIGNED NOT NULL,
+  tienda_id      INT UNSIGNED NULL COMMENT 'Tienda en la que trabajaba al activarlas',
+  clave          CHAR(32) NOT NULL UNIQUE COMMENT 'Con ella el teléfono lee sus avisos aunque la sesión haya vencido',
+  endpoint       VARCHAR(600) NOT NULL,
+  endpoint_hash  CHAR(64) NOT NULL UNIQUE,
+  p256dh         VARCHAR(120) NOT NULL,
+  auth           VARCHAR(40) NOT NULL,
+  agente         VARCHAR(150) NULL COMMENT 'Navegador del equipo, para reconocerlo',
+  creada_en      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  ultimo_envio   DATETIME NULL,
+  FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- Ajustes internos del sistema (por ejemplo, las claves de las notificaciones)
+CREATE TABLE ajustes (
+  clave  VARCHAR(60) PRIMARY KEY,
+  valor  TEXT NOT NULL
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------

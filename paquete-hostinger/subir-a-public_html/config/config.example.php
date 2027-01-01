@@ -12,4 +12,6 @@ return [
     // Restaurante
     'propina_sugerida' => 10,     // % que se sugiere en la pre-cuenta y al cobrar (la propina es voluntaria)
     'comandas_mostrador' => true, // las ventas de la caja rápida también salen a la pantalla/impresora de cocina
+    // Menú QR en la mesa (módulo adicional): 0 = apagado, 1 = solo ver el menú, 2 = menú y pedidos desde la mesa
+    'menu_qr' => 0,
 ];

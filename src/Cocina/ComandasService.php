@@ -148,8 +148,11 @@ final class ComandasService
         return $k ? $this->conItems([$k])[0] : null;
     }
 
-    /** Marca o desmarca un artículo. Cuando no queda nada por preparar, la comanda pasa a LISTA sola. */
-    public function marcarItem(int $tiendaId, int $itemId, bool $listo): void
+    /**
+     * Marca o desmarca un artículo. Cuando no queda nada por preparar, la comanda pasa a LISTA sola.
+     * @return int|null id de la comanda si con este artículo quedó lista (para avisar al mesero)
+     */
+    public function marcarItem(int $tiendaId, int $itemId, bool $listo): ?int
     {
         $st = $this->db->prepare(
             'SELECT ci.comanda_id, k.estado FROM comanda_items ci JOIN comandas k ON k.id = ci.comanda_id WHERE ci.id = ? AND k.tienda_id = ?'
@@ -163,12 +166,13 @@ final class ComandasService
         $pendientes = $this->db->prepare('SELECT COUNT(*) FROM comanda_items WHERE comanda_id = ? AND listo = 0 AND anulado = 0');
         $pendientes->execute([$fila['comanda_id']]);
         if ((int) $pendientes->fetchColumn() === 0) {
-            $this->db->prepare("UPDATE comandas SET estado = 'LISTA', lista_en = NOW() WHERE id = ? AND estado = 'EN_COCINA'")
-                ->execute([$fila['comanda_id']]);
-        } else {
-            $this->db->prepare("UPDATE comandas SET estado = 'EN_COCINA', lista_en = NULL WHERE id = ? AND estado = 'LISTA'")
-                ->execute([$fila['comanda_id']]);
+            $st = $this->db->prepare("UPDATE comandas SET estado = 'LISTA', lista_en = NOW() WHERE id = ? AND estado = 'EN_COCINA'");
+            $st->execute([$fila['comanda_id']]);
+            return $st->rowCount() === 1 ? (int) $fila['comanda_id'] : null;
         }
+        $this->db->prepare("UPDATE comandas SET estado = 'EN_COCINA', lista_en = NULL WHERE id = ? AND estado = 'LISTA'")
+            ->execute([$fila['comanda_id']]);
+        return null;
     }
 
     /** La cocina despacha la comanda completa. */

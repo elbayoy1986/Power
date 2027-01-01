@@ -46,6 +46,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $cuentaId = $cuentas->activaDeMesa($tiendaId, (int) $mesa['id']);
 $meseros = (new UsuariosService($db))->meseros($tiendaId);
+// Pedidos y llamadas desde el QR de la mesa (módulo Menú QR, nivel 2)
+$conQr = \App\Mesas\MenuQrService::nivel() >= 2;
+$panelQr = fn (bool $libre) => $conQr ? sprintf(
+    '<section class="solicitudes-qr" id="solicitudes-qr" hidden data-mesa="%d" data-libre="%d" data-yo="%d" data-csrf="%s" data-meseros="%s"></section>',
+    $mesa['id'], $libre ? 1 : 0, $usuario['id'], e(Auth::csrf()),
+    e(json_encode($libre && $usuario['rol'] !== 'MESERO' ? array_map(fn ($m) => ['id' => (int) $m['id'], 'nombre' => $m['nombre']], $meseros) : []))
+) : '';
 
 require __DIR__ . '/_layout.php';
 require __DIR__ . '/_catalogo.php';
@@ -54,6 +61,7 @@ layout_inicio('Mesa ' . $mesa['nombre'], 'salon', $db);
 if (!$cuentaId):
     ?>
 <p><a href="index.php?p=salon">← Salón</a></p>
+<?= $panelQr(true) ?>
 <section class="tarjeta apertura">
   <h2>Mesa <?= e($mesa['nombre']) ?> <small class="tenue">· <?= e($mesa['zona']) ?> · <?= (int) $mesa['capacidad'] ?> personas</small></h2>
   <form method="post">
@@ -73,7 +81,7 @@ if (!$cuentaId):
     <button class="btn primario grande"><i class="bi bi-door-open-fill"></i> Abrir mesa</button>
   </form>
 </section>
-<?php layout_fin(); return; endif;
+<?php layout_fin($conQr ? ['assets/comun.js', 'assets/solicitudes-mesa.js'] : []); return; endif;
 
 $c = $cuentas->obtener($tiendaId, $cuentaId);
 $turno = (new CajaService($db))->turnoAbierto($usuario['id']);
@@ -102,6 +110,7 @@ $hidden = fn (string $accion) => '<input type="hidden" name="csrf" value="' . e(
       <button class="btn texto solo-movil" onclick="Mesa.cerrarPanel()">Cerrar ✕</button>
     </header>
 
+    <?= $panelQr(false) ?>
     <div id="por-entregar"></div>
 
     <section id="bloque-nuevos" hidden>
@@ -241,4 +250,4 @@ $hidden = fn (string $accion) => '<input type="hidden" name="csrf" value="' . e(
 </dialog>
 <?php endif; ?>
 <?php combo_dialogo(); ?>
-<?php layout_fin(['assets/comun.js', 'assets/catalogo.js', 'assets/mesa.js']); ?>
+<?php layout_fin(['assets/comun.js', 'assets/catalogo.js', 'assets/mesa.js', ...($conQr ? ['assets/solicitudes-mesa.js'] : [])]); ?>

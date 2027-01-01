@@ -8,15 +8,27 @@ use PDO;
 
 final class CatalogoRepository
 {
+    /** ¿La base ya tiene la columna de fotos? (si se subió el código antes de actualizar la base, la caja sigue vendiendo) */
+    private ?bool $conFotos = null;
+
     public function __construct(private PDO $db)
     {
+    }
+
+    private function fotos(string $alias): string
+    {
+        if ($this->conFotos === null) {
+            $st = $this->db->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'combos' AND COLUMN_NAME = 'imagen'");
+            $this->conFotos = (int) $st->fetchColumn() > 0;
+        }
+        return $this->conFotos ? "$alias.imagen" : 'NULL AS imagen';
     }
 
     /** Productos vendibles con el precio de la tienda (si tiene) o el precio central. */
     public function productos(int $tiendaId, bool $soloVendibles = true): array
     {
         $st = $this->db->prepare(
-            'SELECT p.id, p.categoria_id, c.nombre AS categoria, p.sku, p.nombre, p.tipo_impuesto,
+            'SELECT p.id, p.categoria_id, c.nombre AS categoria, p.sku, p.nombre, p.tipo_impuesto, ' . $this->fotos('p') . ',
                     COALESCE(pt.precio_centavos, p.precio_centavos) AS precio
              FROM productos p
              JOIN categorias c ON c.id = p.categoria_id
@@ -32,7 +44,7 @@ final class CatalogoRepository
     public function combos(bool $soloActivos = true): array
     {
         $combos = $this->db->query(
-            'SELECT id, categoria_id, nombre, descripcion, precio_centavos AS precio, tipo_impuesto, activo
+            'SELECT id, categoria_id, nombre, descripcion, precio_centavos AS precio, tipo_impuesto, ' . $this->fotos('combos') . ', activo
              FROM combos' . ($soloActivos ? ' WHERE activo = 1' : '') . ' ORDER BY nombre'
         )->fetchAll(PDO::FETCH_UNIQUE);
         if (!$combos) {

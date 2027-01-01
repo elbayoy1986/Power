@@ -18,7 +18,8 @@ final class MesasService
     }
 
     /** Salón en vivo: zonas con sus mesas y, si está ocupada, el resumen de su cuenta. */
-    public function salon(int $tiendaId): array
+    /** @param array $qr avisos del menú QR por mesa (MenuQrService::pendientesPorMesa) */
+    public function salon(int $tiendaId, array $qr = []): array
     {
         $st = $this->db->prepare(
             "SELECT m.id, m.nombre, m.capacidad, z.id AS zona_id, z.nombre AS zona,
@@ -39,6 +40,7 @@ final class MesasService
             $zonas[$m['zona_id']] ??= ['id' => (int) $m['zona_id'], 'nombre' => $m['zona'], 'mesas' => []];
             $zonas[$m['zona_id']]['mesas'][] = [
                 'id' => (int) $m['id'], 'nombre' => $m['nombre'], 'capacidad' => (int) $m['capacidad'],
+                'qr' => (object) ($qr[(int) $m['id']] ?? []),
                 'cuenta' => $m['cuenta_id'] === null ? null : [
                     'id' => (int) $m['cuenta_id'], 'estado' => $m['estado'], 'comensales' => (int) $m['comensales'],
                     'mesero_id' => (int) $m['mesero_id'], 'mesero' => $m['mesero'], 'minutos' => (int) $m['minutos'],

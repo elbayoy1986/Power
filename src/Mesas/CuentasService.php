@@ -416,8 +416,12 @@ final class CuentasService
         return $st->fetch() ?: throw new DomainException('Mesa no encontrada en esta tienda.');
     }
 
+    /** Corre $fn en una transacción; si ya hay una abierta (por ejemplo, al confirmar un pedido del QR), se suma a ella. */
     private function enTransaccion(callable $fn): mixed
     {
+        if ($this->db->inTransaction()) {
+            return $fn();
+        }
         $this->db->beginTransaction();
         try {
             $r = $fn();
