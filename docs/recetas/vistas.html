@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recetas de Power POS</title>
+<meta name="claude:search" content="Maqueta navegable del módulo de recetas de un punto de venta para restaurantes. Se recorren diez pantallas (recetas, editor de receta, ingredientes, producción, compras, mesas, conteo físico, producto, combo y tablero) y los diagramas del diseño. El costo de cada plato se recalcula al cambiar ingredientes. Datos ficticios, colores rojo y blanco.">
+<link rel="stylesheet" href="../../public/assets/app.css">
+<style>
+/* Barra del diseño: no es parte del sistema, solo sirve para recorrer las pantallas */
+.guia { background: #1f1b16; color: #f3eee8; padding: .7rem 1rem; display: grid; gap: .5rem; }
+.guia .fila { flex-wrap: nowrap; align-items: center; gap: .5rem; max-width: 1400px; }
+.guia label { margin: 0; flex: 0 1 340px; min-width: 0; }
+.guia select { margin: 0; background: #332c24; color: #fff; border-color: #5a5045; min-height: 44px; font-size: 1rem; }
+.guia button { min-height: 44px; min-width: 44px; background: #332c24; color: #fff; border: 1px solid #5a5045; border-radius: 8px; font: inherit; cursor: pointer; }
+.guia small { margin-left: auto; color: #c9bfb2; }
+.guia p { margin: 0; max-width: 80ch; font-size: .95rem; }
+.guia :focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+/* Lo que se agregaría a app.css */
+.nuevo { font-size: .68rem; font-weight: 700; background: var(--acento); color: #1f1b16; padding: .05rem .4rem; border-radius: 999px; margin-left: .3rem; }
+.tabla td small { display: block; }
+.tabla .corto { text-align: right; }
+.tabla select { min-width: 84px; margin: 0; }
+.tabla td.titulo select { min-width: 190px; }
+.tabla input { margin: 0; }
+.receta-cols { display: grid; gap: 1rem; }
+.receta-cols > *, .tabla-scroll { min-width: 0; }
+@media (min-width: 1150px) { .receta-cols { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; } .receta-cols .resumen { position: sticky; top: 76px; } }
+.grande-num { font-size: 2rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.resumen dl { display: grid; grid-template-columns: 1fr auto; gap: .3rem .75rem; margin: .8rem 0; font-variant-numeric: tabular-nums; }
+.resumen dd { margin: 0; text-align: right; font-weight: 600; }
+.reparto { display: grid; gap: .45rem; margin: 0; padding: 0; list-style: none; font-size: .85rem; }
+.reparto li { display: grid; grid-template-columns: 1fr auto; gap: .1rem .5rem; }
+.reparto i { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: var(--fondo); overflow: hidden; position: relative; }
+.reparto i b { display: block; height: 100%; background: var(--primario); border-radius: 4px; }
+.reparto i u { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--texto); }
+.al-vender { display: grid; gap: .5rem; margin: 0; }
+.al-vender label { display: grid; grid-template-columns: auto 1fr; gap: .1rem .6rem; align-items: center; padding: .7rem; margin: 0; border: 1px solid var(--borde); border-radius: 10px; cursor: pointer; }
+.al-vender label:has(:checked) { border-color: var(--primario); box-shadow: inset 0 0 0 1px var(--primario); }
+.al-vender input { grid-row: span 2; margin: 0; }
+.al-vender small { color: var(--tenue); }
+.baja { list-style: none; margin: 0; padding: 0; display: grid; }
+.baja li { display: flex; justify-content: space-between; gap: 1rem; padding: .4rem 0; border-bottom: 1px solid var(--borde); }
+.baja li span:last-child { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pres { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, .8fr) minmax(0, .9fr) auto; gap: .4rem; margin-bottom: .4rem; align-items: center; }
+.pres .btn { padding: .3rem .5rem; }
+@media (min-width: 901px) { .kpis.tres { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 760px; } }
+figure { margin: 0 0 1.5rem; }
+figure h2 { margin-bottom: .3rem; }
+figure p { margin: 0 0 .6rem; max-width: 75ch; }
+figure div { overflow-x: auto; background: #fff; border: 1px solid var(--borde); border-radius: var(--radio); padding: .8rem; }
+figure img { display: block; height: auto; max-width: none; margin: 0 auto; }
+@media (max-width: 900px) {
+  .guia small { display: none; } .guia label { flex: 1; }
+  input, select { font-size: 16px; }
+  /* En celular cada fila se vuelve una tarjeta con el nombre de la columna a la izquierda */
+  .apilada thead { display: none; }
+  .apilada, .apilada tbody, .apilada tr { display: block; }
+  .apilada tr { padding: .7rem 0; border-bottom: 1px solid var(--borde); position: relative; }
+  .apilada td, .tabla.apilada td.num { display: grid; grid-template-columns: 7.2rem minmax(0, 1fr); align-items: center; gap: .6rem; border: 0; padding: .2rem 0; text-align: left; white-space: normal; }
+  .apilada td::before { content: attr(data-l); color: var(--tenue); font-size: .82rem; }
+  .apilada td > * { grid-column: 2; }
+  .apilada td.titulo { display: block; padding-right: 2.6rem; }
+  .apilada td.titulo::before, .apilada td.fin::before { content: none; }
+  .apilada td.fin { position: absolute; top: .5rem; right: 0; display: block; padding: 0; }
+  .apilada .corto, .apilada select, .tabla.apilada td.titulo select { width: 100%; min-width: 0; text-align: left; }
+  .apilada td:empty, .apilada td:has(> span:empty) { display: none !important; }
+  .apilada td > .pill { justify-self: start; }
+  section > .tabla-scroll > .apilada tr, .contenido > div > .tabla-scroll > .apilada tr { padding-inline: .7rem; }
+  .tarjeta .apilada tr { padding-inline: 0 !important; }
+  /* Renglones que se escriben: ingrediente arriba y los números en una sola línea */
+  .apilada.renglones tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; align-items: end; }
+  .apilada.renglones td, .tabla.apilada.renglones td.num { display: block; padding: 0; }
+  .apilada.renglones td::before { display: block; margin-bottom: .15rem; }
+  .apilada.renglones td.titulo { grid-column: 1 / -1; padding-right: 2.6rem; }
+  .apilada.renglones td.titulo::before { content: none; }
+  .apilada.renglones .corto, .lineas-compra.renglones input.corto { width: 100%; }
+  .apilada.renglones td[data-l=Presentación] { grid-column: span 2; }
+  .tabla.apilada.renglones td.num[data-l=Costo] { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; }
+  .kpis.tres .kpi:last-child { grid-column: 1 / -1; }
+  #otro { margin-bottom: .8rem; }
+}
+</style>
+</head>
+<body class="menu-admin">
+<div class="guia" id="guia">
+  <div class="fila">
+    <button type="button" id="ant" aria-label="Pantalla anterior">‹</button>
+    <label><select id="ir" aria-label="Pantalla del diseño"></select></label>
+    <button type="button" id="sig" aria-label="Pantalla siguiente">›</button>
+    <small>Maqueta con datos y costos ficticios</small>
+  </div>
+  <p id="que"></p>
+</div>
+<header class="barra">
+  <a class="marca" href="#recetas">Power<span>POS</span></a>
+  <span class="contexto" id="contexto"></span>
+  <button class="menu-btn" id="menu-btn" aria-label="Menú" aria-controls="nav">☰</button>
+  <nav class="nav" id="nav"></nav>
+</header>
+<main class="contenido"><div id="flash" role="status"></div><div id="vista"></div></main>
+<script src="datos.js"></script>
+<script src="vistas.js"></script>
+</body>
+</html>
