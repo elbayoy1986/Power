@@ -9,7 +9,7 @@ a{color:inherit;text-decoration:none}ul,ol{list-style:none}
 .p{width:540px;height:810px;position:relative;overflow:hidden;break-after:page;padding:32px 30px 0;background:var(--papel)}
 .p:last-child{break-after:auto}
 .g{font-family:Archivo,sans-serif;font-stretch:62%;font-weight:900;letter-spacing:-.012em;line-height:.9;word-spacing:.06em}
-h1.g,h2.g{white-space:pre}h2.g{font-size:60px}
+h1.g,h2.g,.h1,.h2{white-space:pre}h2.g,.h2{font-size:60px}.ind{position:absolute;left:30px;top:30px;font-size:1px;line-height:1;color:#0000;white-space:nowrap}
 /* barra */
 .barra{position:absolute;inset:auto 0 0 0;height:56px;background:#fff;color:#231a14;display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid #0000001a;z-index:5}
 .barra a{display:grid;place-content:center;font-weight:700;font-size:14.5px;border-top:4px solid transparent}
@@ -18,7 +18,7 @@ h1.g,h2.g{white-space:pre}h2.g{font-size:60px}
 /* portada */
 .portada{background:var(--portada);color:var(--sobre)}
 .portada .arriba{display:flex;justify-content:space-between;align-items:baseline;font-weight:800;font-size:17px}.portada .arriba b{color:var(--acento);font-weight:800}.portada .arriba span:last-child{font-size:15px;font-weight:600;opacity:.9}
-.portada h1{margin-top:26px}
+.portada .h1{margin-top:26px}
 .portada>p{font-size:19px;line-height:1.34;max-width:430px;margin-top:18px}
 .portada .acc{display:flex;gap:12px;margin-top:20px}.portada .acc .btn:first-child{background:var(--acento);color:#231a14;min-width:210px}.portada .acc .btn:last-child{border:2px solid currentColor}
 .portada.clara .arriba b{color:var(--fuerte)}.portada.clara .acc .btn:first-child{color:#fff}
@@ -88,7 +88,10 @@ function armar(tipo, cifras) {
       <div class="lista">${Object.values(PRECIO).map((x) => `<div class="l${x === plan || x === rec ? ' si' : ''}"><span>${x.nombre}, ${x.nota}</span><span>${x === rec ? '+ ' : ''}${L(x.mes)} al mes</span></div>`).join('')}</div>
       <p class="pie">Precios con ISV. La instalación incluye hasta 100 productos, su CAI y la capacitación. La mensualidad incluye soporte y actualizaciones. Usted pone la computadora con Windows, el WiFi y la impresora de recibos.</p>
       ${wa ? `<a class="btn" href="${wa}">Quiero verlo con mi menú</a>` : '<p class="btn sin">Responda el mensaje donde recibió este PDF</p>'}`),
-  ].join('').replace(/\bL (?=[\d-])/g, 'L\u00a0').replace(/(\d) %/g, '$1\u00a0%');
+  ].join('')
+    // Los títulos de varias líneas llevan una copia en una sola línea para el índice del PDF
+    .replace(/<(h[12]) class="g([^"]*)">([^<]*\n[^<]*)<\/\1>/g, (_, e, cl, x) => `<${e} class="ind">${x.replace(/\n/g, ' ')}</${e}><div class="g ${e}${cl}" aria-hidden="true">${x}</div>`)
+    .replace(/\bL (?=[\d-])/g, 'L\u00a0').replace(/(\d) %/g, '$1\u00a0%');
   // El título de la portada llena el ancho de la página
   const h = document.querySelector('.ajusta'); h.style.display = 'inline-block'; h.style.fontSize = '100px'; h.style.fontSize = Math.min(t.titulo.length > 2 ? 100 : 120, 100 * 480 / h.offsetWidth) + 'px'; h.style.display = 'block';
   // y el dibujo ocupa lo que sobra, cortado por la barra
