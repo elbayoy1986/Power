@@ -110,6 +110,7 @@ fieldset.chips label { display: inline-flex; gap: .3rem; align-items: center; ma
 .fila { display: flex; flex-wrap: wrap; gap: .75rem; align-items: flex-end; }
 .fila > label { flex: 1 1 120px; }
 .fila-entre { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; }
+.fila-entre + .kpis { margin-top: .75rem; }
 
 .tarjeta { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); padding: 1rem; margin-bottom: 1rem; box-shadow: var(--sombra); }
 .tarjeta.inactivo, tr.inactivo { opacity: .55; }

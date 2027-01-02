@@ -134,5 +134,10 @@ igual('21,001', 'VEINTIÚN MIL UN LEMPIRAS CON 00/100', NumeroALetras::lempiras(
 igual('1,000,000', 'UN MILLÓN DE LEMPIRAS CON 00/100', NumeroALetras::lempiras(100000000));
 igual('1,575.99', 'MIL QUINIENTOS SETENTA Y CINCO LEMPIRAS CON 99/100', NumeroALetras::lempiras(157599));
 
+echo "Medidas de cocina\n";
+igual('onzas', '4 oz', \App\Inventario\Unidades::enCocina(113.398, 'G'));
+igual('media onza', '0.5 oz', \App\Inventario\Unidades::enCocina(14.175, 'G'));
+igual('poquito en gramos', '18 g', \App\Inventario\Unidades::enCocina(18, 'G'));
+
 echo "\n" . ($total - $fallos) . "/$total pruebas OK\n";
 exit($fallos ? 1 : 0);

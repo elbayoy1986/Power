@@ -1,0 +1,202 @@
+{
+    "comida-rapida": {
+        "plato": "Hamburguesa Clásica",
+        "precio": 120,
+        "impuesto": "G15",
+        "sin_isv": 104.35,
+        "costo": 37.65,
+        "queda": 66.7,
+        "pct": 36.1,
+        "partes": {
+            "ING-PAN": {
+                "nombre": "Pan de hamburguesa",
+                "cantidad": "1 u",
+                "costo": 5
+            },
+            "ING-CAR": {
+                "nombre": "Carne molida",
+                "cantidad": "4 oz",
+                "costo": 23.75
+            },
+            "ING-QUE": {
+                "nombre": "Queso en lonja",
+                "cantidad": "1 u",
+                "costo": 3.2
+            },
+            "ING-LEC": {
+                "nombre": "Lechuga",
+                "cantidad": "1.11 oz",
+                "costo": 1.25
+            },
+            "ING-TOM": {
+                "nombre": "Tomate",
+                "cantidad": "1.5 oz",
+                "costo": 1.5
+            },
+            "PRE-SAL": {
+                "nombre": "Salsa de la casa",
+                "cantidad": "1 oz",
+                "costo": 1.75
+            },
+            "ING-CAJ": {
+                "nombre": "Caja de cartón",
+                "cantidad": "1 u",
+                "costo": 1.2
+            }
+        }
+    },
+    "restaurante": {
+        "plato": "Plato Típico Hondureño",
+        "precio": 260,
+        "impuesto": "G15",
+        "sin_isv": 226.09,
+        "costo": 74.64,
+        "queda": 151.45,
+        "pct": 33,
+        "partes": {
+            "ING-CAR": {
+                "nombre": "Carne para asar",
+                "cantidad": "6 oz",
+                "costo": 45
+            },
+            "ING-CHO": {
+                "nombre": "Chorizo",
+                "cantidad": "1 u",
+                "costo": 9
+            },
+            "ING-QUE": {
+                "nombre": "Queso fresco",
+                "cantidad": "1.5 oz",
+                "costo": 6.09
+            },
+            "ING-CRE": {
+                "nombre": "Crema",
+                "cantidad": "1 oz",
+                "costo": 3.13
+            },
+            "ING-ARR": {
+                "nombre": "Arroz",
+                "cantidad": "3 oz",
+                "costo": 2.44
+            },
+            "PRE-FRI": {
+                "nombre": "Frijoles fritos",
+                "cantidad": "4 oz",
+                "costo": 1.98
+            },
+            "ING-PLA": {
+                "nombre": "Plátano maduro",
+                "cantidad": "0.5 u",
+                "costo": 2.5
+            },
+            "ING-TOR": {
+                "nombre": "Tortilla de maíz",
+                "cantidad": "3 u",
+                "costo": 3
+            },
+            "ING-TOM": {
+                "nombre": "Tomate",
+                "cantidad": "1.5 oz",
+                "costo": 1.5
+            }
+        }
+    },
+    "pizzeria": {
+        "plato": "Pepperoni grande",
+        "precio": 260,
+        "impuesto": "G15",
+        "sin_isv": 226.09,
+        "costo": 81.87,
+        "queda": 144.22,
+        "pct": 36.2,
+        "partes": {
+            "ING-PEP": {
+                "nombre": "Pepperoni",
+                "cantidad": "2 oz",
+                "costo": 17.5
+            },
+            "ING-QUE": {
+                "nombre": "Queso mozzarella",
+                "cantidad": "7 oz",
+                "costo": 41.56
+            },
+            "PRE-SAL": {
+                "nombre": "Salsa para pizza",
+                "cantidad": "4 oz",
+                "costo": 4.92
+            },
+            "PRE-MAS": {
+                "nombre": "Masa grande",
+                "cantidad": "1 u",
+                "costo": 8.89
+            },
+            "ING-CAJ": {
+                "nombre": "Caja para pizza grande",
+                "cantidad": "1 u",
+                "costo": 9
+            }
+        }
+    },
+    "cafeteria": {
+        "plato": "Capuchino",
+        "precio": 55,
+        "impuesto": "G15",
+        "sin_isv": 47.83,
+        "costo": 16.22,
+        "queda": 31.61,
+        "pct": 33.9,
+        "partes": {
+            "ING-CAN": {
+                "nombre": "Canela en polvo",
+                "cantidad": "1 g",
+                "costo": 0.44
+            },
+            "ING-LEC": {
+                "nombre": "Leche",
+                "cantidad": "8 oz fl",
+                "costo": 6.62
+            },
+            "ING-CAF": {
+                "nombre": "Café en grano",
+                "cantidad": "18 g",
+                "costo": 5.95
+            },
+            "ING-VAS": {
+                "nombre": "Vaso con tapa 12 oz",
+                "cantidad": "1 u",
+                "costo": 3.2
+            }
+        }
+    },
+    "bar": {
+        "plato": "Michelada",
+        "precio": 100,
+        "impuesto": "G18",
+        "sin_isv": 84.75,
+        "costo": 33.73,
+        "queda": 51.01,
+        "pct": 39.8,
+        "partes": {
+            "ING-LIM": {
+                "nombre": "Limón",
+                "cantidad": "1 u",
+                "costo": 2
+            },
+            "ING-CHI": {
+                "nombre": "Chile con sal",
+                "cantidad": "5 g",
+                "costo": 1.98
+            },
+            "PRE-MIC": {
+                "nombre": "Mezcla para michelada",
+                "cantidad": "3 oz fl",
+                "costo": 7.75
+            },
+            "CER-NAC": {
+                "nombre": "Cerveza Nacional",
+                "cantidad": "1 u",
+                "costo": 22
+            }
+        }
+    }
+}

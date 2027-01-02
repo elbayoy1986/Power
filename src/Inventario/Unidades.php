@@ -87,11 +87,11 @@ final class Unidades
         return $n . ' ' . ($n === '1' ? $unidad : (self::TODAS[$unidad][3] ?? $unidad));
     }
 
-    /** En la unidad que mejor se lee en cocina: onzas, onzas líquidas (o ml si es poquito) y unidades. */
+    /** En la unidad que mejor se lee en cocina: onzas (gramos si es menos de una y no es un cuarto exacto), onzas líquidas (o ml) y unidades. */
     public static function enCocina(float $base, string $medida): string
     {
         return self::fmt($base, match ($medida) {
-            'G' => 'oz',
+            'G' => $base < self::TODAS['oz'][1] && abs($base / self::TODAS['oz'][1] * 4 - round($base / self::TODAS['oz'][1] * 4)) > .01 ? 'g' : 'oz',
             'ML' => $base < 60 ? 'ml' : 'oz fl',
             default => 'u',
         });

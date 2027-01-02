@@ -1,158 +1,97 @@
 <!DOCTYPE html>
-<html lang="es"><head><meta charset="utf-8"><title>Power POS: planes y precios</title>
+<html lang="es"><head><meta charset="utf-8"><title>Power POS</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=JetBrains+Mono:wght@400;700;800&display=block">
 <style>
 @page{size:540px 810px;margin:0}
-:root{--rojo:#cf3418;--mostaza:#ffc247;--carbon:#211a15;--crema:#fbf3e4;--hoja:#1c6338;--tinta:#231a14}
 *{box-sizing:border-box;margin:0;padding:0}
-body{font:500 17px/1.42 Archivo,sans-serif;color:var(--tinta);-webkit-print-color-adjust:exact;print-color-adjust:exact}
-a{color:inherit;text-decoration:none}
-.p{width:540px;height:810px;position:relative;overflow:hidden;break-after:page;padding:30px 30px 0;background:var(--crema)}
+body{font:500 16px/1.38 Archivo,sans-serif;color:#231a14;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+a{color:inherit;text-decoration:none}ul,ol{list-style:none}
+.p{width:540px;height:810px;position:relative;overflow:hidden;break-after:page;padding:32px 30px 0;background:var(--papel)}
 .p:last-child{break-after:auto}
-.p.rojo{background:var(--rojo);color:#fff}.p.mostaza{background:var(--mostaza)}.p.carbon{background:var(--carbon);color:#fff}.p.hoja{background:var(--hoja);color:#fff}
-h1,h2,.h1,.h2,.g{font-family:Archivo,sans-serif;font-stretch:62%;font-weight:900;letter-spacing:-.012em;line-height:.92;word-spacing:.07em;text-wrap:balance}
-h2,.h2{font-size:56px}.ind{position:absolute;left:30px;top:30px;font-size:1px;color:#0000;white-space:nowrap}
-.marca{font-weight:800;font-size:17px;letter-spacing:-.01em}.marca b{color:var(--mostaza);font-weight:800}
-/* barra de abajo, igual en todas las páginas */
-.barra{position:absolute;left:0;right:0;bottom:0;height:60px;background:#fff;color:var(--tinta);display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid #e6dac4;z-index:5}
+.g{font-family:Archivo,sans-serif;font-stretch:62%;font-weight:900;letter-spacing:-.012em;line-height:.9;word-spacing:.06em}
+h1.g,h2.g{white-space:pre}h2.g{font-size:60px}
+/* barra */
+.barra{position:absolute;inset:auto 0 0 0;height:56px;background:#fff;color:#231a14;display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid #0000001a;z-index:5}
 .barra a{display:grid;place-content:center;font-weight:700;font-size:14.5px;border-top:4px solid transparent}
-.barra a.si{border-color:var(--rojo);color:var(--rojo)}
-.btn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:0 22px;border-radius:12px;font-weight:800;font-size:18px;background:var(--carbon);color:#fff;text-align:center}
-.btn.claro{background:#fff;color:var(--tinta)}.btn.amar{background:var(--mostaza);color:var(--tinta)}
-.btn.linea{background:none;color:inherit;border:2px solid currentColor}
-.tel{position:relative;background:#14100d;border-radius:34px;padding:8px;box-shadow:0 14px 34px #0003}
-.tel img{display:block;width:100%;border-radius:27px}
-.zona{position:absolute;border-radius:9px;box-shadow:0 0 0 3px #ffc247,0 0 0 6px #211a15,0 0 0 11px #ffc24799}
+.barra a.si{border-color:var(--fuerte);color:var(--fuerte)}
+.btn{display:flex;align-items:center;justify-content:center;min-height:54px;padding:0 20px;border-radius:12px;font-weight:800;font-size:17px;text-align:center}
 /* portada */
-.portada .h1{font-size:129px;line-height:.88;margin-top:34px;letter-spacing:-.02em;white-space:nowrap}
-.portada>p{font-size:19px;line-height:1.36;max-width:200px;margin-top:22px}
-.portada .foto{position:absolute;right:30px;top:366px;width:254px;height:384px;background:#14100d;border-radius:34px 34px 0 0;padding:8px 8px 0}
-.portada .foto i{display:block;height:376px;border-radius:27px 27px 0 0;background:url(planes/mesas.jpg) top/100% auto}
-.portada .foto .zona{left:17.8px;top:214px;width:106px;height:110px}
-.portada .acc{position:absolute;left:30px;bottom:88px;width:200px;display:grid;gap:12px}
-/* recorrido */
-.paso{display:grid;grid-template-columns:1fr 274px;gap:24px;margin-top:20px}
-.paso .tel{width:274px;align-self:start}
-.paso .txt{display:flex;flex-direction:column;height:532px}
-.paso .toque{margin-top:22px;padding:12px 14px;background:var(--mostaza);border-radius:12px;font-weight:800;line-height:1.25}
-.paso .btn{margin-top:auto;padding:0 12px}
-.puntos{display:flex;gap:7px;margin-bottom:14px}.puntos a{width:34px;height:8px;border-radius:9px;background:#e2d3b6}.puntos a.si{background:var(--rojo)}
-.recibo{background:#fff;padding:14px 12px;font-size:0;height:516px;overflow:hidden;border-radius:4px;box-shadow:0 14px 34px #0002;width:274px}.recibo img{width:100%}
-/* elegir */
-.op{display:grid;grid-template-columns:1fr auto;gap:4px 14px;align-items:center;border-radius:16px;padding:20px 22px;margin-top:14px;height:136px}
-.op .g{font-size:40px}.op p{line-height:1.32;max-width:270px}.op .val{text-align:right;grid-row:1/3;grid-column:2}.op .val .g{font-size:58px;display:block;white-space:nowrap}
-.op .val small{font-size:15px;font-weight:700}
-/* cotización */
-.hueco{height:588px;display:flex;align-items:center;margin-top:-10px}
-.tira{width:410px;margin:0 auto;background:#fff;color:#1b1714;font:500 14.5px/1.3 'JetBrains Mono',monospace;padding:24px 26px 30px;clip-path:polygon(0 0,100% 0,100% calc(100% - 10px),400.7px 100%,391.4px calc(100% - 10px),382.0px 100%,372.7px calc(100% - 10px),363.4px 100%,354.1px calc(100% - 10px),344.8px 100%,335.5px calc(100% - 10px),326.1px 100%,316.8px calc(100% - 10px),307.5px 100%,298.2px calc(100% - 10px),288.9px 100%,279.5px calc(100% - 10px),270.2px 100%,260.9px calc(100% - 10px),251.6px 100%,242.3px calc(100% - 10px),233.0px 100%,223.6px calc(100% - 10px),214.3px 100%,205.0px calc(100% - 10px),195.7px 100%,186.4px calc(100% - 10px),177.0px 100%,167.7px calc(100% - 10px),158.4px 100%,149.1px calc(100% - 10px),139.8px 100%,130.5px calc(100% - 10px),121.1px 100%,111.8px calc(100% - 10px),102.5px 100%,93.2px calc(100% - 10px),83.9px 100%,74.5px calc(100% - 10px),65.2px 100%,55.9px calc(100% - 10px),46.6px 100%,37.3px calc(100% - 10px),28.0px 100%,18.6px calc(100% - 10px),9.3px 100%,0.0px calc(100% - 10px))}
-.tira h2,.tira .h2{font-size:54px;text-align:center;line-height:.9}
-.tira .sub{text-align:center;margin:8px 0 0}
-.tira hr{border:0;border-top:2px dashed #b9afa3;margin:12px 0}
-.tira .l{display:flex;justify-content:space-between;gap:12px;padding:2.5px 0}.tira .l span:last-child{white-space:nowrap}
-.tira .tot{display:flex;justify-content:space-between;align-items:flex-end}
-.tira .tot b{font-weight:800;font-size:15px;line-height:1.25}
-.tira .tot .g{font-size:74px;line-height:.8;white-space:nowrap}
-.tira .nuevo{background:#d9f0df;margin:0 -8px;padding:5px 8px}
-.tira em{font-style:normal;font-weight:700;color:#a92a10;white-space:nowrap}
-.tira.r{padding-top:20px}.tira.r h2,.tira.r .h2{font-size:46px}.tira .ind{position:static;font-size:1px!important;line-height:1px}.tira.r hr{margin:9px 0}.tira.r .tot .g{font-size:66px}
-.tira .pie{font-size:13.8px;letter-spacing:-.02em;line-height:1.35;color:#5b5148}
-.sw{display:grid;grid-template-columns:1fr 1fr;width:410px;margin:14px auto 0;border-radius:13px;background:#0003;padding:5px;font-weight:800;font-size:16px}
-.mostaza .sw{background:#0000001c}
-.sw a{height:46px;display:grid;place-content:center;border-radius:9px}.sw a.si{background:#fff;color:var(--tinta)}.sw a.si.v{background:#1c6338;color:#fff;box-shadow:0 0 0 2px #fff}
-.p.carbon .sw{background:#ffffff26}
-.par{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:410px;margin:12px auto 0}.par .btn{min-height:50px;font-size:16.5px;padding:0 8px}
-/* tabla */
-table{width:100%;border-collapse:collapse;margin-top:18px;font-size:15.5px;line-height:1.25}
-th,td{padding:8.5px 4px;border-bottom:1px solid #e2d3b6;text-align:center;vertical-align:middle}
-th:first-child,td:first-child{text-align:left;padding-left:0;width:214px}
-thead a{display:grid;place-content:center;height:52px;border-radius:10px;font-size:15px;font-stretch:80%;font-weight:800;line-height:1.1}
-td.s{font-weight:900;color:var(--hoja);font-size:19px;line-height:1}td.n{color:#a08f76}td small{display:block;font-size:13.5px;font-weight:700;color:#a92a10;line-height:1.1}
-tr.pr td{font-weight:800;font-size:17px;border-bottom:0;white-space:nowrap;padding-block:6px}tr.pr td:first-child{white-space:normal;font-size:15.5px}
-tr.pr.gr td{font-family:Archivo;font-stretch:62%;font-weight:900;font-size:31px;line-height:1;padding-top:14px;word-spacing:.07em}tr.pr.gr td:first-child{font-size:28px}
-/* hamburguesa */
-.burger{display:block;margin:12px 0 0 -30px}
-.burger text{font-family:Archivo;fill:#fff}
-.cuenta{display:flex;gap:26px;align-items:flex-end;margin-top:2px}.cuenta div{font-size:15px;font-weight:600;line-height:1.25}.cuenta .g{font-size:50px;display:block;white-space:nowrap}
-.tres{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}.tres .btn{padding:0 6px;min-height:50px;font-size:15.5px;line-height:1.1}
-/* empezar */
-.pasos{list-style:none;counter-reset:n;margin-top:32px;display:grid;gap:26px}
-.pasos li{counter-increment:n;display:grid;grid-template-columns:52px 1fr;align-items:start}
-.pasos li::before{content:counter(n);font:900 58px/.82 Archivo;font-stretch:62%;color:var(--rojo)}
-.pasos b{display:block;font-size:22px;font-weight:800;line-height:1.2}
-.caja{background:#fff;border-radius:14px;padding:20px 22px;margin-top:30px;font-size:16px;line-height:1.4}.caja b{font-weight:800}.caja p+p{margin-top:8px}
-</style></head><body><script>
-/* Los precios se cambian solo aquí. Todos llevan ISV incluido. */
-const PRECIO = { recetas: 300, armar: 1500, otro: 900 };
-const PLANES = [
-  { id: 'mostrador', nombre: 'Mostrador', color: 'mostaza', mes: 950, inst: 3500, frase: 'El cliente pide, paga y se lleva su comida.', sub: 'Una caja, sin mesas',
-    trae: ['Caja, combos y promociones', 'Facturas con CAI', 'Descuentos de ley', 'Compras e inventario', 'Cierre de caja y reportes'] },
-  { id: 'mesas', nombre: 'Mesas', color: 'rojo', mes: 1150, inst: 4750, frase: 'Meseros, cuentas abiertas y cuentas divididas.', sub: 'Cajas, celulares y usuarios sin límite',
-    trae: ['Todo lo de Mostrador', 'Mesas y cuentas abiertas', 'Cuentas divididas', 'Pedidos para llevar en espera'] },
-  { id: 'cocina', nombre: 'Mesas y cocina', color: 'carbon', mes: 1450, inst: 4750, frase: 'El pedido sale impreso en la cocina.', sub: 'Cajas, celulares y usuarios sin límite', antes: 1150,
-    trae: ['Todo lo de Mesas', ['Comandas en cocina', 'en desarrollo'], ['Notas de crédito', 'en desarrollo']] },
-];
-const L = (n) => 'L ' + n.toLocaleString('en-US'), L2 = (n) => 'L ' + n.toLocaleString('en-US', { minimumFractionDigits: 2 });
-const barra = (si) => `<nav class="barra">${[['portada', 'Inicio'], ['paso-1', 'Probar'], ['planes', 'Planes'], ['recetas', 'Recetas'], ['empezar', 'Empezar']].map(([h, t]) => `<a href="#${h}"${h === si ? ' class="si"' : ''}>${t}</a>`).join('')}</nav>`;
-const pag = (id, color, cuerpo, si, cl = '') => `<section class="p ${color} ${cl}" id="${id}">${cuerpo}${barra(si)}</section>`;
-const tel = (img, z, a) => `<div class="tel"><img src="planes/${img}.jpg" alt="">${z ? `<a class="zona" href="#${a}" aria-label="Siguiente" style="left:calc(8px + (100% - 16px)*${z[0] / 100});top:calc(8px + (100% - 16px)*${z[1] / 100});width:calc((100% - 16px)*${z[2] / 100});height:calc((100% - 16px)*${z[3] / 100})"></a>` : ''}</div>`;
-const PASOS = [
-  ['mesas', 'Vea qué mesa|falta por cobrar', 'La Mesa 3 lleva 1 hora y 12 minutos, y debe L 860.00.', 'Toque la Mesa 3', [4.1, 43.09, 44.46, 23.12]],
-  ['mesa3', 'Agregue otra ronda|desde el celular', 'El mesero busca el plato, lo toca y guarda. Todo queda en la misma cuenta.', 'Sofía quiere pagar aparte. Toque Dividir', [33.91, 13.73, 19.43, 5.13]],
-  ['dividir', 'Cada quien|paga lo suyo', 'Los camarones y una cerveza pasan a la cuenta de Sofía. También se puede dividir en partes iguales.', 'Toque Separar', [72.94, 80.62, 22.54, 5.13]],
-  ['cuenta', 'Cobre como|le paguen', 'Efectivo, tarjeta, transferencia o mixto. Quedan L 455.00 y el cliente da L 500.00.', 'Toque Cobrar y facturar', [4.1, 91.27, 91.79, 6.67]],
-  ['cobrado', 'El vuelto|sale calculado', 'El cajero no saca cuentas. La parte de Sofía sigue abierta hasta que ella pague.', 'Toque Ver e imprimir factura', [4.51, 82.98, 90.98, 6.67]],
-  ['factura', 'La factura sale|con su CAI', 'Lleva numeración, ISV separado y el total en letras. El sistema avisa antes de que el CAI venza o se termine.', null, null],
-];
-const cotizacion = (p, r) => { const mes = p.mes + (r ? PRECIO.recetas : 0), inst = p.inst + (r ? PRECIO.armar : 0), yo = p.id + (r ? '-recetas' : '');
-  const linea = (a, b, c = '') => `<div class="l ${c}"><span>${a}</span>${b}</div>`, si = '<span>✓</span>', dev = '<em>en desarrollo</em>';
-  const trae = r ? linea(`Todo lo de ${p.nombre}`, si) + `<div class="nuevo">${linea('<b>Recetas</b>', dev)}${['Costo y ganancia de cada plato', 'La venta baja los ingredientes', 'Merma y conteo físico'].map((t) => linea(t, '')).join('')}</div>`
-    : p.trae.map((t) => Array.isArray(t) ? linea(t[0], dev) : linea(t, si)).join('');
-  return pag(yo, p.color, `<div class="hueco"><div class="tira${r ? ' r' : ''}"><h2>${p.nombre}${r ? (p.nombre.length > 10 ? '|' : ' ') + '+ Recetas' : ''}</h2>${r ? '' : `<p class="sub">${p.sub}</p>`}<hr>${trae}<hr>
-  ${r ? linea(`Plan ${p.nombre}`, `<span>${L2(p.mes)}</span>`) + linea('Recetas', `<span>${L2(PRECIO.recetas)}</span>`) + '<div style="height:10px"></div>' : ''}
-  <div class="tot"><b>TOTAL<br>AL MES</b><span class="g">${L(mes)}</span></div><hr>
-  ${r ? linea('Instalación', `<span>${L2(p.inst)}</span>`) + linea('Armar hasta 30 recetas', `<span>${L2(PRECIO.armar)}</span>`) : ''}
-  ${linea(`<b>${r ? 'Total una sola vez' : 'Instalación, una sola vez'}</b>`, `<b>${L2(inst)}</b>`)}<hr>
-  <p class="pie">Precios con ISV incluido.${r || p.antes ? ` Lo que está en desarrollo se cobra al quedar instalado. Mientras tanto: ${L(p.antes || p.mes)} al mes.` : ''}</p></div></div>
-  <div class="sw"><a href="#${p.id}"${r ? '' : ' class="si"'}>Sin recetas</a><a href="#${p.id}-recetas"${r ? ' class="si v"' : ''}>${r ? 'Con recetas' : `Con recetas + ${L(PRECIO.recetas)}`}</a></div>
-  <div class="par"><a class="btn linea" href="#comparar">Comparar</a><a class="btn ${p.color === 'mostaza' ? '' : 'amar'}" href="#empezar">Quiero este</a></div>`, 'planes'); };
-const celda = (v) => v === 1 ? '<td class="s">✓</td>' : v === 0 ? '<td class="n">–</td>' : v === 'd' ? '<td><small>En desarrollo</small></td>' : `<td>${v}</td>`;
-const CAPAS = [ // ingrediente, costo, dibujo
-  ['Pan', 5.00, 30, 62, '<path d="M30 62C30 20 82 4 130 4s100 16 100 58c0 6-4 9-10 9H40c-6 0-10-3-10-9z" fill="#e59a3c"/><g fill="#fbe3b5"><ellipse cx="92" cy="28" rx="7" ry="4"/><ellipse cx="128" cy="18" rx="7" ry="4"/><ellipse cx="164" cy="28" rx="7" ry="4"/><ellipse cx="112" cy="42" rx="7" ry="4"/><ellipse cx="150" cy="44" rx="7" ry="4"/><ellipse cx="192" cy="46" rx="7" ry="4"/><ellipse cx="68" cy="47" rx="7" ry="4"/></g>'],
-  ['Salsa de la casa, 1 oz', 1.75, 96, 16, '<path d="M40 88h180c8 0 10 8 3 11-9 4-14-2-24 1s-10 12-18 12-8-10-20-11-16 4-28 4-16-5-26-4-10 9-18 9-8-9-18-10-20 3-30 1c-8-2-9-13-1-13z" fill="#ffb37a"/>'],
-  ['Lechuga, 1 oz', 1.25, 130, 20, '<path d="M26 124c10-7 198-7 208 0 8 6 2 15-7 12-8-3-12 8-22 7s-12-8-22-7-12 9-22 8-12-9-22-8-12 9-22 8-12-9-22-8-12 8-22 7-14-10-22-7-28 5-25-12z" fill="#8ed05a"/>'],
-  ['Tomate, 1.5 oz', 1.50, 163, 16, '<rect x="38" y="155" width="86" height="15" rx="7.500" fill="#f0553a"/><rect x="134" y="155" width="86" height="15" rx="7.500" fill="#f0553a"/>'],
-  ['Queso, 1 lonja', 3.20, 192, 20, '<path d="M28 184h204c3 0 4 3 2 5l-16 11c-3 2-8 2-11 0l-8-5h-26c-4 0-6 3-7 7l-3 9c-2 6-10 6-12 0l-3-9c-1-4-4-7-8-7H74l-12 7c-3 2-7 2-10 0l-26-13c-2-2-1-5 2-5z" fill="#ffd34d"/>'],
-  ['Carne, 4 oz', 23.75, 241, 34, '<rect x="28" y="224" width="204" height="36" rx="17" fill="#6b3a22"/><g fill="#542b18"><ellipse cx="72" cy="238" rx="9" ry="3.500"/><ellipse cx="118" cy="247" rx="10" ry="3.500"/><ellipse cx="160" cy="236" rx="9" ry="3.500"/><ellipse cx="200" cy="246" rx="9" ry="3.500"/></g>'],
-  ['', 0, 286, 30, '<path d="M32 274h196c4 0 6 3 6 6 0 14-12 24-28 24H54c-16 0-28-10-28-24 0-3 2-6 6-6z" fill="#e59a3c"/>'],
-  ['Caja de cartón', 1.20, 331, 22, '<path d="M22 318h216l-14 30H36z" fill="#d8b88a"/><path d="M22 318h216l-3 7H25z" fill="#b99666"/>'],
-];
-const burger = () => `<svg class="burger" width="510" height="356" viewBox="0 0 510 356" role="img" aria-label="Hamburguesa separada por ingredientes con el costo de cada uno">
-  ${CAPAS.map(([n, c, y, , d]) => d + (n ? `<line x1="${n === 'Pan' ? 226 : 240}" x2="278" y1="${y + 5}" y2="${y + 5}" stroke="#ffffff88" stroke-width="2"/><text x="288" y="${y + 10}" font-size="${n.startsWith('Carne') ? 19 : 16}" font-weight="${n.startsWith('Carne') ? 800 : 600}">${n}</text><text x="506" y="${y + 10}" font-size="${n.startsWith('Carne') ? 19 : 16}" font-weight="800" text-anchor="end" ${n.startsWith('Carne') ? 'style="fill:#ffc247"' : ''}>L ${c.toFixed(2)}</text>` : '')).join('')}</svg>`;
-const total = CAPAS.reduce((s, c) => s + c[1], 0);
-document.body.innerHTML = [
-  pag('portada', 'rojo', `<div class="marca">Power <b>POS</b></div><h1>¿Ya pagó|la Mesa 3?</h1><p>Mesas, caja y facturas con CAI para su restaurante, desde el celular.</p>
-    <div class="acc"><a class="btn amar" href="#paso-1">Pruébelo aquí</a><a class="btn linea" href="#planes">Ver precios</a></div><div class="foto"><i></i><a class="zona" href="#paso-1" aria-label="Probar"></a></div>`, 'portada', 'portada'),
-  ...PASOS.map(([img, t, x, q, z], i) => { const sig = i < PASOS.length - 1 ? `paso-${i + 2}` : 'planes';
-    return pag(`paso-${i + 1}`, '', `<div class="puntos">${PASOS.map((_, k) => `<a href="#paso-${k + 1}"${k === i ? ' class="si"' : ''}></a>`).join('')}</div><h2>${t}</h2>
-      <div class="paso"><div class="txt"><p>${x}</p>${q ? `<p class="toque">${q}</p>` : '<p style="margin-top:14px;font-size:15px">Factura de ejemplo, con datos ficticios.</p>'}<a class="btn" href="#${sig}">${q ? 'Siguiente' : 'Ver precios'}</a></div>${z ? tel(img, z, sig) : `<div class="recibo"><img src="planes/${img}.jpg" alt=""></div>`}</div>`, 'paso-1'); }),
-  pag('planes', '', `<h2>¿Cómo atiende|a sus clientes?</h2><p style="margin-top:12px">Toque la que más se parece a su negocio.</p>
-    ${PLANES.map((p) => `<a class="op" href="#${p.id}" style="background:var(--${p.color});color:${p.color === 'mostaza' ? 'var(--tinta)' : '#fff'}"><span class="g">${p.nombre}</span><p>${p.frase}${p.antes ? ' <b>En desarrollo.</b>' : ''}</p><span class="val"><span class="g">${L(p.mes)}</span><small>al mes</small></span></a>`).join('')}
-    <a class="btn linea" style="margin-top:20px" href="#comparar">Comparar los tres</a>`, 'planes'),
-  ...PLANES.map((p) => cotizacion(p, false)),
-  pag('comparar', '', `<h2>Los tres planes,|lado a lado</h2><table><thead><tr><th></th>${PLANES.map((p) => `<th><a href="#${p.id}" style="background:var(--${p.color});color:${p.color === 'mostaza' ? 'var(--tinta)' : '#fff'}">${p.nombre.replace(' y ', ' y<br>')}</a></th>`).join('')}</tr></thead><tbody>
-    ${[['Cajas', 1 + ' ', 'Sin límite', 'Sin límite'], ['Combos y promociones', 1, 1, 1], ['CAI y descuentos de ley', 1, 1, 1], ['Compras e inventario', 1, 1, 1], ['Cierre de caja y reportes', 1, 1, 1], ['Mesas y cuentas divididas', 0, 1, 1], ['Para llevar, en espera', 0, 1, 1], ['Comandas en cocina', 0, 0, 'd'], ['Notas de crédito', 0, 0, 'd']].map(([n, ...v]) => `<tr><td>${n}</td>${v.map(celda).join('')}</tr>`).join('')}
-    <tr class="pr gr"><td>Al mes</td>${PLANES.map((p) => `<td>${L(p.mes)}</td>`).join('')}</tr><tr class="pr"><td>Con recetas</td>${PLANES.map((p) => `<td>${L(p.mes + PRECIO.recetas)}</td>`).join('')}</tr><tr class="pr"><td>Instalación, una vez</td>${PLANES.map((p) => `<td>${L(p.inst)}</td>`).join('')}</tr></tbody></table>
-    <p style="font-size:15px;margin-top:12px">Precios con ISV incluido. Recetas, comandas y notas de crédito se cobran desde que queden instaladas. Otro restaurante: ${L(PRECIO.otro)} al mes.</p>`, 'planes'),
-  pag('recetas', 'hoja', `<h2>¿Cuánto le cuesta|cada hamburguesa?</h2>${burger()}
-    <div class="cuenta"><div><span class="g">L ${total.toFixed(2)}</span>le cuesta hacerla</div><div><span class="g" style="color:var(--mostaza)">L 66.70</span>le quedan, si la vende a L 120.00 con ISV</div></div>
-    <p style="margin-top:16px;font-size:16px;line-height:1.38">Con Recetas, cada venta baja el pan, la carne y el queso de su inventario. Cuesta <b>${L(PRECIO.recetas)} más al mes</b>. Está en desarrollo y se cobra desde que quede instalado. Costos de ejemplo.</p>
-    <div class="tres">${PLANES.map((p) => `<a class="btn claro" href="#${p.id}-recetas">${p.nombre} + Recetas</a>`).join('')}</div>`, 'recetas'),
-  ...PLANES.map((p) => cotizacion(p, true)),
-  pag('empezar', 'mostaza', `<h2>Empiece con tres pasos</h2><ol class="pasos">
-    <li><div><b>Diga qué plan quiere</b>Responda el mensaje donde recibió este documento.</div></li>
-    <li><div><b>Mande su menú</b>Platos y precios, en Excel o en una lista. La instalación incluye hasta 100 productos.</div></li>
-    <li><div><b>Reciba el sistema listo</b>Con su menú, sus mesas y su CAI configurados, y su personal capacitado.</div></li></ol>
-    <div class="caja"><p><b>Usted pone:</b> computadora con Windows, WiFi, celulares o tablets e impresora de recibos de 80 mm. Para cocina, una segunda impresora.</p><p><b>La mensualidad incluye:</b> uso del sistema, actualizaciones y soporte.</p><p><b>No incluye:</b> equipos, internet ni trámites ante la SAR.</p></div>
-    <div class="par" style="width:auto;margin-top:24px"><a class="btn linea" href="#comparar">Comparar planes</a><a class="btn" href="#paso-1">Probar otra vez</a></div>`, 'empezar'),
-].join('').replace(/<(h[12])>([^<]*)\|([^<]*)<\/\1>/g, '<h2 class="ind">$2 $3</h2><div class="$1" aria-hidden="true">$2<br>$3</div>').replace(/\bL (?=\d)/g, 'L\u00a0');
+.portada{background:var(--portada);color:var(--sobre)}
+.portada .arriba{display:flex;justify-content:space-between;align-items:baseline;font-weight:800;font-size:17px}.portada .arriba b{color:var(--acento);font-weight:800}.portada .arriba span:last-child{font-size:15px;font-weight:600;opacity:.9}
+.portada h1{margin-top:26px}
+.portada>p{font-size:19px;line-height:1.34;max-width:430px;margin-top:18px}
+.portada .acc{display:flex;gap:12px;margin-top:20px}.portada .acc .btn:first-child{background:var(--acento);color:#231a14;min-width:210px}.portada .acc .btn:last-child{border:2px solid currentColor}
+.portada.clara .arriba b{color:var(--fuerte)}.portada.clara .acc .btn:first-child{color:#fff}
+.portada svg{position:absolute;left:0;bottom:56px;width:540px;height:200px}
+/* su día */
+.momento{margin-top:23px}.momento>b{display:block;font-weight:800;font-size:15px;color:var(--fuerte);border-bottom:2px solid currentColor;padding-bottom:5px}
+.momento a{display:block;padding:10px 0 0}.momento .g{font-size:30px;line-height:1}.momento p{font-size:15.8px;line-height:1.34;margin-top:3px;max-width:456px}
+/* pantallas */
+.vista{display:grid;grid-template-columns:auto 1fr;gap:20px;margin-top:20px;align-items:start}
+.vista img{display:block;width:var(--an);border-radius:14px;box-shadow:0 0 0 1px #0000001f,0 10px 26px #00000024}
+.vista .g{font-size:30px;line-height:.95}.vista p{margin-top:8px;font-size:15.5px}
+/* costo */
+.costo{background:var(--oscuro);color:#fff}
+.costo svg{display:block;margin:14px 0 0 -30px}.costo svg text{font-family:Archivo;fill:#fff}
+.reparto{display:flex;height:64px;border-radius:12px;overflow:hidden;margin-top:12px;color:#231a14}
+.reparto div{display:flex;flex-direction:column;justify-content:center;padding:0 12px;white-space:nowrap;font-size:13.5px;font-weight:700;line-height:1.15;min-width:0}.reparto b{font-size:19px;font-weight:800}
+.costo .nota{margin-top:12px;font-size:16px;line-height:1.38}.costo .nota b{color:var(--acento2,var(--acento));font-weight:800}
+/* opciones */
+.ops{columns:2;column-gap:24px;margin-top:14px}.ops section{break-inside:avoid;padding-bottom:15px}.leyenda{margin-top:12px;font-size:16px}.leyenda b{font-weight:800}
+.ops h3{font-size:25px;border-bottom:2px solid #231a14;padding-bottom:5px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.ops h3 small{font:800 12.5px/1 Archivo;font-stretch:100%;letter-spacing:0;word-spacing:0;color:var(--fuerte);white-space:nowrap}
+.ops li{font-size:15.3px;line-height:1.22;padding:5px 0 0 20px;position:relative}.ops li::before{content:"";position:absolute;left:2px;top:11.5px;width:8px;height:8px;border-radius:50%;border:2px solid #b5a88f}
+.ops li.k{font-weight:800}.ops li.k::before{background:var(--fuerte);border-color:var(--fuerte)}
+.camino{border:2px dashed #b5a88f;border-radius:12px;padding:12px 16px;font-size:15px;line-height:1.35}.camino b{font-weight:800}
+/* precio */
+.precio{background:var(--acento)}.cafeteria .precio{color:#fff}
+.tira{background:#fff;color:#1b1714;font:500 15px/1.3 'JetBrains Mono',monospace;padding:20px 24px 24px;margin-top:16px;clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),97.5% 100%,95% calc(100% - 9px),92.5% 100%,90% calc(100% - 9px),87.5% 100%,85% calc(100% - 9px),82.5% 100%,80% calc(100% - 9px),77.5% 100%,75% calc(100% - 9px),72.5% 100%,70% calc(100% - 9px),67.5% 100%,65% calc(100% - 9px),62.5% 100%,60% calc(100% - 9px),57.5% 100%,55% calc(100% - 9px),52.5% 100%,50% calc(100% - 9px),47.5% 100%,45% calc(100% - 9px),42.5% 100%,40% calc(100% - 9px),37.5% 100%,35% calc(100% - 9px),32.5% 100%,30% calc(100% - 9px),27.5% 100%,25% calc(100% - 9px),22.5% 100%,20% calc(100% - 9px),17.5% 100%,15% calc(100% - 9px),12.5% 100%,10% calc(100% - 9px),7.5% 100%,5% calc(100% - 9px),2.5% 100%,0 calc(100% - 9px))}
+.l{display:flex;justify-content:space-between;gap:12px;padding:2.5px 0}.l span:last-child{white-space:nowrap}
+.tira hr{border:0;border-top:2px dashed #b9afa3;margin:10px 0}
+.tot{display:flex;justify-content:space-between;align-items:flex-end;padding-top:4px}.tot b{font-weight:800;line-height:1.2}.tot .g{font-size:78px;line-height:.8;white-space:nowrap}
+.tira small{display:block;font-size:13.2px;line-height:1.35;color:#5b5148;letter-spacing:-.02em}
+.lista{margin-top:14px;font-size:15.5px}.lista .l{border-bottom:1px solid #0000002b;padding:6px 0}.cafeteria .lista .l{border-color:#ffffff66}.lista .l.si{font-weight:800}
+.precio .pie{margin-top:12px;font-size:14.8px;line-height:1.36}
+.precio .btn{background:#231a14;color:#fff;margin-top:14px;font-size:18px}.precio .btn.sin{background:none;color:inherit;border:2px solid currentColor;font-size:16.5px}
+</style></head><body><script src="tipos.js"></script><script>
+function armar(tipo, cifras) {
+  const t = TIPOS[tipo], c = { ...cifras[tipo] }, dib = DIBUJOS[tipo], L = (n) => 'L ' + n.toLocaleString('en-US'), L2 = (n) => 'L ' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  for (const [k, v] of Object.entries(t.color)) document.documentElement.style.setProperty('--' + k, v);
+  document.body.className = tipo; document.title = `Power POS. ${t.para}`;
+  const claro = t.color.sobre !== '#fff', dos = (x) => x.join('\n');
+  const barra = (si) => `<nav class="barra">${[['dia', 'Su día'], ['pantallas', 'Pantallas'], ['costo', 'Costo'], ['opciones', 'Opciones'], ['precio', 'Precio']].map(([h, x]) => `<a href="#${h}"${h === si ? ' class="si"' : ''}>${x}</a>`).join('')}</nav>`;
+  const pag = (id, cl, x) => `<section class="p ${cl}" id="${id}">${x}${barra(id)}</section>`;
+  const cant = (x, n) => x === '1 u' ? n : x === '0.5 u' ? '½ ' + n.toLowerCase() : / u$/.test(x) ? parseFloat(x) + ' ' + n.toLowerCase() : `${n}, ${x.replace('oz fl', 'oz')}`;
+  // Las cifras ya redondeadas deben sumar exacto el precio que paga el cliente
+  c.costo = Object.values(c.partes).reduce((s, x) => s + x.costo, 0); const isv = +(c.precio - c.sin_isv).toFixed(2); c.queda = c.precio - isv - c.costo; const caro = Object.values(c.partes).reduce((a, b) => b.costo > a.costo ? b : a);
+  const [sku, que, mas, por, div] = t.sube, onzas = parseFloat(c.partes[sku].cantidad), menos = mas * onzas / div;
+  const plan = PRECIO[t.plan], rec = PRECIO.recetas, mes = plan.mes + rec.mes, veces = Math.ceil(mes / c.queda);
+  const an = Math.min(324, Math.floor((600 - 20 * (t.vistas.length - 1)) * 390 / t.vistas.reduce((s, v) => s + ALTOS[v[0]], 0)));
+  const arm = dib.armado, vb = arm.caja.split(' ').map(Number);
+  const dibujoPortada = `<svg viewBox="${arm.caja}" aria-hidden="true">${arm.libre || arm.orden.map(([i, dy]) => `<g transform="translate(0 ${dy})">${dib.partes[i][2]}</g>`).join('')}</svg>`;
+  const wa = CONTACTO.whatsapp ? `https://wa.me/${CONTACTO.whatsapp}?text=${encodeURIComponent(`Hola, vi Power POS ${t.para.toLowerCase()} y quiero verlo con mi menú.`)}` : '';
+  document.body.innerHTML = [
+    pag('portada', 'portada' + (claro ? ' clara' : ''), `<div class="arriba"><span>Power <b>POS</b></span><span>${t.para}</span></div><h1 class="g ajusta">${dos(t.titulo)}</h1><p>${t.bajada}</p>
+      <div class="acc"><a class="btn" href="#dia">Vea cómo</a><a class="btn" href="#precio">Ver el precio</a></div>${dibujoPortada}`),
+    pag('dia', '', `<h2 class="g">Lo que usted\nse pregunta cada día</h2>${t.dia.map(([m, qs]) => `<div class="momento"><b>${m}</b>${qs.map(([q, r, a]) => `<a href="#${a || 'opciones'}"><div class="g">${q}</div><p>${r}</p></a>`).join('')}</div>`).join('')}`),
+    pag('pantallas', '', `<h2 class="g">Así se ve con su menú</h2>${t.vistas.map(([img, h, x]) => `<div class="vista" style="--an:${an}px"><img src="planes/${img}.jpg" alt=""><div><div class="g">${h}</div><p>${x}</p></div></div>`).join('')}`),
+    pag('costo', 'costo', `<h2 class="g">${dos(t.costoTitulo)}</h2><svg width="510" height="${dib.alto}" viewBox="0 0 510 ${dib.alto}" role="img" aria-label="${c.plato}, parte por parte, con su costo">${dib.partes.map(([s, y, d]) => { if (!s) return d; const x = c.partes[s], f = x === caro;
+        return d + `<line x1="${f ? 236 : 240}" x2="276" y1="${y}" y2="${y}" stroke="#ffffff80" stroke-width="2"/><text x="286" y="${y + 6}" font-size="${f ? 19 : 16}" font-weight="${f ? 800 : 600}">${cant(x.cantidad, t.cortos[s] || x.nombre)}</text><text x="508" y="${y + 6}" font-size="${f ? 19 : 16}" font-weight="800" text-anchor="end"${f ? ' style="fill:var(--acento2,var(--acento))"' : ''}>${L2(x.costo)}</text>`; }).join('')}</svg>
+      <p style="margin-top:16px;font-size:15.5px">De los <b>${L2(c.precio)}</b> que paga el cliente:</p>
+      <div class="reparto"><div style="flex:${c.costo};background:var(--acento);${claro ? 'color:#fff' : ''}"><b>${L2(c.costo)}</b>material</div><div style="flex:${Math.max(isv, c.precio * .17)};background:#cfc6b6"><b>${L2(isv)}</b>ISV</div><div style="flex:${c.queda};background:#fff"><b>${L2(c.queda)}</b>le quedan</div></div>
+      <p class="nota">Si ${que} sube ${L(mas)} ${por}, cada ${t.unidad[0]} le deja <b>${L2(menos)}</b> menos. Con Recetas lo ve el día que registra la compra. Con lo que queda se pagan planilla, renta y luz. <span style="opacity:.8">Costos de ejemplo.</span></p>`),
+    pag('opciones', '', `<h2 class="g">Todo lo que trae</h2><p class="leyenda"><b>En negrita,</b> lo que más usará ${t.su}.</p><div class="ops">${OPCIONES.map(([h, n, l]) => `<section><h3 class="g">${h}${n ? `<small>${n}</small>` : ''}</h3><ul>${l.map(([k, x]) => `<li${t.clave.includes(k) ? ' class="k"' : ''}>${x}</li>`).join('')}</ul></section>`).join('')}</div>
+      <p class="camino"><b>En camino:</b> impresora en la cocina, notas de crédito y extras como “sin cebolla”. No se cobran hasta que estén instalados.</p>`),
+    pag('precio', 'precio', `<h2 class="g">Su plan</h2><div class="tira"><div class="l"><span>Plan ${plan.nombre}</span><span>${L2(plan.mes)}</span></div><div class="l"><span>Recetas</span><span>${L2(rec.mes)}</span></div><hr>
+        <div class="tot"><b>TOTAL<br>AL MES</b><span class="g">${L(mes)}</span></div><hr><small>Es lo que dejan ${veces} ${t.unidad[1]} al mes, ya pagado el material (costos de ejemplo).</small><hr>
+        <div class="l"><span>Instalación, una sola vez</span><span>${L2(plan.inst)}</span></div><div class="l"><span>Armar hasta 30 recetas</span><span>${L2(rec.inst)}</span></div></div>
+      <div class="lista">${Object.values(PRECIO).map((x) => `<div class="l${x === plan || x === rec ? ' si' : ''}"><span>${x.nombre}, ${x.nota}</span><span>${x === rec ? '+ ' : ''}${L(x.mes)} al mes</span></div>`).join('')}</div>
+      <p class="pie">Precios con ISV. La instalación incluye hasta 100 productos, su CAI y la capacitación. La mensualidad incluye soporte y actualizaciones. Usted pone la computadora con Windows, el WiFi y la impresora de recibos.</p>
+      ${wa ? `<a class="btn" href="${wa}">Quiero verlo con mi menú</a>` : '<p class="btn sin">Responda el mensaje donde recibió este PDF</p>'}`),
+  ].join('').replace(/\bL (?=[\d-])/g, 'L\u00a0').replace(/(\d) %/g, '$1\u00a0%');
+  // El título de la portada llena el ancho de la página
+  const h = document.querySelector('.ajusta'); h.style.display = 'inline-block'; h.style.fontSize = '100px'; h.style.fontSize = Math.min(t.titulo.length > 2 ? 100 : 120, 100 * 480 / h.offsetWidth) + 'px'; h.style.display = 'block';
+  // y el dibujo ocupa lo que sobra, cortado por la barra
+  const s = document.querySelector('.portada svg'); s.setAttribute('preserveAspectRatio', 'xMidYMin slice'); s.style.height = 754 - document.querySelector('.portada .acc').getBoundingClientRect().bottom - 22 + 'px';
+}
 </script></body></html>
