@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Ventas;
 
 use App\Inventario\InventarioService;
+use App\Inventario\RecetasService;
 use App\Support\NumeroALetras;
 use DomainException;
 use PDO;
@@ -15,7 +16,9 @@ use Throwable;
  * - Toma el siguiente correlativo del CAI vigente de la tienda con bloqueo de fila
  *   (SELECT ... FOR UPDATE), por lo que dos cajas nunca obtienen el mismo número.
  * - Rechaza la emisión si el CAI venció (fecha límite) o si el rango se agotó.
- * - Guarda una copia inmutable (snapshot) de lo facturado y descarga inventario.
+ * - Guarda una copia inmutable (snapshot) de lo facturado, con el costo del material de ese día.
+ * - Descarga el inventario según las recetas (ver RecetasService): suma el material de toda la factura
+ *   y cada artículo baja una sola vez, con el número de factura.
  * - Toda venta pertenece a un turno de caja abierto; la parte cobrada en efectivo
  *   alimenta el arqueo del cierre.
  */
@@ -24,10 +27,12 @@ final class FacturacionService
     public const FORMAS_PAGO = ['EFECTIVO', 'TARJETA', 'TRANSFERENCIA', 'MIXTO'];
 
     private InventarioService $inventario;
+    private RecetasService $recetas;
 
     public function __construct(private PDO $db, private CarritoService $carrito, ?InventarioService $inventario = null)
     {
         $this->inventario = $inventario ?? new InventarioService($db);
+        $this->recetas = new RecetasService($db, $this->inventario);
     }
 
     /** @return array{venta_id:int, numero:string, total:int, cambio:int} */
@@ -92,30 +97,36 @@ final class FacturacionService
 
             $stLinea = $this->db->prepare(
                 'INSERT INTO venta_lineas (venta_id, tipo, producto_id, combo_id, descripcion, cantidad, precio_unitario,
-                    descuento_promo, descuento_legal, tipo_impuesto, total) VALUES (?,?,?,?,?,?,?,?,?,?,?)'
+                    descuento_promo, descuento_legal, tipo_impuesto, total, costo) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)'
             );
             $stOpcion = $this->db->prepare(
                 'INSERT INTO venta_linea_opciones (venta_linea_id, producto_id, descripcion, recargo) VALUES (?,?,?,?)'
             );
 
-            foreach ($calculo['lineas'] as $l) {
+            // Producto directo o cada parte del combo que el cliente eligió
+            $partes = array_map(fn ($l) => $l['tipo'] === 'COMBO' ? array_column($l['opciones'], 'producto_id') : [$l['ref_id']], $calculo['lineas']);
+            $porUnidad = $this->recetas->porUnidad(array_merge(...array_values($partes)));
+            $costos = $this->recetas->costos($tiendaId);
+            $gasto = [];
+
+            foreach ($calculo['lineas'] as $i => $l) {
                 $esCombo = $l['tipo'] === 'COMBO';
+                [$baja, $costo] = RecetasService::material($partes[$i], $porUnidad, $costos);
+                foreach ($baja as $articulo => $n) {
+                    $gasto[$articulo] = ($gasto[$articulo] ?? 0) + $n * $l['cantidad'];
+                }
                 $stLinea->execute([
                     $ventaId, $l['tipo'], $esCombo ? null : $l['ref_id'], $esCombo ? $l['ref_id'] : null,
                     $l['descripcion'], $l['cantidad'], $l['precio_unitario'], $l['descuento_promo'],
                     $l['descuento_legal'], $l['impuesto_final'], $l['neto'],
+                    $costo === null ? null : (int) round($costo * $l['cantidad']),
                 ]);
                 $lineaId = (int) $this->db->lastInsertId();
-
-                // Descarga de inventario: producto directo o cada componente del combo
-                $componentes = $esCombo ? array_column($l['opciones'], 'producto_id') : [$l['ref_id']];
                 foreach ($l['opciones'] as $o) {
                     $stOpcion->execute([$lineaId, $o['producto_id'], $o['descripcion'], $o['recargo']]);
                 }
-                foreach ($componentes as $pid) {
-                    $this->inventario->registrarVenta($tiendaId, (int) $pid, (float) $l['cantidad'], $cai['numero'], $usuarioId);
-                }
             }
+            $this->inventario->descontar($tiendaId, $gasto, 'VENTA', $cai['numero'], $usuarioId, null, $costos);
 
             if ($cuentaId) {
                 $cuentas->marcarCobrada($cuentaId, $ventaId, $usuarioId);

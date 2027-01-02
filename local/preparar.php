@@ -49,14 +49,24 @@ if (!$db) {
     terminar('MySQL no esta encendido. Abra el Panel de Control de XAMPP y presione "Start" en MySQL.');
 }
 
-/** Ejecuta un archivo .sql sentencia por sentencia sobre la base elegida (ignora CREATE DATABASE y USE). */
-function ejecutar(PDO $db, string $archivo): void
+/**
+ * Ejecuta un archivo .sql sentencia por sentencia sobre la base elegida (ignora CREATE DATABASE y USE).
+ * $reanudar: si una migración se cortó a medias (apagón), salta lo que ya quedó creado y sigue.
+ */
+function ejecutar(PDO $db, string $archivo, bool $reanudar = false): void
 {
     $sql = preg_replace('/^\s*--.*$/m', '', (string) file_get_contents($archivo));
     foreach (preg_split('/;[ \t]*(?:--[^\n]*)?\r?(?:\n|$)/', $sql) as $s) {
         $s = trim($s);
         if ($s !== '' && !preg_match('/^(CREATE\s+DATABASE|USE)\b/i', $s)) {
-            $db->exec($s);
+            try {
+                $db->exec($s);
+            } catch (PDOException $e) {
+                // 1050 la tabla ya existe, 1060 la columna ya existe, 1061 el índice ya existe
+                if (!$reanudar || !in_array($e->errorInfo[1] ?? 0, [1050, 1060, 1061], true)) {
+                    throw $e;
+                }
+            }
         }
     }
 }
@@ -70,11 +80,12 @@ try {
         ejecutar($db, "$raiz/database/schema.sql");
         ejecutar($db, "$raiz/database/seed.sql");
     } else {
-        // tabla que trae cada migracion => archivo
-        foreach (['turnos_caja' => '002_caja_compras_inventario', 'parametros' => '003_configuracion', 'mesas' => '004_mesas_cuentas'] as $tabla => $archivo) {
+        // ultima tabla que crea cada migracion => archivo
+        foreach (['turnos_caja' => '002_caja_compras_inventario', 'parametros' => '003_configuracion', 'mesas' => '004_mesas_cuentas',
+                  'receta_ingredientes' => '005_recetas'] as $tabla => $archivo) {
             if (!in_array($tabla, $tablas, true)) {
                 echo "  Actualizando la base de datos ($archivo)...\n";
-                ejecutar($db, "$raiz/database/migraciones/$archivo.sql");
+                ejecutar($db, "$raiz/database/migraciones/$archivo.sql", true);
             }
         }
     }

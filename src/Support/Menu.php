@@ -35,8 +35,13 @@ final class Menu
         'cuenta'        => ['cuenta', self::TODOS, false],
         'inventario'    => ['inventario', self::GESTION, false],
         'compras'       => ['compras', self::GESTION, false],
+        'produccion'    => ['produccion', self::GESTION, false],
+        'conteo'        => ['conteo', self::GESTION, false],
         'erp'           => ['erp', self::GESTION, false],
+        'costos'        => ['costos', self::GESTION, false],
         'productos'     => ['productos', self::GESTION, true],
+        'recetas'       => ['recetas', self::GESTION, true],
+        'ingredientes'  => ['ingredientes', self::GESTION, true],
         'combos'        => ['combos', self::GESTION, true],
         'promociones'   => ['promociones', self::GESTION, true],
         'configuracion' => ['configuracion', self::SOLO_ADMIN, true],
@@ -106,9 +111,11 @@ final class Menu
             ['texto' => 'Turno de caja', 'p' => 'caja'],
             ['texto' => 'Facturas', 'p' => 'facturas'],
             ['texto' => 'Mi tienda', 'hijos' => [
-                ['texto' => 'Inventario', 'p' => 'inventario', 'nota' => 'Existencias, mermas y traslados'],
+                ['texto' => 'Producción', 'p' => 'produccion', 'nota' => 'Tandas de salsas y masas'],
+                ['texto' => 'Conteo físico', 'p' => 'conteo', 'nota' => 'Contar y ajustar la existencia'],
                 ['texto' => 'Compras', 'p' => 'compras', 'nota' => 'Recibir mercadería'],
-                ['texto' => 'Reporte de la tienda', 'p' => 'erp', 'nota' => 'Ventas, ticket y diferencias de caja'],
+                ['texto' => 'Inventario', 'p' => 'inventario', 'nota' => 'Existencias, mermas y traslados'],
+                ['texto' => 'Reporte de la tienda', 'p' => 'erp', 'nota' => 'Ventas, costo de la comida y diferencias de caja'],
             ]],
         ];
     }
@@ -129,12 +136,16 @@ final class Menu
             ]],
             ['texto' => 'Catálogo', 'hijos' => [
                 ['texto' => 'Productos', 'p' => 'productos', 'nota' => 'Alta, precios y carga masiva'],
+                ['texto' => 'Recetas', 'p' => 'recetas', 'nota' => 'Qué lleva cada plato y cuánto cuesta'],
                 ['texto' => 'Combos', 'p' => 'combos', 'nota' => 'Grupos de selección y recargos'],
                 ['texto' => 'Promociones', 'p' => 'promociones', 'nota' => 'Mix & match por día, hora y sucursal'],
             ]],
             ['texto' => 'Abastecimiento', 'hijos' => [
                 ['texto' => 'Compras', 'p' => 'compras', 'nota' => 'Facturas de proveedor'],
+                ['texto' => 'Ingredientes', 'p' => 'ingredientes', 'nota' => 'Qué se compra y cómo viene'],
+                ['texto' => 'Producción', 'p' => 'produccion', 'nota' => 'Tandas de salsas y masas'],
                 ['texto' => 'Inventario', 'p' => 'inventario', 'nota' => 'Existencias, ajustes, traslados y kárdex'],
+                ['texto' => 'Conteo físico', 'p' => 'conteo', 'nota' => 'Contar y ajustar la existencia'],
             ]],
             ['texto' => 'Configuración', 'hijos' => $config],
         ];

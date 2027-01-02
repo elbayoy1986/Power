@@ -60,13 +60,17 @@ try {
 
         case 'cuenta_retirar':
             $id = (int) ($entrada['cuenta_id'] ?? 0);
-            $cuentas->retirar($id, $tiendaId, (int) ($entrada['linea_id'] ?? 0), (int) ($entrada['cantidad'] ?? 0), (string) ($entrada['motivo'] ?? ''), $usuario['id']);
+            $cuentas->retirar($id, $tiendaId, (int) ($entrada['linea_id'] ?? 0), (int) ($entrada['cantidad'] ?? 0), (string) ($entrada['motivo'] ?? ''), $usuario['id'], !empty($entrada['preparado']));
             responder(['abierta' => $cuentas->obtener($id, $tiendaId)['estado'] === 'ABIERTA']);
 
         case 'cuenta_cancelar':
-            $cuentas->cancelar((int) ($entrada['cuenta_id'] ?? 0), $tiendaId, (string) ($entrada['motivo'] ?? ''), $usuario['id']);
-            $_SESSION['flash'] = 'Cuenta cancelada. Quedó registrada con su motivo.';
+            $cuentas->cancelar((int) ($entrada['cuenta_id'] ?? 0), $tiendaId, (string) ($entrada['motivo'] ?? ''), $usuario['id'], !empty($entrada['preparado']));
+            $_SESSION['flash'] = 'Cuenta cancelada. Quedó registrada con su motivo.' . (!empty($entrada['preparado']) ? ' El material salió como merma.' : '');
             responder(['ok' => true]);
+
+        case 'cuenta_material': // qué se perdería si ya se preparó; el costo solo lo ven gerente y administrador
+            $m = $cuentas->material((int) ($entrada['cuenta_id'] ?? 0), $tiendaId, !empty($entrada['linea_id']) ? (int) $entrada['linea_id'] : null, (int) ($entrada['cantidad'] ?? 1));
+            responder(['baja' => $m['baja'], 'costo' => $usuario['rol'] === 'CAJERO' || $m['costo'] === null ? null : (int) round($m['costo'])]);
 
         case 'cuenta_mover':
             $id = (int) ($entrada['cuenta_id'] ?? 0);

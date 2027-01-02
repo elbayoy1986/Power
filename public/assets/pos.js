@@ -374,15 +374,32 @@ const POS = (() => {
     $('#motivo-cant').max = l ? l.cantidad : 1;
     $('#motivo-cant').value = 1;
     $('#motivo-texto').value = '';
+    document.querySelectorAll('[name=preparado]').forEach((r) => { r.checked = false; });
+    $('#motivo-baja').innerHTML = '';
     $('#motivo-ok').disabled = false;
     $('#dlg-motivo').showModal();
     $('#motivo-texto').focus();
   }
+  const preparado = () => $('[name=preparado]:checked')?.value === '1';
+  // Si ya se preparó, muestra qué material sale como merma antes de confirmar
+  let pedidoBaja = 0;
+  async function pintarBaja() {
+    const n = ++pedidoBaja, zona = $('#motivo-baja');
+    if (!preparado()) { zona.innerHTML = ''; return; }
+    try {
+      const m = await api('cuenta_material', { cuenta_id: cuenta.id, linea_id: quitando?.linea_id ?? null, cantidad: +$('#motivo-cant').value || 1 });
+      if (n !== pedidoBaja) return;   // cambió la cantidad mientras respondía
+      zona.innerHTML = m.baja.length ? `<p class="chico"><b>Sale del inventario</b>${m.costo ? ` · ${lps(m.costo)}` : ''}</p><ul class="baja">${m.baja.map((b) => `<li><span>${esc(b.nombre)}</span><span>${esc(b.cantidad)}</span></li>`).join('')}</ul>`
+        : '<p class="chico tenue">No tiene receta: queda anotado, pero no baja material.</p>';
+    } catch { if (n === pedidoBaja) zona.innerHTML = ''; }   // solo es informativo: al confirmar se valida
+  }
+  $('#motivo-preparado').addEventListener('change', pintarBaja);
+  $('#motivo-cant').addEventListener('input', pintarBaja);
   alEnviar('#form-motivo', async () => {
     const motivo = $('#motivo-texto').value;
-    if (!quitando) { await api('cuenta_cancelar', { cuenta_id: cuenta.id, motivo }); return irMesas(); }
+    if (!quitando) { await api('cuenta_cancelar', { cuenta_id: cuenta.id, motivo, preparado: preparado() }); return irMesas(); }
     const cantidad = +$('#motivo-cant').value;
-    const r = await api('cuenta_retirar', { cuenta_id: cuenta.id, linea_id: quitando.linea_id, cantidad, motivo });
+    const r = await api('cuenta_retirar', { cuenta_id: cuenta.id, linea_id: quitando.linea_id, cantidad, motivo, preparado: preparado() });
     if (!r.abierta) return irMesas();   // era lo último: la mesa quedó libre
     quitando.cantidad -= cantidad;
     if (quitando.cantidad < 1) orden = orden.filter((x) => x !== quitando);

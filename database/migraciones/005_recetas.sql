@@ -1,7 +1,7 @@
--- PROPUESTA de migración 005: recetas, ingredientes, presentaciones de compra y producción por tandas.
---
--- Es parte del diseño (docs/RECETAS.md). NO la aplique todavía: el código actual no la usa.
--- Cuando se construya la fase 1 pasará a database/migraciones/ y a schema.sql.
+-- Migración 005: recetas, ingredientes, presentaciones de compra y producción por tandas.
+-- Para bases creadas antes de este cambio (las instalaciones nuevas ya lo traen en schema.sql).
+-- Haga un respaldo antes. iniciar.bat / iniciar.sh la aplican solos; a mano:
+--   mysql -u usuario -p --default-character-set=utf8mb4 power_pos < database/migraciones/005_recetas.sql
 --
 -- No borra ni recalcula nada: ventas, compras, existencias y kárdex quedan iguales.
 -- receta_ingredientes se crea al final a propósito: local/preparar.php detecta cada migración por
@@ -13,12 +13,15 @@ SET NAMES utf8mb4;
 -- Tablas que cambian
 -- ---------------------------------------------------------------------
 ALTER TABLE productos
+  MODIFY categoria_id INT UNSIGNED NULL COMMENT 'NULL en ingredientes y preparaciones: no salen en el menú',
   ADD COLUMN tipo ENUM('VENTA','INGREDIENTE','PREPARACION') NOT NULL DEFAULT 'VENTA'
     COMMENT 'Solo VENTA aparece en la caja, los combos y las promociones' AFTER nombre,
   ADD COLUMN unidad_base ENUM('UNIDAD','G','ML') NOT NULL DEFAULT 'UNIDAD'
     COMMENT 'En qué se guarda su existencia' AFTER tipo,
   ADD COLUMN unidad_ver VARCHAR(6) NOT NULL DEFAULT 'u'
-    COMMENT 'En qué se muestra y se cuenta: u, lb, oz, kg, litro, galón...' AFTER unidad_base;
+    COMMENT 'En qué se muestra y se cuenta: u, lb, oz, kg, litro, galón...' AFTER unidad_base,
+  ADD COLUMN sin_material TINYINT(1) NOT NULL DEFAULT 0
+    COMMENT '1 = al vender no baja nada (servicio, propina); no pide receta' AFTER controla_stock;
 
 -- Un gramo de sal cuesta 1.76 centavos: con enteros se guardaría 2 (13 % de error)
 ALTER TABLE inventario
@@ -33,7 +36,7 @@ ALTER TABLE inventario_movimientos
 
 ALTER TABLE venta_lineas
   ADD COLUMN costo INT UNSIGNED NULL
-    COMMENT 'Costo del material de toda la línea al vender (centavos); NULL = sin receta ni costo' AFTER total;
+    COMMENT 'Costo del material de toda la línea al vender (centavos); NULL = falta una receta o un costo' AFTER total;
 
 ALTER TABLE cuenta_retiros
   ADD COLUMN preparado TINYINT(1) NOT NULL DEFAULT 0 COMMENT '1 = ya se había cocinado o servido: salió como merma' AFTER motivo,

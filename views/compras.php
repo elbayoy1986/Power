@@ -1,10 +1,13 @@
 <?php
 use App\Compras\ComprasService;
+use App\Inventario\IngredientesService;
 use App\Inventario\InventarioService;
+use App\Inventario\RecetasService;
+use App\Inventario\Unidades;
 use App\Support\Auth;
-use App\Support\Money;
 
-$compras = new ComprasService($db, new InventarioService($db));
+$inv = new InventarioService($db);
+$compras = new ComprasService($db, $inv);
 $tiendaId = Auth::tiendaId();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -28,8 +31,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             case 'crear':
                 $lineas = [];
                 foreach ($_POST['lineas'] ?? [] as $l) {
-                    $lineas[] = ['producto_id' => $l['producto_id'] ?? 0, 'cantidad' => $l['cantidad'] ?? '',
-                        'costo' => ($l['costo'] ?? '') === '' ? -1 : Money::aCentavos($l['costo']), 'tipo_impuesto' => $l['tipo_impuesto'] ?? 'G15'];
+                    $lineas[] = ['producto_id' => $l['producto_id'] ?? 0, 'presentacion_id' => $l['presentacion_id'] ?? 0, 'cantidad' => ($l['cantidad'] ?? '') === '' ? '' : Unidades::leerNumero($l['cantidad']),
+                        'costo' => ($l['costo'] ?? '') === '' ? -1 : (int) round(Unidades::leerNumero($l['costo']) * 100), 'tipo_impuesto' => $l['tipo_impuesto'] ?? 'G15'];
                 }
                 $recibir = ($_POST['guardar'] ?? '') === 'recibir';
                 $id = $compras->crear($tiendaId, $usuario['id'], ['lineas' => $lineas] + $_POST, $recibir);
@@ -58,7 +61,10 @@ $st = $db->prepare(
 $st->execute([$tiendaId]);
 $lista = $st->fetchAll();
 $proveedores = $db->query('SELECT * FROM proveedores WHERE activo = 1 ORDER BY nombre')->fetchAll();
-$productos = $db->query('SELECT p.id, p.nombre, p.sku, p.tipo_impuesto FROM productos p WHERE p.activo = 1 AND p.controla_stock = 1 ORDER BY p.nombre')->fetchAll();
+// Lo que se puede comprar: ingredientes y productos que se venden como se compran (las preparaciones se hacen aquí)
+$productos = $db->query("SELECT p.id, p.nombre, p.sku, p.tipo, p.tipo_impuesto, p.unidad_ver FROM productos p
+    WHERE p.activo = 1 AND p.controla_stock = 1 AND p.tipo <> 'PREPARACION' ORDER BY p.tipo = 'VENTA', p.nombre")->fetchAll();
+$presentaciones = (new IngredientesService($db, $inv, new RecetasService($db, $inv)))->presentaciones();
 $st = $db->prepare('SELECT producto_id, costo_promedio FROM inventario WHERE tienda_id = ?');
 $st->execute([$tiendaId]);
 $costos = $st->fetchAll(PDO::FETCH_KEY_PAIR);
@@ -91,16 +97,17 @@ layout_inicio('Compras', 'compras', $db);
     · RTN <?= e($ver['proveedor_rtn'] ?: '—') ?> · <?= e($ver['tienda']) ?> · registrada por <?= e($ver['usuario']) ?>
     <?= $ver['recibida_en'] ? ' · recibida ' . e(date('d/m/Y H:i', strtotime($ver['recibida_en']))) . ' por ' . e($ver['receptor']) : '' ?></p>
   <div class="tabla-scroll"><table class="tabla">
-    <thead><tr><th>Producto</th><th class="num">Cantidad</th><th class="num">Costo unit.</th><th>Imp.</th><th class="num">Subtotal</th><th class="num">ISV</th></tr></thead>
+    <thead><tr><th>Producto</th><th class="num">Cantidad</th><th class="num">Entran</th><th class="num">Costo unit.</th><th>Imp.</th><th class="num">Subtotal</th><th class="num">ISV</th></tr></thead>
     <tbody><?php foreach ($ver['lineas'] as $l): ?>
       <tr><td><?= e($l['nombre']) ?> <small class="tenue mono"><?= e($l['sku']) ?></small></td>
-        <td class="num"><?= InventarioService::cant($l['cantidad']) ?></td><td class="num"><?= lps($l['costo_unitario']) ?></td>
+        <td class="num"><?= InventarioService::cant($l['cantidad']) ?><?= $l['presentacion_nombre'] ? ' × ' . e($l['presentacion_nombre']) : '' ?></td>
+        <td class="num"><?= e(Unidades::fmt((float) $l['cantidad'] * (float) $l['factor'], $l['unidad_ver'])) ?></td><td class="num"><?= lps($l['costo_unitario']) ?></td>
         <td><?= e($l['tipo_impuesto']) ?></td><td class="num"><?= lps($l['subtotal']) ?></td><td class="num"><?= lps($l['isv']) ?></td></tr>
     <?php endforeach; ?></tbody>
     <tfoot>
-      <tr><td colspan="4">Subtotal</td><td colspan="2" class="num"><?= lps($ver['subtotal']) ?></td></tr>
-      <tr><td colspan="4">ISV (crédito fiscal)</td><td colspan="2" class="num"><?= lps($ver['isv']) ?></td></tr>
-      <tr><td colspan="4"><b>Total</b></td><td colspan="2" class="num"><b><?= lps($ver['total']) ?></b></td></tr>
+      <tr><td colspan="5">Subtotal</td><td colspan="2" class="num"><?= lps($ver['subtotal']) ?></td></tr>
+      <tr><td colspan="5">ISV (crédito fiscal)</td><td colspan="2" class="num"><?= lps($ver['isv']) ?></td></tr>
+      <tr><td colspan="5"><b>Total</b></td><td colspan="2" class="num"><b><?= lps($ver['total']) ?></b></td></tr>
     </tfoot>
   </table></div>
   <?php if ($ver['notas']): ?><p class="chico">Notas: <?= e($ver['notas']) ?></p><?php endif; ?>
@@ -121,8 +128,8 @@ layout_inicio('Compras', 'compras', $db);
       <label>Fecha <input type="date" name="fecha_documento" required max="<?= date('Y-m-d') ?>" value="<?= e($f['fecha_documento'] ?? date('Y-m-d')) ?>" id="c-fecha"></label>
     </div>
     <div class="tabla-scroll">
-      <table class="tabla lineas-compra">
-        <thead><tr><th>Producto</th><th class="num">Cantidad</th><th class="num">Costo unit. sin ISV (L)</th><th>Imp.</th><th class="num">Subtotal</th><th></th></tr></thead>
+      <table class="tabla lineas-compra apilada renglones">
+        <thead><tr><th>Producto</th><th>Presentación</th><th class="num">Cantidad</th><th class="num">Costo sin ISV (L)</th><th>Imp.</th><th class="num">Subtotal</th><th></th></tr></thead>
         <tbody id="c-lineas"></tbody>
       </table>
     </div>
@@ -141,20 +148,37 @@ layout_inicio('Compras', 'compras', $db);
   </form>
   <template id="tpl-linea">
     <tr>
-      <td><select data-c="producto_id" required aria-label="Producto"><option value="">Seleccione…</option>
-        <?php foreach ($productos as $p): ?><option value="<?= $p['id'] ?>" data-imp="<?= $p['tipo_impuesto'] ?>" data-costo="<?= (int) ($costos[$p['id']] ?? 0) ?>"><?= e($p['nombre']) ?> · <?= e($p['sku']) ?></option><?php endforeach; ?>
-      </select></td>
-      <td class="num"><input data-c="cantidad" inputmode="decimal" class="corto" required aria-label="Cantidad"></td>
-      <td class="num"><input data-c="costo" inputmode="decimal" class="corto" required aria-label="Costo"></td>
-      <td><select data-c="tipo_impuesto" aria-label="Impuesto"><option>G15</option><option>G18</option><option>EXE</option></select></td>
-      <td class="num sub">L 0.00</td>
-      <td><button type="button" class="btn texto quitar" aria-label="Quitar línea">✕</button></td>
+      <td class="titulo"><select data-c="producto_id" required aria-label="Producto"><option value="">Seleccione…</option>
+        <?php foreach (['Ingredientes' => 'INGREDIENTE', 'Productos' => 'VENTA'] as $grupo => $tipo): if ($ps = array_filter($productos, fn ($p) => $p['tipo'] === $tipo)): ?><optgroup label="<?= $grupo ?>">
+          <?php foreach ($ps as $p): ?><option value="<?= $p['id'] ?>"><?= e($p['nombre']) ?> · <?= e($p['sku']) ?></option><?php endforeach; ?></optgroup><?php endif; endforeach; ?>
+      </select><small class="ok-txt" data-entra></small></td>
+      <td data-l="Presentación"><select data-c="presentacion_id" aria-label="Presentación"></select></td>
+      <td class="num" data-l="Cantidad"><input data-c="cantidad" inputmode="decimal" class="corto" required aria-label="Cantidad"></td>
+      <td class="num" data-l="Costo sin ISV"><input data-c="costo" inputmode="decimal" class="corto" required aria-label="Costo por presentación, sin ISV"></td>
+      <td data-l="Impuesto"><select data-c="tipo_impuesto" aria-label="Impuesto"><option>G15</option><option>G18</option><option>EXE</option></select></td>
+      <td class="num sub" data-l="Subtotal">L 0.00</td>
+      <td class="fin"><button type="button" class="btn texto quitar" aria-label="Quitar línea">✕</button></td>
     </tr>
   </template>
   <script>
     (() => {
       const lps = (c) => 'L ' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       const tasas = { G15: 0.15, G18: 0.18, EXE: 0 };
+      const U = <?= json_encode(Unidades::TODAS, JSON_UNESCAPED_UNICODE) ?>;
+      // id => impuesto, unidad en que se muestra, costo por unidad base (centavos) y cómo se compra
+      const P = <?= json_encode(array_map(fn ($p) => ['imp' => $p['tipo_impuesto'], 'ver' => $p['unidad_ver'], 'costo' => (float) ($costos[$p['id']] ?? 0),
+          'pres' => $presentaciones[(int) $p['id']] ?? []], array_column($productos, null, 'id')), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>;
+      const c = (tr, k) => tr.querySelector(`[data-c=${k}]`);
+      const num = (v) => parseFloat(String(v).replace(/,(?=\d{1,2}$)/, '.').replace(/,/g, '')) || 0;
+      const corto = (n) => n.toLocaleString('en-US', { maximumFractionDigits: Math.abs(n) < 1 ? 3 : 2 });
+      const conUnidad = (n, u) => `${corto(n)} ${n === 1 ? u : U[u][3]}`;
+      const factor = (tr) => { const p = P[c(tr, 'producto_id').value]; return p ? (p.pres.find((x) => x.id === +c(tr, 'presentacion_id').value)?.factor ?? U[p.ver][1]) : 1; };
+      const opPres = (tr, sel) => {
+        const p = P[c(tr, 'producto_id').value], s = c(tr, 'presentacion_id');
+        s.replaceChildren(...(p ? [...p.pres.map((x) => new Option(x.nombre, x.id)), new Option(U[p.ver][2][0].toUpperCase() + U[p.ver][2].slice(1), 0)] : []));
+        if (sel !== undefined && p) s.value = sel;
+      };
+      const sugerir = (tr) => { const p = P[c(tr, 'producto_id').value]; c(tr, 'costo').value = p && p.costo ? (p.costo * factor(tr) / 100).toFixed(2) : ''; };
       const cuerpo = document.getElementById('c-lineas');
       let n = 0;
       const previas = <?= json_encode(array_values($f['lineas'] ?? []), JSON_HEX_TAG | JSON_HEX_AMP) ?>;
@@ -162,17 +186,15 @@ layout_inicio('Compras', 'compras', $db);
         const fila = document.getElementById('tpl-linea').content.firstElementChild.cloneNode(true);
         const i = n++;
         fila.querySelectorAll('[data-c]').forEach((el) => { el.name = `lineas[${i}][${el.dataset.c}]`; if (v[el.dataset.c] !== undefined) el.value = v[el.dataset.c]; });
+        opPres(fila, v.presentacion_id);
         cuerpo.appendChild(fila);
         calc();
       };
-      // Al elegir producto sugiere su impuesto y el último costo promedio de la tienda
+      // Al elegir producto o presentación sugiere su impuesto y el costo promedio de la tienda
       cuerpo.addEventListener('change', (e) => {
-        if (e.target.dataset.c !== 'producto_id') return;
-        const op = e.target.selectedOptions[0];
-        const fila = e.target.closest('tr');
-        fila.querySelector('[data-c=tipo_impuesto]').value = op.dataset.imp || 'G15';
-        const costo = fila.querySelector('[data-c=costo]');
-        if (!costo.value && +op.dataset.costo) costo.value = (op.dataset.costo / 100).toFixed(2);
+        const tr = e.target.closest('tr'), que = e.target.dataset.c;
+        if (que === 'producto_id') { c(tr, 'tipo_impuesto').value = P[e.target.value]?.imp || 'G15'; opPres(tr); }
+        if (que === 'producto_id' || que === 'presentacion_id') sugerir(tr);
         calc();
       });
       cuerpo.addEventListener('click', (e) => { if (e.target.closest('.quitar')) { e.target.closest('tr').remove(); calc(); } });
@@ -180,11 +202,14 @@ layout_inicio('Compras', 'compras', $db);
       function calc() {
         let sub = 0, isv = 0;
         cuerpo.querySelectorAll('tr').forEach((tr) => {
-          const cant = parseFloat(tr.querySelector('[data-c=cantidad]').value) || 0;
-          const costo = Math.round((parseFloat(tr.querySelector('[data-c=costo]').value) || 0) * 100);
+          const cant = num(c(tr, 'cantidad').value);
+          const costo = Math.round(num(c(tr, 'costo').value) * 100);
           const s = Math.round(cant * costo);
           sub += s; isv += Math.round(s * tasas[tr.querySelector('[data-c=tipo_impuesto]').value]);
           tr.querySelector('.sub').textContent = lps(s);
+          const p = P[c(tr, 'producto_id').value], entran = cant * factor(tr);
+          // "Entran 48 lb a L 95.00 / lb": solo cuando hay algo que convertir
+          tr.querySelector('[data-entra]').textContent = p && entran && Math.abs(entran - cant) > 1e-9 ? `Entran ${conUnidad(entran / U[p.ver][1], p.ver)} a ${lps(s / (entran / U[p.ver][1]))} / ${p.ver}` : '';
         });
         document.getElementById('c-sub').textContent = lps(sub);
         document.getElementById('c-isv').textContent = lps(isv);

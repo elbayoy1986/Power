@@ -100,7 +100,8 @@ INSERT INTO parametros (clave, valor, descripcion) VALUES
 ('cai_alerta_facturas', '200', 'Avisar cuando a un CAI le queden menos de estos números'),
 ('cai_alerta_dias',     '30',  'Avisar cuando falten menos de estos días para la fecha límite del CAI'),
 ('fondo_caja_sugerido', '1000.00', 'Fondo inicial que se sugiere al abrir turno (L)'),
-('mensaje_factura',     '¡Gracias por su compra!', 'Mensaje al pie de la factura');
+('mensaje_factura',     '¡Gracias por su compra!', 'Mensaje al pie de la factura'),
+('costo_meta',          '35',  'Costo del material: % máximo del precio sin ISV que se considera bueno');
 
 -- Gerente de tienda de ejemplo (menú de tienda con gestión)
 INSERT INTO usuarios (tienda_id, nombre, email, password_hash, rol) VALUES

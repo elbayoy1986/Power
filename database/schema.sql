@@ -52,14 +52,19 @@ CREATE TABLE categorias (
 
 CREATE TABLE productos (
   id               INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  categoria_id     INT UNSIGNED NOT NULL,
+  categoria_id     INT UNSIGNED NULL COMMENT 'NULL en ingredientes y preparaciones: no salen en el menú',
   sku              VARCHAR(30)  NOT NULL UNIQUE,
   nombre           VARCHAR(120) NOT NULL,
+  tipo             ENUM('VENTA','INGREDIENTE','PREPARACION') NOT NULL DEFAULT 'VENTA'
+                   COMMENT 'Solo VENTA aparece en la caja, los combos y las promociones',
+  unidad_base      ENUM('UNIDAD','G','ML') NOT NULL DEFAULT 'UNIDAD' COMMENT 'En qué se guarda su existencia',
+  unidad_ver       VARCHAR(6) NOT NULL DEFAULT 'u' COMMENT 'En qué se muestra y se cuenta: u, lb, oz, kg, litro, galón...',
   precio_centavos  INT UNSIGNED NOT NULL COMMENT 'Precio de venta CON ISV',
   tipo_impuesto    ENUM('G15','G18','EXE') NOT NULL DEFAULT 'G15'
                    COMMENT 'G15 = ISV 15%, G18 = ISV 18% (bebidas alcohólicas), EXE = exento',
   vendible_solo    TINYINT(1) NOT NULL DEFAULT 1 COMMENT '0 = solo como opción de combo',
-  controla_stock   TINYINT(1) NOT NULL DEFAULT 1,
+  controla_stock   TINYINT(1) NOT NULL DEFAULT 1 COMMENT '1 = al vender baja este mismo producto; 0 = baja su receta',
+  sin_material     TINYINT(1) NOT NULL DEFAULT 0 COMMENT '1 = al vender no baja nada (servicio, propina); no pide receta',
   activo           TINYINT(1) NOT NULL DEFAULT 1,
   FOREIGN KEY (categoria_id) REFERENCES categorias(id)
 ) ENGINE=InnoDB;
@@ -279,6 +284,7 @@ CREATE TABLE venta_lineas (
   descuento_legal  INT NOT NULL DEFAULT 0,
   tipo_impuesto    ENUM('G15','G18','EXE') NOT NULL,
   total            INT NOT NULL,
+  costo            INT UNSIGNED NULL COMMENT 'Costo del material de toda la línea al vender (centavos); NULL = falta una receta o un costo',
   FOREIGN KEY (venta_id) REFERENCES ventas(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
@@ -350,6 +356,8 @@ CREATE TABLE cuenta_retiros (
   cantidad     SMALLINT UNSIGNED NOT NULL,
   monto        INT NOT NULL,
   motivo       VARCHAR(150) NOT NULL,
+  preparado    TINYINT(1) NOT NULL DEFAULT 0 COMMENT '1 = ya se había cocinado o servido: salió como merma',
+  costo        INT UNSIGNED NULL COMMENT 'Costo del material perdido (centavos)',
   usuario_id   INT UNSIGNED NOT NULL,
   fecha        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (cuenta_id)  REFERENCES cuentas(id),
@@ -363,9 +371,9 @@ CREATE TABLE cuenta_retiros (
 CREATE TABLE inventario (
   tienda_id    INT UNSIGNED NOT NULL,
   producto_id  INT UNSIGNED NOT NULL,
-  existencia   DECIMAL(12,3) NOT NULL DEFAULT 0,
+  existencia   DECIMAL(12,3) NOT NULL DEFAULT 0 COMMENT 'En unidad base: unidades, gramos o mililitros',
   minimo       DECIMAL(12,3) NOT NULL DEFAULT 0,
-  costo_promedio INT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Costo unitario promedio ponderado SIN ISV (centavos)',
+  costo_promedio DECIMAL(14,4) UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Centavos por unidad base, promedio ponderado SIN ISV',
   PRIMARY KEY (tienda_id, producto_id),
   FOREIGN KEY (tienda_id)   REFERENCES tiendas(id),
   FOREIGN KEY (producto_id) REFERENCES productos(id)
@@ -375,16 +383,18 @@ CREATE TABLE inventario_movimientos (
   id           BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   tienda_id    INT UNSIGNED NOT NULL,
   producto_id  INT UNSIGNED NOT NULL,
-  tipo         ENUM('VENTA','COMPRA','ENTRADA','AJUSTE','TRASLADO_SALIDA','TRASLADO_ENTRADA','MERMA') NOT NULL,
+  tipo         ENUM('VENTA','COMPRA','ENTRADA','AJUSTE','TRASLADO_SALIDA','TRASLADO_ENTRADA','MERMA',
+                    'PRODUCCION_SALIDA','PRODUCCION_ENTRADA') NOT NULL,
   cantidad     DECIMAL(12,3) NOT NULL COMMENT 'Negativo = salida',
   referencia   VARCHAR(60),
-  costo_unitario INT UNSIGNED NULL COMMENT 'Costo sin ISV en compras y traslados',
+  costo_unitario DECIMAL(14,4) UNSIGNED NULL COMMENT 'Centavos por unidad base, sin ISV',
   usuario_id   INT UNSIGNED NULL,
   motivo       VARCHAR(150) NULL COMMENT 'Obligatorio en ajustes y mermas',
   fecha        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (tienda_id)   REFERENCES tiendas(id),
   FOREIGN KEY (producto_id) REFERENCES productos(id),
-  INDEX idx_mov_tienda_fecha (tienda_id, fecha)
+  INDEX idx_mov_tienda_fecha (tienda_id, fecha),
+  INDEX idx_mov_kardex (tienda_id, producto_id, id)
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------
@@ -422,18 +432,81 @@ CREATE TABLE compras (
   INDEX idx_compras_tienda_fecha (tienda_id, fecha_documento)
 ) ENGINE=InnoDB;
 
+-- Cómo se compra cada producto: Libra, Caja 24 lb, Bolsa de 8
+CREATE TABLE presentaciones (
+  id           INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  producto_id  INT UNSIGNED NOT NULL,
+  nombre       VARCHAR(40) NOT NULL,
+  factor       DECIMAL(14,4) NOT NULL COMMENT 'Unidades base que trae: Caja 24 lb = 10886.2169 g',
+  activa       TINYINT(1) NOT NULL DEFAULT 1,
+  UNIQUE KEY uq_presentacion (producto_id, nombre),
+  FOREIGN KEY (producto_id) REFERENCES productos(id),
+  CONSTRAINT chk_presentacion_factor CHECK (factor > 0)
+) ENGINE=InnoDB;
+
 CREATE TABLE compra_lineas (
   id              BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   compra_id       INT UNSIGNED NOT NULL,
   producto_id     INT UNSIGNED NOT NULL,
-  cantidad        DECIMAL(12,3) NOT NULL,
-  costo_unitario  INT UNSIGNED NOT NULL COMMENT 'Sin ISV (centavos)',
+  presentacion_id INT UNSIGNED NULL,
+  presentacion_nombre VARCHAR(40) NULL COMMENT 'Copia del nombre al comprar',
+  cantidad        DECIMAL(12,3) NOT NULL COMMENT 'Presentaciones compradas',
+  factor          DECIMAL(14,4) NOT NULL DEFAULT 1 COMMENT 'Entran cantidad x factor unidades base',
+  costo_unitario  INT UNSIGNED NOT NULL COMMENT 'Por presentación, sin ISV (centavos)',
   tipo_impuesto   ENUM('G15','G18','EXE') NOT NULL DEFAULT 'G15',
   subtotal        INT NOT NULL,
   isv             INT NOT NULL,
   FOREIGN KEY (compra_id)   REFERENCES compras(id) ON DELETE CASCADE,
   FOREIGN KEY (producto_id) REFERENCES productos(id),
-  CONSTRAINT chk_compra_cantidad CHECK (cantidad > 0)
+  CONSTRAINT fk_compra_presentacion FOREIGN KEY (presentacion_id) REFERENCES presentaciones(id),
+  CONSTRAINT chk_compra_cantidad CHECK (cantidad > 0),
+  CONSTRAINT chk_compra_factor CHECK (factor > 0)
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------------
+-- Recetas: qué lleva cada plato y cada preparación
+-- ---------------------------------------------------------------------
+-- Al vender: controla_stock = 1 baja el mismo producto; si no, su receta; si no tiene, nada.
+CREATE TABLE recetas (
+  producto_id      INT UNSIGNED PRIMARY KEY COMMENT 'Plato o preparación; una receta por producto',
+  rendimiento      DECIMAL(12,3) NOT NULL DEFAULT 1 COMMENT 'Platos que salen, o unidades base por tanda',
+  notas            VARCHAR(500) NULL,
+  actualizada_en   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  actualizada_por  INT UNSIGNED NULL,
+  FOREIGN KEY (producto_id)     REFERENCES productos(id),
+  FOREIGN KEY (actualizada_por) REFERENCES usuarios(id),
+  CONSTRAINT chk_receta_rendimiento CHECK (rendimiento > 0)
+) ENGINE=InnoDB;
+
+CREATE TABLE receta_ingredientes (
+  id              INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  receta_id       INT UNSIGNED NOT NULL,
+  ingrediente_id  INT UNSIGNED NOT NULL,
+  cantidad        DECIMAL(12,3) NOT NULL COMMENT 'Limpia, en unidad base: 4 oz = 113.398 g',
+  unidad          VARCHAR(6) NOT NULL COMMENT 'Como se escribió (oz, lb, u); solo para mostrar',
+  merma_pct       DECIMAL(5,2) NOT NULL DEFAULT 0 COMMENT 'Se pierde al limpiar; sale cantidad / (1 - merma)',
+  UNIQUE KEY uq_receta_ingrediente (receta_id, ingrediente_id),
+  FOREIGN KEY (receta_id)      REFERENCES recetas(producto_id) ON DELETE CASCADE,
+  FOREIGN KEY (ingrediente_id) REFERENCES productos(id),
+  CONSTRAINT chk_receta_cantidad CHECK (cantidad > 0),
+  CONSTRAINT chk_receta_merma CHECK (merma_pct >= 0 AND merma_pct < 100)
+) ENGINE=InnoDB;
+
+-- Cada tanda preparada: baja sus ingredientes y sube la preparación
+CREATE TABLE producciones (
+  id           BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  tienda_id    INT UNSIGNED NOT NULL,
+  producto_id  INT UNSIGNED NOT NULL,
+  cantidad     DECIMAL(12,3) NOT NULL COMMENT 'Lo que salió de verdad, en unidad base',
+  costo_total  INT UNSIGNED NOT NULL COMMENT 'Suma del costo de sus ingredientes (centavos)',
+  usuario_id   INT UNSIGNED NOT NULL,
+  fecha        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  nota         VARCHAR(150) NULL,
+  FOREIGN KEY (tienda_id)   REFERENCES tiendas(id),
+  FOREIGN KEY (producto_id) REFERENCES productos(id),
+  FOREIGN KEY (usuario_id)  REFERENCES usuarios(id),
+  INDEX idx_producciones_tienda_fecha (tienda_id, fecha),
+  CONSTRAINT chk_produccion_cantidad CHECK (cantidad > 0)
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------

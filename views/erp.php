@@ -1,4 +1,6 @@
 <?php
+use App\Inventario\Unidades;
+
 // Tablero central: consolida todas las tiendas (un gerente con tienda fija solo ve la suya).
 $desde = $_GET['desde'] ?? date('Y-m-01');
 $hasta = $_GET['hasta'] ?? date('Y-m-d');
@@ -35,10 +37,10 @@ $st = $db->prepare("SELECT COALESCE(SUM(LEAST(diferencia,0)),0) faltantes, COALE
 $st->execute($pT);
 $cajaK = $st->fetch();
 
-$sqlStock = 'SELECT t.nombre tienda, p.nombre producto, i.existencia, i.minimo
+$sqlStock = 'SELECT t.nombre tienda, p.nombre producto, p.unidad_ver, i.existencia, i.minimo
              FROM inventario i JOIN tiendas t ON t.id = i.tienda_id JOIN productos p ON p.id = i.producto_id
-             WHERE p.controla_stock = 1 AND i.existencia <= i.minimo' . ($soloTienda ? ' AND i.tienda_id = ' . (int) $soloTienda : '') . '
-             ORDER BY i.existencia - i.minimo LIMIT 10';
+             WHERE p.controla_stock = 1 AND p.activo = 1 AND i.existencia <= i.minimo' . ($soloTienda ? ' AND i.tienda_id = ' . (int) $soloTienda : '') . '
+             ORDER BY i.existencia < 0 DESC, i.existencia / GREATEST(i.minimo, 1) LIMIT 10';
 $stockBajo = $db->query($sqlStock)->fetchAll();
 // Alertas de CAI (umbrales en Configuración → Parámetros); un usuario de tienda solo ve las de su sucursal
 $caiAlertas = (new App\Configuracion\CaiService($db))->alertas(
@@ -48,6 +50,7 @@ $caiAlertas = (new App\Configuracion\CaiService($db))->alertas(
 $maxDia = max(1, ...array_map(fn ($d) => (int) $d['ventas'], $porDia ?: [['ventas' => 1]]));
 $maxHora = max(1, ...array_map(fn ($h) => (int) $h['facturas'], $porHora ?: [['facturas' => 1]]));
 
+require __DIR__ . '/_tablero.php';
 require __DIR__ . '/_layout.php';
 layout_inicio('Tablero ERP', 'erp', $db);
 ?>
@@ -60,6 +63,7 @@ layout_inicio('Tablero ERP', 'erp', $db);
     <button class="btn">Ver</button>
   </form>
 </div>
+<?php pestanas_tablero('erp', $desde, $hasta); ?>
 
 <?php foreach ($caiAlertas as $a): ?>
   <div class="aviso <?= $a['nivel'] === 'error' ? 'error' : '' ?>" role="status"><?= e($a['mensaje']) ?>
@@ -130,7 +134,7 @@ layout_inicio('Tablero ERP', 'erp', $db);
     <thead><tr><th>Tienda</th><th>Producto</th><th class="num">Existencia</th><th class="num">Mínimo</th></tr></thead>
     <tbody><?php foreach ($stockBajo as $s): ?>
       <tr><td><?= e($s['tienda']) ?></td><td><?= e($s['producto']) ?></td>
-        <td class="num"><?= (float) $s['existencia'] ?></td><td class="num"><?= (float) $s['minimo'] ?></td></tr>
+        <td class="num <?= $s['existencia'] < 0 ? 'mal-txt' : '' ?>"><?= e(Unidades::fmt($s['existencia'], $s['unidad_ver'])) ?></td><td class="num"><?= e(Unidades::fmt($s['minimo'], $s['unidad_ver'])) ?></td></tr>
     <?php endforeach; ?>
     <?php if (!$stockBajo): ?><tr><td colspan="4" class="tenue">Todo el inventario está sobre el mínimo.</td></tr><?php endif; ?></tbody>
   </table></div>

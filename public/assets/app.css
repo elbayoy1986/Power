@@ -319,3 +319,68 @@ a.btn { text-decoration: none; }
 .pos > *, .columnas > *, .kpis > * { min-width: 0; }
 .kpi b { overflow-wrap: anywhere; }
 @media (min-width: 900px) { .filtros { flex-wrap: wrap; overflow: visible; } }
+
+/* ---------- Recetas, ingredientes, producción y conteo ---------- */
+.apilada td small { display: block; }
+.apilada .corto { text-align: right; }
+.apilada select { min-width: 84px; margin: 0; }
+.apilada td.titulo select { min-width: 190px; }
+.apilada input { margin: 0; }
+.receta-cols { display: grid; gap: 1rem; }
+.receta-cols > *, .tabla-scroll { min-width: 0; }
+@media (min-width: 1150px) { .receta-cols { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; } .receta-cols .resumen { position: sticky; top: 76px; } }
+.grande-num { font-size: 2rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.resumen dl { display: grid; grid-template-columns: 1fr auto; gap: .3rem .75rem; margin: .8rem 0; font-variant-numeric: tabular-nums; }
+.resumen dd { margin: 0; text-align: right; font-weight: 600; }
+.reparto { display: grid; gap: .45rem; margin: 0; padding: 0; list-style: none; font-size: .85rem; }
+.reparto li { display: grid; grid-template-columns: 1fr auto; gap: .1rem .5rem; }
+.reparto i { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: var(--fondo); overflow: hidden; position: relative; }
+.reparto i b { display: block; height: 100%; background: var(--primario); border-radius: 4px; }
+.reparto i u { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--texto); }
+.al-vender { display: grid; gap: .5rem; margin: 0; }
+.al-vender label { display: grid; grid-template-columns: auto 1fr; gap: .1rem .6rem; align-items: center; padding: .7rem; margin: 0; border: 1px solid var(--borde); border-radius: 10px; cursor: pointer; }
+.al-vender label:has(:checked) { border-color: var(--primario); box-shadow: inset 0 0 0 1px var(--primario); }
+.al-vender input { grid-row: span 2; margin: 0; }
+.al-vender small { color: var(--tenue); }
+.baja { list-style: none; margin: 0; padding: 0; display: grid; }
+.baja li { display: flex; justify-content: space-between; gap: 1rem; padding: .4rem 0; border-bottom: 1px solid var(--borde); }
+.baja li span:last-child { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pres { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, .8fr) minmax(0, .9fr) auto; gap: .4rem; margin-bottom: .4rem; align-items: center; }
+.pres .btn { padding: .3rem .5rem; }
+.contar { columns: 2 320px; column-gap: 2rem; display: block; }
+.contar li { break-inside: avoid; align-items: center; }
+.contar label { margin: 0; flex: 1; font-weight: 500; }
+.contar input { width: 84px; margin: 0; text-align: right; }
+.contar small { display: inline-block; min-width: 3.4rem; text-align: left; color: var(--tenue); }
+.pestanas { display: flex; gap: .4rem; margin-bottom: 1rem; border-bottom: 1px solid var(--borde); }
+.pestanas a { padding: .5rem .9rem; text-decoration: none; color: var(--tenue); font-weight: 600; border-bottom: 3px solid transparent; margin-bottom: -1px; }
+.pestanas a.activo { color: var(--texto); border-color: var(--primario); }
+@media (min-width: 901px) { .kpis.tres { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 760px; } }
+@media (max-width: 900px) {
+  input, select { font-size: 16px; } /* con menos, el iPhone hace zoom al escribir */
+  /* En celular cada fila se vuelve una tarjeta con el nombre de la columna a la izquierda */
+  .apilada thead { display: none; }
+  .apilada, .apilada tbody, .apilada tr { display: block; }
+  .apilada tr { padding: .7rem 0; border-bottom: 1px solid var(--borde); position: relative; }
+  .apilada td, .tabla.apilada td.num { display: grid; grid-template-columns: 7.2rem minmax(0, 1fr); align-items: center; gap: .6rem; border: 0; padding: .2rem 0; text-align: left; white-space: normal; }
+  .apilada td::before { content: attr(data-l); color: var(--tenue); font-size: .82rem; }
+  .apilada td > * { grid-column: 2; }
+  .apilada td.titulo { display: block; padding-right: 2.6rem; }
+  .apilada td.titulo::before, .apilada td.fin::before { content: none; }
+  .apilada td.fin { position: absolute; top: .5rem; right: 0; display: block; padding: 0; }
+  .apilada .corto, .apilada select, .tabla.apilada td.titulo select { width: 100%; min-width: 0; text-align: left; }
+  .apilada td:empty, .apilada td:has(> span:empty) { display: none !important; }
+  .apilada td > .pill { justify-self: start; }
+  section > .tabla-scroll > .apilada tr, .contenido > div > .tabla-scroll > .apilada tr { padding-inline: .7rem; }
+  .tarjeta .apilada tr { padding-inline: 0 !important; }
+  /* Renglones que se escriben: ingrediente arriba y los números en una sola línea */
+  .apilada.renglones tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; align-items: end; }
+  .apilada.renglones td, .tabla.apilada.renglones td.num { display: block; padding: 0; }
+  .apilada.renglones td::before { display: block; margin-bottom: .15rem; }
+  .apilada.renglones td.titulo { grid-column: 1 / -1; padding-right: 2.6rem; }
+  .apilada.renglones td.titulo::before { content: none; }
+  .apilada.renglones .corto, .lineas-compra.renglones input.corto { width: 100%; }
+  .apilada.renglones td[data-l=Presentación] { grid-column: span 2; }
+  .tabla.apilada.renglones td.num[data-l=Costo] { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; }
+  .kpis.tres .kpi:last-child { grid-column: 1 / -1; }
+}

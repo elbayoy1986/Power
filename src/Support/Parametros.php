@@ -13,6 +13,7 @@ final class Parametros
         'cai_alerta_facturas' => ['Alerta de CAI: números restantes', 'entero', '200'],
         'cai_alerta_dias' => ['Alerta de CAI: días antes de la fecha límite', 'entero', '30'],
         'fondo_caja_sugerido' => ['Fondo de caja sugerido al abrir turno (L)', 'dinero', '1000.00'],
+        'costo_meta' => ['Costo de la comida: meta (% del precio sin ISV)', 'porcentaje', '35'],
         'mensaje_factura' => ['Mensaje al pie de la factura', 'texto', '¡Gracias por su compra!'],
     ];
 
@@ -53,6 +54,7 @@ final class Parametros
             $v = trim((string) ($valores[$clave] ?? ''));
             $v = match ($tipo) {
                 'entero' => preg_match('/^\d{1,6}$/', $v) ? $v : throw new \DomainException("$etiqueta: escriba un número entero."),
+                'porcentaje' => preg_match('/^\d{1,2}$/', $v) && $v > 0 ? $v : throw new \DomainException("$etiqueta: escriba un número entero de 1 a 99."),
                 'dinero' => preg_match('/^\d{1,7}(\.\d{1,2})?$/', str_replace(',', '', $v))
                     ? number_format(Money::aCentavos($v) / 100, 2, '.', '') : throw new \DomainException("$etiqueta: monto inválido."),
                 default => mb_strlen($v) <= 255 ? $v : throw new \DomainException("$etiqueta: máximo 255 caracteres."),

@@ -186,6 +186,11 @@ $datos = [
     <h2 id="motivo-titulo"></h2>
     <label id="motivo-cant-bloque">Cuántas unidades <input type="number" id="motivo-cant" min="1" value="1"></label>
     <label>Motivo <input id="motivo-texto" required minlength="4" maxlength="150" autocomplete="off" placeholder="Cliente cambió de opinión, error al anotar…"></label>
+    <fieldset class="chips" id="motivo-preparado"><legend>¿Ya se preparó o se sirvió?</legend>
+      <label><input type="radio" name="preparado" value="0" required> No, no se gastó nada</label>
+      <label><input type="radio" name="preparado" value="1"> Sí, sale como merma</label>
+    </fieldset>
+    <div id="motivo-baja" aria-live="polite"></div>
     <p class="ayuda">Queda registrado con su nombre y lo ve el gerente.</p>
     <p class="aviso error" data-error hidden></p>
     <div class="acciones"><button type="button" class="btn texto" data-cerrar>Volver</button><button class="btn primario" id="motivo-ok">Confirmar</button></div>

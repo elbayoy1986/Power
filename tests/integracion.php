@@ -10,6 +10,7 @@ require dirname(__DIR__) . '/src/bootstrap.php';
 
 use App\Caja\CajaService;
 use App\Catalogo\CatalogoRepository;
+use App\Catalogo\CombosService;
 use App\Catalogo\ProductosService;
 use App\Compras\ComprasService;
 use App\Configuracion\CaiService;
@@ -17,7 +18,11 @@ use App\Configuracion\TiendasService;
 use App\Configuracion\UsuariosService;
 use App\Support\Menu;
 use App\Support\Parametros;
+use App\Inventario\CostosReporte;
+use App\Inventario\IngredientesService;
 use App\Inventario\InventarioService;
+use App\Inventario\RecetasService;
+use App\Inventario\Unidades;
 use App\Support\Database;
 use App\Catalogo\PromocionesService;
 use App\Ventas\CarritoService;
@@ -68,10 +73,11 @@ function existencia(int $tienda, int $producto): float
     global $db;
     return (float) $db->query("SELECT existencia FROM inventario WHERE tienda_id = $tienda AND producto_id = $producto")->fetchColumn();
 }
-function costo(int $tienda, int $producto): int
+/** Costo promedio en centavos por unidad base (con 4 decimales). */
+function costo(int $tienda, int $producto): float
 {
     global $db;
-    return (int) $db->query("SELECT costo_promedio FROM inventario WHERE tienda_id = $tienda AND producto_id = $producto")->fetchColumn();
+    return (float) $db->query("SELECT costo_promedio FROM inventario WHERE tienda_id = $tienda AND producto_id = $producto")->fetchColumn();
 }
 /** Conteo de billetes/monedas que suma exactamente $centavos. */
 function conteoExacto(int $centavos): array
@@ -170,7 +176,7 @@ prueba('misma factura del mismo proveedor se rechaza', fn () => rechaza('ya est�
 prueba('recibir suma existencia y recalcula costo promedio', function () use ($compras, &$compraId, $ADMIN, $T, $antes, $costoAntes) {
     $compras->recibir($compraId, $ADMIN);
     igual($antes + 100, existencia($T, 1), 'existencia');
-    igual((int) round(($antes * $costoAntes + 100 * 5000) / ($antes + 100)), costo($T, 1), 'costo promedio');
+    igual(round(($antes * $costoAntes + 100 * 5000) / ($antes + 100), 4), costo($T, 1), 'costo promedio');
 });
 prueba('no se recibe dos veces', fn () => rechaza('ya fue recibida', fn () => $compras->recibir($compraId, $ADMIN)));
 prueba('una compra recibida no se anula', fn () => rechaza('Solo se anulan compras en borrador', fn () => $compras->anular($compraId)));
@@ -210,7 +216,7 @@ prueba('traslado de 10: sale de origen y entra al destino con costo promedio', f
     $enTx(fn () => $inv->trasladar($T, $T2, 1, 10, $ADMIN));
     igual($o - 10, existencia($T, 1), 'origen');
     igual($d + 10, existencia($T2, 1), 'destino');
-    igual((int) round(($d * $cd + 10 * $co) / ($d + 10)), costo($T2, 1), 'costo destino');
+    igual(round(($d * $cd + 10 * $co) / ($d + 10), 4), costo($T2, 1), 'costo destino');
 });
 prueba('kárdex cuadra: el saldo reconstruido parte de 0', function () use ($inv, $T) {
     foreach ([1, 2, 12, 13] as $pid) {
@@ -366,12 +372,14 @@ prueba('el administrador restablece una contraseña olvidada', function () use (
     $usuarios->restablecerClave($nuevoId, 'Reinicio2026');
     igual(true, password_verify('Reinicio2026', $clave($nuevoId)));
 });
-$par = fn (array $d = []) => $d + ['cai_alerta_facturas' => '150', 'cai_alerta_dias' => '45', 'fondo_caja_sugerido' => '1,500.00', 'mensaje_factura' => 'Vuelva pronto'];
+$par = fn (array $d = []) => $d + ['cai_alerta_facturas' => '150', 'cai_alerta_dias' => '45', 'fondo_caja_sugerido' => '1,500.00', 'costo_meta' => '32', 'mensaje_factura' => 'Vuelva pronto'];
 prueba('parámetro que no es número se rechaza', fn () => rechaza('número entero', fn () => Parametros::guardar($par(['cai_alerta_dias' => 'treinta']))));
 prueba('guardar parámetros y leerlos', function () use ($par) {
     Parametros::guardar($par());
     igual(150, Parametros::entero('cai_alerta_facturas'));
     igual('1500.00', Parametros::texto('fondo_caja_sugerido'));
+    igual(32, Parametros::entero('costo_meta'));
+    rechaza('de 1 a 99', fn () => Parametros::guardar($par(['costo_meta' => '0'])));
     igual('Vuelva pronto', Parametros::texto('mensaje_factura'));
 });
 prueba('menú de tienda para cajero y gerente de tienda; menú administrativo para oficina central', function () {
@@ -543,6 +551,244 @@ prueba('CSV guardado por Excel en Windows (ANSI) conserva los acentos', function
     $s = new ProductosService($db, $inv);
     $s->importarCsv(mb_convert_encoding("sku;nombre;categoria;precio;impuesto\nPL-01;Plato típico catracho;Platos fuertes;185,00;G15\n", 'Windows-1252', 'UTF-8'));
     igual('Plato típico catracho', $db->query("SELECT nombre FROM productos WHERE sku = 'PL-01'")->fetchColumn());
+});
+
+echo "Recetas: ingredientes y compras por presentación\n";
+$rec = new RecetasService($db, $inv);
+$ingr = new IngredientesService($db, $inv, $rec);
+$prod = new ProductosService($db, $inv, $rec);
+$cuentas = new CuentasService($db, new CarritoService(new CatalogoRepository($db)), $rec);
+$ID = fn (string $sku) => (int) $db->query('SELECT id FROM productos WHERE sku = ' . $db->quote($sku))->fetchColumn();
+$ejemplo = fn (string $f) => (string) file_get_contents(dirname(__DIR__) . "/docs/ejemplos/$f.csv");
+$hay = fn (string $sku, string $u) => round(Unidades::deBase(existencia($T, $ID($sku)), $u), 3);
+$producto = fn (string $sku) => $db->query('SELECT * FROM productos WHERE sku = ' . $db->quote($sku))->fetch();
+$movs = fn (string $ref) => $db->query('SELECT p.sku, m.cantidad FROM inventario_movimientos m JOIN productos p ON p.id = m.producto_id WHERE m.referencia = ' . $db->quote($ref) . ' ORDER BY m.id')->fetchAll();
+$GERENTE = (int) $db->query("SELECT id FROM usuarios WHERE email = 'gerente1@power.hn'")->fetchColumn();
+$turnoR = $caja->abrir($T, $GERENTE, 0);
+$vender = fn (array $items, array $mas = []) => $fact->emitir($T, $GERENTE, $turnoR, ['items' => $items] + $mas);
+$lineasDe = fn (array $v) => $db->query("SELECT descripcion, costo FROM venta_lineas WHERE venta_id = {$v['venta_id']} ORDER BY id")->fetchAll(PDO::FETCH_KEY_PAIR);
+$plato = fn (string $sku, int $n = 1) => ['tipo' => 'PRODUCTO', 'producto_id' => $ID($sku), 'cantidad' => $n];
+
+prueba('cargar los 19 ingredientes desde Excel, con su costo y su mínimo', function () use ($ingr, $ejemplo, $ID, $T, $db) {
+    igual(['creados' => 19, 'actualizados' => 0], $ingr->importarCsv($ejemplo('ingredientes')));
+    igual(round(9500 / 453.59237, 4), costo($T, $ID('ING-CAR')), 'costo del gramo de carne');
+    igual(4535.924, (float) $db->query("SELECT minimo FROM inventario WHERE tienda_id = $T AND producto_id = {$ID('ING-CAR')}")->fetchColumn(), '10 lb en gramos');
+    igual(2, count($ingr->presentaciones()[$ID('ING-CAR')]), 'carne por caja y por libra');
+});
+prueba('volver a cargarlos actualiza y no cambia los costos', function () use ($ingr, $ejemplo, $ID, $T) {
+    igual(['creados' => 0, 'actualizados' => 19], $ingr->importarCsv(str_replace('2280.00', '9999.00', $ejemplo('ingredientes'))));
+    igual(round(9500 / 453.59237, 4), costo($T, $ID('ING-CAR')));
+});
+prueba('los ingredientes no salen en la caja ni se pueden facturar', function () use ($db, $ID, $T, $vender, $plato) {
+    igual(false, in_array($ID('ING-CAR'), array_column((new CatalogoRepository($db))->productos($T, false), 'id')));
+    rechaza('no disponible', fn () => $vender([$plato('ING-CAR')]));
+});
+prueba('ingrediente nuevo: genera su SKU y no acepta unidades de otra medida', function () use ($ingr, $db) {
+    $d = ['nombre' => 'Carne de res', 'unidad_ver' => 'lb', 'minimo' => '5', 'presentaciones' => [['nombre' => 'Paquete', 'trae' => '3', 'unidad' => 'lb']], 'precio' => '300'];
+    $id = $ingr->guardar($d);
+    igual('ING-CAR2', $db->query("SELECT sku FROM productos WHERE id = $id")->fetchColumn());
+    rechaza('Ya existe', fn () => $ingr->guardar($d));
+    rechaza('use una de estas unidades', fn () => $ingr->guardar(['nombre' => 'Otro', 'unidad_ver' => 'lb', 'presentaciones' => [['nombre' => 'Galón', 'trae' => '1', 'unidad' => 'galón']]]));
+    rechaza('No conozco la unidad', fn () => $ingr->guardar(['nombre' => 'Otro', 'unidad_ver' => 'puñado']));
+});
+prueba('comprar 2 cajas de 24 lb: entran 48 lb a L 95.00', function () use ($compras, $ingr, $T, $GERENTE, $ID, $hay, $db, $datosCompra) {
+    $caja24 = $ingr->presentaciones()[$ID('ING-CAR')][0];
+    igual('Caja 24 lb', $caja24['nombre']);
+    $id = $compras->crear($T, $GERENTE, $datosCompra('R-1', [['producto_id' => $ID('ING-CAR'), 'presentacion_id' => $caja24['id'], 'cantidad' => 2, 'costo' => 228000, 'tipo_impuesto' => 'EXE']]), true);
+    igual(48.0, $hay('ING-CAR', 'lb'));
+    igual(9500.0, round(costo($T, $ID('ING-CAR')) * 453.59237, 1));
+    igual(456000, (int) $db->query("SELECT total FROM compras WHERE id = $id")->fetchColumn());
+});
+prueba('comprar sin presentación usa la unidad del ingrediente y promedia el costo', function () use ($compras, $T, $GERENTE, $ID, $hay, $datosCompra) {
+    $compras->crear($T, $GERENTE, $datosCompra('R-2', [['producto_id' => $ID('ING-CAR'), 'cantidad' => 12, 'costo' => 10500, 'tipo_impuesto' => 'EXE']]), true);
+    igual(60.0, $hay('ING-CAR', 'lb'));
+    igual(9700.0, round(costo($T, $ID('ING-CAR')) * 453.59237, 1)); // (48×95 + 12×105) / 60
+});
+prueba('una presentación de otro producto se rechaza', fn () => rechaza('elija otra vez la presentación', fn () => $compras->crear($T, $GERENTE, $datosCompra('R-3', [
+    ['producto_id' => $ID('ING-PAN'), 'presentacion_id' => $ingr->presentaciones()[$ID('ING-CAR')][0]['id'], 'cantidad' => 1, 'costo' => 100]]))));
+
+echo "Recetas: costo y descuento al cobrar\n";
+$db->exec("UPDATE inventario SET costo_promedio = ROUND(9500 / 453.59237, 4) WHERE producto_id = {$ID('ING-CAR')}"); // vuelve a L 95/lb: cuadra con docs/RECETAS.md
+prueba('cargar 9 recetas desde Excel: los platos dejan de llevar existencia', function () use ($rec, $ejemplo, $GERENTE, $producto, $db, $ID) {
+    igual(true, existencia(1, $ID('HAM-CLA')) > 0, 'antes llevaba existencia');
+    igual(['recetas' => 9, 'renglones' => 36], $rec->importarCsv($ejemplo('recetas'), $GERENTE));
+    igual('0', (string) $producto('HAM-CLA')['controla_stock']);
+    igual(0, (int) $db->query("SELECT COUNT(*) FROM inventario WHERE producto_id = {$ID('HAM-CLA')} AND existencia <> 0")->fetchColumn(), 'existencia en todas las tiendas');
+    igual('Pasa a receta', $db->query("SELECT motivo FROM inventario_movimientos WHERE producto_id = {$ID('HAM-CLA')} ORDER BY id DESC LIMIT 1")->fetchColumn());
+});
+prueba('costo de cada plato, contando lo que se pierde al limpiar', function () use ($rec, $T) {
+    $c = array_map(fn ($f) => $f['costo'] === null ? null : (int) round($f['costo'] * ($f['tipo'] === 'PREPARACION' ? 28.349523125 : 1)), array_column($rec->lista($T), null, 'sku'));
+    igual(['HAM-CLA' => 3765, 'HAM-DOB' => 6460, 'HAM-POL' => 2695, 'ALI-6' => 3170, 'PAP-MED' => 1100, 'PAP-GRA' => 1624, 'REF-MED' => 450, 'REF-GRA' => 700, 'PRE-SAL' => 175],
+        array_intersect_key($c, array_flip(['HAM-CLA', 'HAM-DOB', 'HAM-POL', 'ALI-6', 'PAP-MED', 'PAP-GRA', 'REF-MED', 'REF-GRA', 'PRE-SAL'])));
+});
+prueba('2 hamburguesas y 1 combo: la carne baja una sola vez, 12 oz, con el número de factura', function () use ($vender, $plato, $movs, $lineasDe, $combo) {
+    $v = $vender([$plato('HAM-CLA', 2), $combo]);
+    $m = array_column(array_filter($movs($v['numero']), fn ($x) => $x['sku'] === 'ING-CAR'), 'cantidad');
+    igual(['-340.194'], array_values($m));
+    igual(count($movs($v['numero'])), count(array_unique(array_column($movs($v['numero']), 'sku'))), 'un movimiento por ingrediente');
+    igual(['Hamburguesa Clásica' => 7530, 'Combo Clásico' => 5315], $lineasDe($v));
+});
+prueba('falta de material no detiene la venta: queda en negativo', function () use ($hay) {
+    igual(-3.0, $hay('ING-PAN', 'u'));
+});
+$comboAlitas = 0;
+prueba('Combo 6 Alitas con papas y refresco: L 47.20; con papas grandes L 52.44', function () use ($db, $ID, $vender, $movs, $lineasDe, $rec, $T, &$comboAlitas) {
+    $op = fn (array $skus) => array_combine(array_map($ID, array_keys($skus)), array_map(fn ($r) => ['on' => '1', 'recargo' => $r], $skus));
+    $comboAlitas = (new CombosService($db))->guardar(['nombre' => 'Combo 6 Alitas', 'precio' => '185.00', 'categoria_id' => 1, 'grupos' => [
+        ['nombre' => 'Alitas', 'min' => 1, 'max' => 1, 'opciones' => $op(['ALI-6' => ''])],
+        ['nombre' => 'Acompañante', 'min' => 1, 'max' => 1, 'defecto' => (string) $ID('PAP-MED'), 'opciones' => $op(['PAP-GRA' => '15', 'PAP-MED' => ''])],
+        ['nombre' => 'Bebida', 'min' => 1, 'max' => 1, 'opciones' => $op(['REF-MED' => '', 'AGU-500' => ''])],
+    ]]);
+    $it = fn (array $o) => [['tipo' => 'COMBO', 'combo_id' => $comboAlitas, 'cantidad' => 1, 'opciones' => array_map($ID, $o)]];
+    $v = $vender($it(['ALI-6', 'PAP-MED', 'REF-MED']));
+    igual(['Combo 6 Alitas' => 4720], $lineasDe($v));
+    igual('-6.000', array_column($movs($v['numero']), 'cantidad', 'sku')['ING-ALI']);
+    igual(['Combo 6 Alitas' => 5244], $lineasDe($vender($it(['ALI-6', 'PAP-GRA', 'REF-MED']))));
+    $c = CombosService::costo(array_column((new CatalogoRepository($db))->combos(), null, 'id')[$comboAlitas], $T, $rec);
+    igual([4720, 16087], [(int) round($c['costo']), (int) round($c['precio_sin_isv'])], 'costo en la tarjeta, con las opciones por defecto');
+    $antes = existencia($T, $ID('AGU-500'));
+    $v = $vender($it(['ALI-6', 'PAP-MED', 'AGU-500']));
+    igual([$antes - 1, false], [existencia($T, $ID('AGU-500')), isset(array_column($movs($v['numero']), null, 'sku')['ING-VAM'])], 'con agua baja la botella, no el vaso');
+});
+prueba('editar un combo cambia precio y opciones y conserva sus grupos', function () use ($db, $ID, &$comboAlitas) {
+    $leer = fn () => array_column((new CatalogoRepository($db))->combos(), null, 'id')[$comboAlitas];
+    $c = $leer();
+    $g = fn (array $x, array $skus) => ['id' => $x['id'], 'nombre' => $x['nombre'], 'min' => 1, 'max' => 1, 'opciones' => array_fill_keys(array_map($ID, $skus), ['on' => '1', 'recargo' => '10'])];
+    (new CombosService($db))->guardar(['id' => $comboAlitas, 'nombre' => 'Combo 6 Alitas', 'precio' => '190', 'categoria_id' => 1, 'grupos' => [$g($c['grupos'][0], ['ALI-6']), $g($c['grupos'][2], ['REF-MED', 'REF-GRA'])]]);
+    $n = $leer();
+    igual([19000, 2], [$n['precio'], count($n['grupos'])]);
+    igual([$c['grupos'][0]['id'], $c['grupos'][2]['id']], array_column($n['grupos'], 'id'));
+    rechaza('Marque al menos un producto', fn () => (new CombosService($db))->guardar(['id' => $comboAlitas, 'nombre' => 'X', 'precio' => '1', 'categoria_id' => 1, 'grupos' => [['nombre' => 'Vacío']]]));
+    rechaza('no se vende', fn () => (new CombosService($db))->guardar(['nombre' => 'X', 'precio' => '1', 'categoria_id' => 1, 'grupos' => [$g($c['grupos'][0], ['ING-CAR'])]]));
+});
+prueba('un plato sin receta se vende igual, no baja nada y su costo queda pendiente', function () use ($prod, $vender, $plato, $movs, $lineasDe) {
+    $prod->guardar(['sku' => 'SOP-01', 'nombre' => 'Sopa de res', 'categoria_id' => 3, 'precio' => '150', 'controla_stock' => '0']);
+    $v = $vender([$plato('SOP-01')]);
+    igual([[], ['Sopa de res' => null]], [$movs($v['numero']), $lineasDe($v)]);
+});
+prueba('"No baja nada": no mueve inventario y su costo es cero', function () use ($prod, $vender, $plato, $lineasDe, $rec, $T) {
+    $prod->guardar(['sku' => 'SRV-DOM', 'nombre' => 'Servicio a domicilio', 'categoria_id' => 3, 'precio' => '50', 'al_vender' => 'N']);
+    igual(['Servicio a domicilio' => 0], $lineasDe($vender([$plato('SRV-DOM')])));
+    igual(false, in_array('SRV-DOM', array_column($rec->lista($T), 'sku')), 'no aparece como pendiente de receta');
+});
+
+echo "Recetas: reglas que evitan errores\n";
+prueba('volver a cargar el menú desde Excel no deshace la receta', function () use ($prod, $producto, $rec, $ID) {
+    $prod->importarCsv("sku,nombre,categoria,precio,impuesto\nHAM-CLA,Hamburguesa Clásica,Hamburguesas,125.00,G15\n");
+    igual('R', ProductosService::alVender($producto('HAM-CLA')), 'sin la columna');
+    $prod->importarCsv("sku,nombre,categoria,precio,impuesto,controla_stock\nHAM-CLA,Hamburguesa Clásica,Hamburguesas,125.00,G15,1\nSRV-DOM,Servicio a domicilio,Pollo,50,G15,0\n");
+    igual(['R', 'N', 7], [ProductosService::alVender($producto('HAM-CLA')), ProductosService::alVender($producto('SRV-DOM')), count($rec->obtener($ID('HAM-CLA'))['ingredientes'])]);
+    rechaza('se edita en Ingredientes', fn () => $prod->importarCsv("sku,nombre,categoria,precio\nING-CAR,Carne,Pollo,10\n"));
+});
+prueba('ingrediente repetido, de otra medida, sin cantidad o que es el mismo plato se rechaza', function () use ($rec, $ID, $GERENTE) {
+    $g = fn (string $plato, array $i) => $rec->guardar($ID($plato), ['ingredientes' => array_map(fn ($x) => ['ingrediente_id' => $ID($x[0]), 'cantidad' => $x[1], 'unidad' => $x[2], 'se_pierde' => $x[3] ?? 0], $i)], $GERENTE);
+    rechaza('dos veces', fn () => $g('SOP-01', [['ING-CAR', 4, 'oz'], ['ING-CAR', 1, 'lb']]));
+    rechaza('no se mide en litro', fn () => $g('SOP-01', [['ING-CAR', 1, 'litro']]));
+    rechaza('Escriba la cantidad', fn () => $g('SOP-01', [['ING-CAR', 0, 'oz']]));
+    rechaza('entre 0 y 95', fn () => $g('SOP-01', [['ING-CAR', 1, 'oz', 100]]));
+    rechaza('no lleva existencia', fn () => $g('SOP-01', [['HAM-CLA', 1, 'u']]));
+    rechaza('no puede ser ingrediente de sí misma', fn () => $rec->guardar($ID('PRE-SAL'), ['rinde' => '80', 'rinde_unidad' => 'oz', 'ingredientes' => [['ingrediente_id' => $ID('PRE-SAL'), 'cantidad' => 1, 'unidad' => 'oz']]], $GERENTE));
+});
+prueba('preparaciones en círculo se rechazan', function () use ($rec, $ingr, $ID, $GERENTE) {
+    $b = $ingr->guardar(['nombre' => 'Salsa picante', 'tipo' => 'PREPARACION', 'unidad_ver' => 'oz']);
+    $rec->guardar($b, ['rinde' => '40', 'rinde_unidad' => 'oz', 'ingredientes' => [['ingrediente_id' => $ID('PRE-SAL'), 'cantidad' => 20, 'unidad' => 'oz']]], $GERENTE);
+    rechaza('ya lleva Salsa de la casa', fn () => $rec->guardar($ID('PRE-SAL'), ['rinde' => '80', 'rinde_unidad' => 'oz', 'ingredientes' => [['ingrediente_id' => $b, 'cantidad' => 1, 'unidad' => 'oz']]], $GERENTE));
+    igual(round(175 / 2, 1), round($rec->costos(1)[$b] * 28.349523125, 1), 'costo de una preparación que lleva otra');
+});
+prueba('una cerveza puede ser ingrediente, y entonces no se desactiva ni pierde su existencia', function () use ($prod, $rec, $ID, $GERENTE, $vender, $plato, $T) {
+    $m = $prod->guardar(['sku' => 'MIC-01', 'nombre' => 'Michelada', 'categoria_id' => 7, 'precio' => '85', 'impuesto' => 'G18', 'al_vender' => 'R']);
+    $rec->guardar($m, ['ingredientes' => [['ingrediente_id' => $ID('CER-NAC'), 'cantidad' => 1, 'unidad' => 'u']]], $GERENTE);
+    $antes = existencia($T, $ID('CER-NAC'));
+    $vender([$plato('MIC-01'), $plato('CER-NAC')]);
+    igual($antes - 2, existencia($T, $ID('CER-NAC')));
+    rechaza('ingrediente de Michelada', fn () => $prod->alternar($ID('CER-NAC')));
+    rechaza('ingrediente de Michelada', fn () => $prod->guardar(['id' => $ID('CER-NAC'), 'sku' => 'CER-NAC', 'nombre' => 'Cerveza Nacional', 'categoria_id' => 7, 'precio' => '55', 'impuesto' => 'G18', 'al_vender' => 'N']));
+});
+prueba('un ingrediente en uso no se desactiva', fn () => rechaza('es ingrediente de', fn () => $ingr->alternar($ID('ING-CAR'))));
+prueba('no se compra un plato que lleva receta', fn () => rechaza('Compre sus ingredientes', fn () => $compras->crear($T, $GERENTE, $datosCompra('R-9', [['producto_id' => $ID('HAM-CLA'), 'cantidad' => 1, 'costo' => 100]]))));
+prueba('volver a "Baja este producto" conserva la receta guardada', function () use ($prod, $producto, $rec, $ID, $T, $vender, $plato, $movs) {
+    $d = ['id' => $ID('PAP-GRA'), 'sku' => 'PAP-GRA', 'nombre' => 'Papas Grandes', 'categoria_id' => 4, 'precio' => '60'];
+    $prod->guardar($d + ['al_vender' => 'P']);
+    $v = $vender([$plato('PAP-GRA')]);
+    igual(['PAP-GRA'], array_column($movs($v['numero']), 'sku'));
+    igual(3, count($rec->obtener($ID('PAP-GRA'))['ingredientes']));
+    $prod->guardar($d + ['al_vender' => 'R']);
+    igual(['ING-PAP', 'ING-ACE', 'ING-BOL'], array_column($movs($vender([$plato('PAP-GRA')])['numero']), 'sku'));
+});
+prueba('Excel de recetas con un error no guarda ninguna', function () use ($rec, $GERENTE, $ID) {
+    rechaza('no existe "ING-XXX"', fn () => $rec->importarCsv("plato,ingrediente,cantidad,unidad\nSOP-01,ING-CAR,4,oz\nSOP-01,ING-XXX,1,u\n", $GERENTE));
+    rechaza('no se mide en u', fn () => $rec->importarCsv("plato,ingrediente,cantidad,unidad\nSOP-01,ING-PAP,4,oz\nAlitas BBQ (6),ING-BBQ,1,u\n", $GERENTE));
+    igual([0, 3], [count($rec->obtener($ID('SOP-01'))['ingredientes']), count($rec->obtener($ID('ALI-6'))['ingredientes'])]);
+});
+
+echo "Recetas: tandas, merma y conteo físico\n";
+prueba('media tanda de salsa: bajan los ingredientes y sube la salsa con su costo', function () use ($rec, $T, $ID, $GERENTE, $hay) {
+    $db = $GLOBALS['db'];
+    $antes = [$hay('ING-MAY', 'lb'), $hay('ING-PEP', 'oz')];
+    $db->exec("UPDATE inventario SET existencia = 0 WHERE producto_id = {$ID('PRE-SAL')}");
+    $r = $rec->producir($T, $ID('PRE-SAL'), 0.5, Unidades::aBase(35, 'oz'), 'Se pegó un poco', $GERENTE);
+    igual([7000, 35.0, $antes[0] - 1.5, $antes[1] - 4], [$r['costo'], $hay('PRE-SAL', 'oz'), $hay('ING-MAY', 'lb'), $hay('ING-PEP', 'oz')]);
+    igual(200.0, round(costo($T, $ID('PRE-SAL')) * 28.349523125, 1), 'salió menos, así que la onza cuesta más');
+    igual(true, in_array('Mayonesa', $r['cortos']), 'avisa qué quedó en negativo');
+    rechaza('cuántas tandas', fn () => $rec->producir($T, $ID('PRE-SAL'), 0, 1, '', $GERENTE));
+    rechaza('Elija una preparación', fn () => $rec->producir($T, $ID('HAM-CLA'), 1, 1, '', $GERENTE));
+});
+prueba('quitar un plato ya preparado: su material sale como merma; sin preparar no baja nada', function () use ($cuentas, $T, $GERENTE, $plato, $movs, $db) {
+    $id = $cuentas->guardar($T, $GERENTE, ['nombre' => 'Merma', 'items' => [$plato('ALI-6', 3)]]);
+    $linea = array_key_first($cuentas->lineas($id));
+    $cuentas->retirar($id, $T, $linea, 1, 'Error al anotar', $GERENTE);
+    igual([], $movs("CUENTA #$id"));
+    igual([6.0, 3170], [(float) $cuentas->material($id, $T, $linea, 1)['baja'][0]['cantidad'], (int) round($cuentas->material($id, $T, $linea, 1)['costo'])]);
+    $cuentas->retirar($id, $T, $linea, 1, 'Se cayó al piso', $GERENTE, true);
+    igual(['ING-ALI' => '-6.000', 'ING-BBQ' => '-56.699', 'ING-CAJ' => '-1.000'], array_column($movs("CUENTA #$id"), 'cantidad', 'sku'));
+    igual('MERMA|Alitas BBQ (6): Se cayó al piso', $db->query("SELECT CONCAT(tipo, '|', motivo) FROM inventario_movimientos WHERE referencia = 'CUENTA #$id' LIMIT 1")->fetchColumn());
+    igual([[0, null], [1, 3170]], array_map(fn ($r) => [(int) $r['preparado'], $r['costo']], $db->query("SELECT preparado, costo FROM cuenta_retiros WHERE cuenta_id = $id ORDER BY id")->fetchAll()));
+});
+prueba('cancelar una cuenta ya servida: un solo movimiento de merma por ingrediente', function () use ($cuentas, $T, $GERENTE, $plato, $movs, $combo, $db) {
+    $id = $cuentas->guardar($T, $GERENTE, ['nombre' => 'Se fue', 'items' => [$plato('HAM-CLA', 2), $combo]]);
+    $cuentas->cancelar($id, $T, 'Se fueron sin pagar', $GERENTE, true);
+    $m = $movs("CUENTA #$id");
+    igual([1, '-340.194'], [count(array_filter($m, fn ($x) => $x['sku'] === 'ING-CAR')), array_column($m, 'cantidad', 'sku')['ING-CAR']]);
+    igual(2, (int) $db->query("SELECT COUNT(*) FROM cuenta_retiros WHERE cuenta_id = $id AND preparado = 1 AND costo > 0")->fetchColumn());
+});
+prueba('plato devuelto: la merma se registra por plato', function () use ($rec, $T, $ID, $GERENTE, $hay) {
+    $antes = $hay('ING-ALI', 'u');
+    igual(6340, (int) round($rec->botarPlato($T, $ID('ALI-6'), 2, 'Devuelto', $GERENTE)));
+    igual($antes - 12, $hay('ING-ALI', 'u'));
+    rechaza('motivo', fn () => $rec->botarPlato($T, $ID('ALI-6'), 1, ' ', $GERENTE));
+    rechaza('no tiene receta', fn () => $rec->botarPlato($T, $ID('SOP-01'), 1, 'Devuelto', $GERENTE));
+});
+prueba('conteo físico: aplica la diferencia aunque se venda entre la revisión y el cierre', function () use ($inv, $enTx, $T, $ID, $GERENTE, $hay, $vender, $plato, $db) {
+    $sistema = existencia($T, $ID('ING-CAR'));
+    $contado = $sistema - Unidades::aBase(2.5, 'lb');
+    $vender([$plato('HAM-CLA')]); // 4 oz más entre contar y cerrar
+    $enTx(fn () => $inv->cerrarConteo($T, [$ID('ING-CAR') => $contado - $sistema, $ID('ING-PAN') => 0], 'CONTEO 1', 'Conteo físico', $GERENTE));
+    igual(round($contado - 113.398, 3), existencia($T, $ID('ING-CAR')));
+    igual(1, (int) $db->query("SELECT COUNT(*) FROM inventario_movimientos WHERE referencia = 'CONTEO 1' AND tipo = 'AJUSTE'")->fetchColumn(), 'lo que cuadra no genera movimiento');
+});
+prueba('reporte de costos: % sobre lo cobrado sin ISV, merma por plato y faltantes del conteo', function () use ($db, $T) {
+    $r = new CostosReporte($db);
+    $hoy = date('Y-m-d');
+    $p = array_column($r->platos($T, $hoy, $hoy), null, 'nombre');
+    igual([true, true], [isset($p['Combo 6 Alitas']), isset($p['Hamburguesa Clásica'])]);
+    $suma = $db->query("SELECT SUM(l.costo) c, SUM(l.total / IF(l.tipo_impuesto = 'G15', 1.15, IF(l.tipo_impuesto = 'G18', 1.18, 1))) v FROM venta_lineas l JOIN ventas v ON v.id = l.venta_id WHERE v.tienda_id = $T AND v.estado = 'EMITIDA' AND l.costo > 0")->fetch();
+    igual([(int) $suma['c'], round((float) $suma['v'], 1)], [array_sum(array_column($p, 'costo')), round(array_sum(array_column($r->platos($T, $hoy, $hoy), 'venta')), 1)]);
+    igual(true, in_array('Sopa de res', array_column($r->sinCosto($T, $hoy, $hoy), 'nombre')), 'plato sin receta se avisa aparte');
+    igual(false, in_array('Servicio a domicilio', array_column($r->sinCosto($T, $hoy, $hoy), 'nombre')), '"No baja nada" no es un pendiente');
+    $m = array_column($r->merma($T, $hoy, $hoy), null, 'que');
+    igual([3170, 'Se cayó al piso'], [(int) round($m['Alitas BBQ (6)']['costo']), $m['Alitas BBQ (6)']['motivo']]);
+    igual([6340, 'Devuelto'], [(int) round($m['2 × Alitas BBQ (6)']['costo']), $m['2 × Alitas BBQ (6)']['motivo']]);
+    igual('Se fueron sin pagar', array_values(array_filter($m, fn ($x) => str_ends_with($x['que'], 'completa')))[0]['motivo']);
+    $total = (float) $db->query("SELECT SUM(-cantidad * costo_unitario) FROM inventario_movimientos WHERE tipo = 'MERMA' AND tienda_id = $T")->fetchColumn();
+    igual(round($total), round(array_sum(array_column($r->merma($T, $hoy, $hoy), 'costo'))), 'la merma suma igual que el kárdex');
+    igual([['Carne molida', -23750]], array_map(fn ($c) => [$c['nombre'], (int) round($c['costo'])], $r->conteos($T, $hoy, $hoy)), '2.5 lb de carne a L 95');
+});
+prueba('el kárdex de un ingrediente cuadra después de todo', function () use ($inv, $T, $ID) {
+    foreach (['ING-CAR', 'ING-ALI', 'ING-PAP', 'ING-REF'] as $sku) {
+        $k = $inv->kardex($T, $ID($sku), 1000);
+        $ultimo = end($k);
+        igual(0.0, abs(round($ultimo['saldo'] - (float) $ultimo['cantidad'], 3)), "saldo inicial de $sku");
+    }
 });
 
 echo "\n$ok/" . ($ok + $fallos) . " pruebas de integración OK\n";

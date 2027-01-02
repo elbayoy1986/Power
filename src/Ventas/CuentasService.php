@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Ventas;
 
+use App\Inventario\RecetasService;
 use DateTimeImmutable;
 use DomainException;
 use PDO;
@@ -14,13 +15,17 @@ use Throwable;
  *  - Una mesa puede tener varias cuentas abiertas a la vez (cada quien paga lo suyo).
  *  - Cada línea guarda el precio del momento en que se pidió y conserva las promociones de esa hora,
  *    aunque se pague después.
- *  - Lo que se quita de una cuenta guardada exige motivo y queda registrado.
+ *  - Lo que se quita de una cuenta guardada exige motivo y queda registrado. Si ya se había preparado,
+ *    su material sale del inventario como merma.
  *  - Una cuenta solo se cobra completa: para cobrar una parte, primero se divide.
  */
 final class CuentasService
 {
-    public function __construct(private PDO $db, private CarritoService $carrito)
+    private RecetasService $recetas;
+
+    public function __construct(private PDO $db, private CarritoService $carrito, ?RecetasService $recetas = null)
     {
+        $this->recetas = $recetas ?? new RecetasService($db);
     }
 
     // ---------- Consulta ----------
@@ -133,18 +138,21 @@ final class CuentasService
         });
     }
 
-    /** Quita unidades de una línea ya guardada. Exige motivo y deja registro. */
-    public function retirar(int $cuentaId, int $tiendaId, int $lineaId, int $cantidad, string $motivo, int $usuarioId): void
+    /**
+     * Quita unidades de una línea ya guardada. Exige motivo y deja registro.
+     * $preparado = ya se cocinó o se sirvió: el material sale como merma.
+     */
+    public function retirar(int $cuentaId, int $tiendaId, int $lineaId, int $cantidad, string $motivo, int $usuarioId, bool $preparado = false): void
     {
         $motivo = self::motivo($motivo);
-        $this->enTransaccion(function () use ($cuentaId, $tiendaId, $lineaId, $cantidad, $motivo, $usuarioId): void {
+        $this->enTransaccion(function () use ($cuentaId, $tiendaId, $lineaId, $cantidad, $motivo, $usuarioId, $preparado): void {
             $this->bloquear($cuentaId, $tiendaId);
             $l = $this->lineas($cuentaId)[$lineaId] ?? throw new DomainException('Ese artículo ya no está en la cuenta.');
             if ($cantidad < 1 || $cantidad > $l['cantidad']) {
                 throw new DomainException("Indique cuántas unidades quitar (de 1 a {$l['cantidad']}).");
             }
             $this->db->prepare('UPDATE cuenta_lineas SET cantidad = cantidad - ? WHERE id = ?')->execute([$cantidad, $lineaId]);
-            $this->registrarRetiro($cuentaId, $l, $cantidad, $motivo, $usuarioId);
+            $this->registrarRetiros($cuentaId, $tiendaId, [['cantidad' => $cantidad] + $l], $motivo, $usuarioId, $preparado);
             if (!$this->lineas($cuentaId)) {
                 $this->cerrar($cuentaId, 'CANCELADA', $usuarioId, null, $motivo); // quedó vacía: se libera la mesa
             }
@@ -152,14 +160,12 @@ final class CuentasService
     }
 
     /** Cancela la cuenta completa (el cliente se fue sin consumir). Todo lo que tenía queda en el registro de retiros. */
-    public function cancelar(int $cuentaId, int $tiendaId, string $motivo, int $usuarioId): void
+    public function cancelar(int $cuentaId, int $tiendaId, string $motivo, int $usuarioId, bool $preparado = false): void
     {
         $motivo = self::motivo($motivo);
-        $this->enTransaccion(function () use ($cuentaId, $tiendaId, $motivo, $usuarioId): void {
+        $this->enTransaccion(function () use ($cuentaId, $tiendaId, $motivo, $usuarioId, $preparado): void {
             $this->bloquear($cuentaId, $tiendaId);
-            foreach ($this->lineas($cuentaId) as $l) {
-                $this->registrarRetiro($cuentaId, $l, $l['cantidad'], $motivo, $usuarioId);
-            }
+            $this->registrarRetiros($cuentaId, $tiendaId, $this->lineas($cuentaId), $motivo, $usuarioId, $preparado);
             $this->db->prepare('UPDATE cuenta_lineas SET cantidad = 0 WHERE cuenta_id = ?')->execute([$cuentaId]);
             $this->cerrar($cuentaId, 'CANCELADA', $usuarioId, null, $motivo);
         });
@@ -391,10 +397,46 @@ final class CuentasService
         return $mesaId;
     }
 
-    private function registrarRetiro(int $cuentaId, array $l, int $cantidad, string $motivo, int $usuarioId): void
+    /** Deja constancia de lo quitado y, si ya estaba preparado, saca su material como merma (una sola vez por artículo). */
+    private function registrarRetiros(int $cuentaId, int $tiendaId, array $lineas, string $motivo, int $usuarioId, bool $preparado): void
     {
-        $this->db->prepare('INSERT INTO cuenta_retiros (cuenta_id, descripcion, cantidad, monto, motivo, usuario_id) VALUES (?,?,?,?,?,?)')
-            ->execute([$cuentaId, $l['descripcion'], $cantidad, $cantidad * $l['precio_unitario'], $motivo, $usuarioId]);
+        $st = $this->db->prepare('INSERT INTO cuenta_retiros (cuenta_id, descripcion, cantidad, monto, motivo, preparado, costo, usuario_id) VALUES (?,?,?,?,?,?,?,?)');
+        $botado = [];
+        foreach ($lineas as $l) {
+            $costo = null;
+            if ($preparado) {
+                [$gasto, $costo] = $this->recetas->gasto($tiendaId, self::partes($l), $l['cantidad']);
+                foreach ($gasto as $articulo => $n) {
+                    $botado[$articulo] = ($botado[$articulo] ?? 0) + $n;
+                }
+            }
+            $st->execute([$cuentaId, $l['descripcion'], $l['cantidad'], $l['cantidad'] * $l['precio_unitario'], $motivo, (int) $preparado,
+                $costo === null ? null : (int) round($costo), $usuarioId]);
+        }
+        if ($botado) {
+            $que = count($lineas) === 1 ? reset($lineas)['descripcion'] . ': ' : '';
+            $this->recetas->sacarMerma($tiendaId, $botado, "CUENTA #$cuentaId", $que . $motivo, $usuarioId);
+        }
+    }
+
+    /** Productos de una línea: ella misma o las partes elegidas del combo. */
+    private static function partes(array $l): array
+    {
+        return $l['tipo'] === 'COMBO' ? array_column($l['opciones'], 'producto_id') : [$l['ref_id']];
+    }
+
+    /** Material que se perdería al quitar unidades ya preparadas de una línea, para mostrarlo antes de confirmar. */
+    public function material(int $cuentaId, int $tiendaId, ?int $lineaId, int $cantidad): array
+    {
+        $lineas = self::exigirAbierta($this->obtener($cuentaId, $tiendaId))['lineas'];
+        if ($lineaId !== null) {
+            $lineas = isset($lineas[$lineaId]) ? [['cantidad' => max(1, min($cantidad, $lineas[$lineaId]['cantidad']))] + $lineas[$lineaId]] : [];
+        }
+        $partes = [];
+        foreach ($lineas as $l) {
+            array_push($partes, ...array_merge(...array_fill(0, $l['cantidad'], self::partes($l))));
+        }
+        return $this->recetas->describir($tiendaId, $partes);
     }
 
     private function cerrar(int $cuentaId, string $estado, int $usuarioId, ?int $ventaId, ?string $motivo): void

@@ -30,7 +30,7 @@ $promos = $db->query(
 $opciones = [
     'Categorías' => $db->query("SELECT CONCAT('K:', id) v, nombre FROM categorias ORDER BY orden")->fetchAll(),
     'Combos' => $db->query("SELECT CONCAT('C:', id) v, nombre FROM combos ORDER BY nombre")->fetchAll(),
-    'Productos' => $db->query("SELECT CONCAT('P:', id) v, nombre FROM productos ORDER BY nombre")->fetchAll(),
+    'Productos' => $db->query("SELECT CONCAT('P:', id) v, nombre FROM productos WHERE tipo = 'VENTA' ORDER BY nombre")->fetchAll(),
 ];
 $tiendas = $db->query('SELECT id, nombre FROM tiendas WHERE activa = 1')->fetchAll();
 $diasNombre = ['1' => 'Lun', '2' => 'Mar', '3' => 'Mié', '4' => 'Jue', '5' => 'Vie', '6' => 'Sáb', '7' => 'Dom'];

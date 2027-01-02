@@ -1,21 +1,27 @@
 <?php
 use App\Catalogo\ProductosService;
+use App\Inventario\IngredientesService;
 use App\Inventario\InventarioService;
+use App\Inventario\RecetasService;
 use App\Support\Auth;
+use App\Support\Database;
 
-$servicio = new ProductosService($db, new InventarioService($db));
+$inv = new InventarioService($db);
+$recetas = new RecetasService($db, $inv);
+$servicio = new ProductosService($db, $inv, $recetas);
+$compraComo = new IngredientesService($db, $inv, $recetas); // presentaciones: "Caja de 24"
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
         if (isset($_POST['alternar'])) {
-            $db->prepare('UPDATE productos SET activo = 1 - activo WHERE id = ?')->execute([(int) $_POST['alternar']]);
+            $servicio->alternar((int) $_POST['alternar']);
             redirigir('productos', 'Estado del producto actualizado.');
         }
         if (($_POST['accion'] ?? '') === 'importar') {
             $csv = !empty($_FILES['archivo']['tmp_name']) && is_uploaded_file($_FILES['archivo']['tmp_name'])
                 ? (string) file_get_contents($_FILES['archivo']['tmp_name'])
                 : (string) ($_POST['csv'] ?? '');
-            $r = $servicio->importarCsv($csv);
+            $r = $servicio->importarCsv($csv, $usuario['id']);
             redirigir('productos', "Importación lista: {$r['creados']} creados, {$r['actualizados']} actualizados.");
         }
         $datos = $_POST;
@@ -23,8 +29,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             unset($datos['categoria_id']);
             $datos['categoria'] = $datos['categoria_nueva'] ?? '';
         }
-        $id = $servicio->guardar($datos);
-        redirigir('productos', 'Producto "' . trim($_POST['nombre']) . '" guardado.' . (empty($_POST['id']) ? ' Ya puede cargar existencias con una compra.' : ''));
+        $baja = $datos['al_vender'] ?? 'P';
+        $id = Database::transaccion($db, function () use ($servicio, $compraComo, $datos, $baja, $usuario): int {
+            $id = $servicio->guardar($datos, $usuario['id']);
+            if ($baja === 'P') {
+                $compraComo->guardarPresentaciones($id, 'UNIDAD', (array) ($datos['presentaciones'] ?? []));
+            }
+            return $id;
+        });
+        $nombre = trim($_POST['nombre']);
+        if ($baja === 'R' && !$recetas->obtener($id)['ingredientes']) {
+            redirigir('recetas&id=' . $id, "\"$nombre\" guardado. Ahora escriba qué lleva.");
+        }
+        redirigir('productos', "Producto \"$nombre\" guardado." . (empty($_POST['id']) && $baja === 'P' ? ' Ya puede cargar existencias con una compra.' : ''));
     } catch (DomainException $e) {
         $_SESSION['form_producto'] = $_POST;
         redirigir('productos' . (!empty($_POST['id']) ? '&editar=' . (int) $_POST['id'] : ''), $e->getMessage(), true);
@@ -33,8 +50,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $buscar = trim($_GET['q'] ?? '');
 $st = $db->prepare(
-    "SELECT p.*, c.nombre AS categoria FROM productos p JOIN categorias c ON c.id = p.categoria_id
-     WHERE (? = '' OR p.nombre LIKE ? OR p.sku LIKE ?) ORDER BY p.activo DESC, c.orden, p.nombre"
+    "SELECT p.*, c.nombre AS categoria, r.producto_id AS receta FROM productos p JOIN categorias c ON c.id = p.categoria_id LEFT JOIN recetas r ON r.producto_id = p.id
+     WHERE p.tipo = 'VENTA' AND (? = '' OR p.nombre LIKE ? OR p.sku LIKE ?) ORDER BY p.activo DESC, c.orden, p.nombre"
 );
 $st->execute([$buscar, "%$buscar%", "%$buscar%"]);
 $productos = $st->fetchAll();
@@ -42,16 +59,26 @@ $categorias = $db->query('SELECT * FROM categorias ORDER BY orden')->fetchAll();
 
 $editar = null;
 if (!empty($_GET['editar'])) {
-    $st = $db->prepare('SELECT * FROM productos WHERE id = ?');
+    $st = $db->prepare('SELECT * FROM productos WHERE id = ? AND tipo = \'VENTA\'');
     $st->execute([(int) $_GET['editar']]);
     $editar = $st->fetch() ?: null;
 }
 $f = $_SESSION['form_producto'] ?? ($editar ? [
     'id' => $editar['id'], 'sku' => $editar['sku'], 'nombre' => $editar['nombre'], 'categoria_id' => $editar['categoria_id'],
     'precio' => number_format($editar['precio_centavos'] / 100, 2, '.', ''), 'impuesto' => $editar['tipo_impuesto'],
-    'vendible_solo' => $editar['vendible_solo'], 'controla_stock' => $editar['controla_stock'],
-] : ['vendible_solo' => 1, 'controla_stock' => 1]);
+    'vendible_solo' => $editar['vendible_solo'], 'al_vender' => ProductosService::alVender($editar),
+] : ['vendible_solo' => 1]);
 unset($_SESSION['form_producto']);
+$baja = $f['al_vender'] ?? 'P';
+$hay = 0.0;
+if ($editar) {
+    $st = $db->prepare('SELECT COALESCE(SUM(existencia), 0) FROM inventario WHERE producto_id = ?');
+    $st->execute([$editar['id']]);
+    $hay = (float) $st->fetchColumn();
+}
+require __DIR__ . '/_medidas.php';
+$pres = isset($f['presentaciones']) ? array_filter((array) $f['presentaciones'], fn ($p) => isset($p['trae']))
+    : ($editar ? presentaciones_para_form($compraComo->presentaciones()[(int) $editar['id']] ?? [], 'u') : []);
 $imp = ['G15' => 'ISV 15%', 'G18' => 'ISV 18%', 'EXE' => 'Exento'];
 
 require __DIR__ . '/_layout.php';
@@ -72,7 +99,8 @@ layout_inicio('Productos', 'productos', $db);
         <tr class="<?= $p['activo'] ? '' : 'inactivo' ?>">
           <td class="mono chico"><?= e($p['sku']) ?></td>
           <td><b><?= e($p['nombre']) ?></b><br><small class="tenue"><?= e($p['categoria']) ?>
-            <?= $p['vendible_solo'] ? '' : ' · solo en combos' ?><?= $p['controla_stock'] ? '' : ' · sin inventario' ?></small></td>
+            <?= $p['vendible_solo'] ? '' : ' · solo en combos' ?></small>
+            <?php if (ProductosService::alVender($p) === 'R'): ?><a class="chico" href="index.php?p=recetas&id=<?= (int) $p['id'] ?>"><?= $p['receta'] ? 'Ver receta' : '<span class="pill alerta">Sin receta</span>' ?></a><?php endif; ?></td>
           <td class="num"><?= lps($p['precio_centavos']) ?></td>
           <td><?= e($imp[$p['tipo_impuesto']]) ?></td>
           <td class="num">
@@ -112,20 +140,31 @@ layout_inicio('Productos', 'productos', $db);
         <label id="cat-nueva" hidden>Nombre de la nueva categoría <input name="categoria_nueva" id="prod-cat-nueva"></label>
         <fieldset class="chips">
           <label><input type="hidden" name="vendible_solo" value="0"><input type="checkbox" name="vendible_solo" value="1" <?= !empty($f['vendible_solo']) ? 'checked' : '' ?>> Se vende solo (si no, solo dentro de combos)</label>
-          <label><input type="hidden" name="controla_stock" value="0"><input type="checkbox" name="controla_stock" value="1" <?= !empty($f['controla_stock']) ? 'checked' : '' ?>> Controla inventario</label>
         </fieldset>
+        <fieldset class="al-vender" id="al-vender"><legend>Al vender</legend>
+          <?php foreach (ProductosService::AL_VENDER as $k => [$t, $ej]): ?>
+            <label><input type="radio" name="al_vender" value="<?= $k ?>" <?= $baja === $k ? 'checked' : '' ?>> <b><?= $t ?></b><small><?= $ej ?></small></label>
+          <?php endforeach; ?>
+        </fieldset>
+        <?php if ($editar && $editar['controla_stock'] && $hay != 0): ?>
+          <p class="aviso" id="deja-stock" hidden>Hay <?= e(InventarioService::cant($hay)) ?> en existencia entre todas las tiendas. Al guardar pasan a 0 con un ajuste, y este producto sale de Inventario y de Compras.</p>
+        <?php endif; ?>
+        <details class="bloque" id="compra-como" <?= $pres ? 'open' : '' ?>><summary>Cómo se compra (opcional)</summary>
+          <p class="ayuda">Si viene por caja, anótela aquí: en Compras escribe "2 cajas" y entran 48 unidades.</p>
+          <?php editor_presentaciones($pres, 'UNIDAD', 'u'); ?>
+        </details>
         <div class="fila">
           <?php if (!empty($f['id'])): ?><a class="btn texto" href="index.php?p=productos">Cancelar</a><?php endif; ?>
-          <button class="btn primario">Guardar producto</button>
+          <button class="btn primario" id="prod-ok">Guardar producto</button>
         </div>
       </form>
     </section>
 
     <section class="tarjeta">
       <h2>Carga masiva (CSV / Excel)</h2>
-      <p class="tenue chico">Guarde su Excel como CSV. Si el SKU ya existe se actualiza; si no, se crea. Si una fila tiene error no se importa nada y se le indica qué corregir.</p>
+      <p class="tenue chico">Guarde su Excel como CSV. Si el SKU ya existe se actualiza; si no, se crea. Si una fila tiene error no se importa nada y se le indica qué corregir. En controla_stock escriba 1 si baja el producto y 0 si baja su receta; volver a cargar el menú no borra recetas.</p>
       <pre class="mono ejemplo-csv">sku,nombre,categoria,precio,impuesto,vendible_solo,controla_stock,minimo
-HAM-BBQ,Hamburguesa BBQ,Hamburguesas,145.00,G15,1,1,20
+HAM-BBQ,Hamburguesa BBQ,Hamburguesas,145.00,G15,1,0,
 CER-IMP,Cerveza Importada,Cervezas,75.00,G18,1,1,24
 SAL-EXT,Salsa extra,Acompañantes,10.00,G15,0,0,</pre>
       <form method="post" enctype="multipart/form-data">
@@ -138,4 +177,18 @@ SAL-EXT,Salsa extra,Acompañantes,10.00,G15,0,0,</pre>
     </section>
   </div>
 </div>
-<?php layout_fin(); ?>
+<script>
+  // "Al vender": avisa qué pasa con la existencia y a dónde lleva el botón
+  (() => {
+    const con = <?= json_encode($editar ? (bool) $recetas->obtener((int) $editar['id'])['ingredientes'] : false) ?>;
+    const ver = () => {
+      const v = document.querySelector('[name=al_vender]:checked').value, aviso = document.getElementById('deja-stock');
+      if (aviso) aviso.hidden = v === 'P';
+      document.getElementById('compra-como').hidden = v !== 'P';
+      document.getElementById('prod-ok').textContent = v === 'R' && !con ? 'Guardar y armar receta' : 'Guardar producto';
+    };
+    document.getElementById('al-vender').addEventListener('change', ver);
+    ver();
+  })();
+</script>
+<?php layout_fin(['assets/medidas.js']); ?>

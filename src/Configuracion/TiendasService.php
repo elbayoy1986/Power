@@ -80,7 +80,7 @@ final class TiendasService
             $base = (int) ($d['copiar_de'] ?? 0);
             $this->db->prepare(
                 'INSERT INTO inventario (tienda_id, producto_id, existencia, minimo, costo_promedio)
-                 SELECT ?, p.id, 0, COALESCE(b.minimo, 0), 0 FROM productos p
+                 SELECT ?, p.id, 0, COALESCE(b.minimo, 0), COALESCE(b.costo_promedio, 0) FROM productos p
                  LEFT JOIN inventario b ON b.producto_id = p.id AND b.tienda_id = ?'
             )->execute([$id, $base]);
             if ($base) {

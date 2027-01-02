@@ -14,9 +14,9 @@ function e(mixed $v): string
     return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
 }
 
-function lps(int|string|null $centavos): string
+function lps(int|float|string|null $centavos): string
 {
-    return App\Support\Money::fmt((int) $centavos);
+    return App\Support\Money::fmt((int) round((float) $centavos)); // los costos traen 4 decimales de centavo
 }
 
 /** Redirige a index.php?p=$pagina dejando un mensaje para la siguiente pantalla. */

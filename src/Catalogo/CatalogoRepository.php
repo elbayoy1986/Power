@@ -24,7 +24,7 @@ final class CatalogoRepository
              FROM productos p
              JOIN categorias c ON c.id = p.categoria_id
              LEFT JOIN precios_tienda pt ON pt.producto_id = p.id AND pt.tienda_id = ?
-             WHERE p.activo = 1' . ($soloVendibles ? ' AND p.vendible_solo = 1' : '') . '
+             WHERE p.activo = 1 AND p.tipo = \'VENTA\'' . ($soloVendibles ? ' AND p.vendible_solo = 1' : '') . '
              ORDER BY c.orden, p.nombre'
         );
         $st->execute([$tiendaId]);

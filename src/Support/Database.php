@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Support;
 
 use PDO;
+use Throwable;
 
 final class Database
 {
@@ -21,5 +22,22 @@ final class Database
             self::$pdo->exec("SET time_zone = '-06:00'");
         }
         return self::$pdo;
+    }
+
+    /** Ejecuta $fn dentro de una transacción: todo o nada. Si ya hay una abierta, se suma a ella. */
+    public static function transaccion(PDO $db, callable $fn): mixed
+    {
+        if ($db->inTransaction()) {
+            return $fn();
+        }
+        $db->beginTransaction();
+        try {
+            $r = $fn();
+            $db->commit();
+            return $r;
+        } catch (Throwable $e) {
+            $db->rollBack();
+            throw $e;
+        }
     }
 }

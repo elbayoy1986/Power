@@ -4,6 +4,9 @@ declare(strict_types=1);
 namespace App\Catalogo;
 
 use App\Inventario\InventarioService;
+use App\Inventario\RecetasService;
+use App\Support\Csv;
+use App\Support\Database;
 use App\Support\Money;
 use DomainException;
 use PDO;
@@ -14,12 +17,31 @@ final class ProductosService
 {
     public const COLUMNAS_CSV = ['sku', 'nombre', 'categoria', 'precio', 'impuesto', 'vendible_solo', 'controla_stock', 'minimo'];
 
-    public function __construct(private PDO $db, private InventarioService $inventario)
+    /** Qué baja del inventario al vender el producto. */
+    public const AL_VENDER = [
+        'P' => ['Baja este producto', 'Lo que se vende como se compra: cerveza, agua'],
+        'R' => ['Baja su receta', 'Lo que se prepara: hamburguesa, alitas, papas'],
+        'N' => ['No baja nada', 'Cargos sin material: servicio a domicilio'],
+    ];
+
+    private RecetasService $recetas;
+
+    public function __construct(private PDO $db, private InventarioService $inventario, ?RecetasService $recetas = null)
     {
+        $this->recetas = $recetas ?? new RecetasService($db, $inventario);
     }
 
-    /** Crea o actualiza (si trae id) un producto. Devuelve el id. */
-    public function guardar(array $d): int
+    /** P, R o N según cómo está guardado el producto. */
+    public static function alVender(array $producto): string
+    {
+        return $producto['controla_stock'] ? 'P' : ($producto['sin_material'] ? 'N' : 'R');
+    }
+
+    /**
+     * Crea o actualiza (si trae id) un producto. Devuelve el id.
+     * Qué baja al vender: al_vender (P, R o N) si viene del formulario; si no, controla_stock del Excel.
+     */
+    public function guardar(array $d, ?int $usuarioId = null): int
     {
         $p = $this->normalizar($d);
         $id = (int) ($d['id'] ?? 0);
@@ -29,18 +51,38 @@ final class ProductosService
         if ($st->fetchColumn()) {
             throw new DomainException("El SKU {$p['sku']} ya existe en otro producto.");
         }
-        $p['categoria_id'] = $this->categoriaId($d);
+        $previo = null;
+        if ($id) {
+            $st = $this->db->prepare('SELECT id, nombre, tipo, controla_stock, sin_material FROM productos WHERE id = ?');
+            $st->execute([$id]);
+            $previo = $st->fetch() ?: throw new DomainException('Producto no encontrado.');
+            if ($previo['tipo'] !== 'VENTA') {
+                throw new DomainException("{$p['sku']} es un ingrediente ({$previo['nombre']}): se edita en Ingredientes.");
+            }
+        }
+        $baja = $this->resolverAlVender($p, $previo);
+        $p['controla_stock'] = (int) ($baja === 'P');
+        $p['sin_material'] = (int) ($baja === 'N');
+        return Database::transaccion($this->db, fn () => $this->escribir($id, $p, $d, $previo, $baja, $usuarioId));
+    }
 
+    private function escribir(int $id, array $p, array $d, ?array $previo, string $baja, ?int $usuarioId): int
+    {
+        $p['categoria_id'] = $this->categoriaId($d);
+        if ($previo && $previo['controla_stock'] && $baja !== 'P') {
+            $this->recetas->exigirSinUso($id, "quitarle la existencia a {$previo['nombre']}");
+            $this->inventario->vaciar($id, $baja === 'R' ? 'Pasa a receta' : 'Deja de llevar existencia', $usuarioId);
+        }
         if ($id) {
             $this->db->prepare(
                 'UPDATE productos SET categoria_id = ?, sku = ?, nombre = ?, precio_centavos = ?, tipo_impuesto = ?,
-                        vendible_solo = ?, controla_stock = ? WHERE id = ?'
-            )->execute([$p['categoria_id'], $p['sku'], $p['nombre'], $p['precio'], $p['impuesto'], $p['vendible_solo'], $p['controla_stock'], $id]);
+                        vendible_solo = ?, controla_stock = ?, sin_material = ? WHERE id = ?'
+            )->execute([$p['categoria_id'], $p['sku'], $p['nombre'], $p['precio'], $p['impuesto'], $p['vendible_solo'], $p['controla_stock'], $p['sin_material'], $id]);
         } else {
             $this->db->prepare(
-                'INSERT INTO productos (categoria_id, sku, nombre, precio_centavos, tipo_impuesto, vendible_solo, controla_stock)
-                 VALUES (?,?,?,?,?,?,?)'
-            )->execute([$p['categoria_id'], $p['sku'], $p['nombre'], $p['precio'], $p['impuesto'], $p['vendible_solo'], $p['controla_stock']]);
+                'INSERT INTO productos (categoria_id, sku, nombre, precio_centavos, tipo_impuesto, vendible_solo, controla_stock, sin_material)
+                 VALUES (?,?,?,?,?,?,?,?)'
+            )->execute([$p['categoria_id'], $p['sku'], $p['nombre'], $p['precio'], $p['impuesto'], $p['vendible_solo'], $p['controla_stock'], $p['sin_material']]);
             $id = (int) $this->db->lastInsertId();
         }
         $this->inventario->asegurarFilas($id);
@@ -48,40 +90,49 @@ final class ProductosService
     }
 
     /**
+     * Volver a cargar el menú desde Excel no debe deshacer las recetas:
+     *  - sin la columna controla_stock, el producto queda como estaba;
+     *  - con 1, un plato que ya tiene receta la conserva;
+     *  - con 0, uno nuevo queda pendiente de receta y uno marcado "no baja nada" sigue igual.
+     */
+    private function resolverAlVender(array $p, ?array $previo): string
+    {
+        $actual = $previo ? self::alVender($previo) : null;
+        if ($p['al_vender'] !== null) {
+            return $p['al_vender'];
+        }
+        if ($p['controla_stock'] === null) {
+            return $actual ?? 'P';
+        }
+        if ($p['controla_stock'] === 0) {
+            return $actual === 'N' ? 'N' : 'R';
+        }
+        return $actual === 'R' && $this->recetas->obtener((int) $previo['id'])['ingredientes'] ? 'R' : 'P';
+    }
+
+    public function alternar(int $id): void
+    {
+        $st = $this->db->prepare("SELECT nombre, activo FROM productos WHERE id = ? AND tipo = 'VENTA'");
+        $st->execute([$id]);
+        $p = $st->fetch() ?: throw new DomainException('Producto no encontrado.');
+        if ($p['activo']) {
+            $this->recetas->exigirSinUso($id, "desactivar {$p['nombre']}");
+        }
+        $this->db->prepare('UPDATE productos SET activo = 1 - activo WHERE id = ?')->execute([$id]);
+    }
+
+    /**
      * Carga masiva. Columnas (con encabezado): sku,nombre,categoria,precio,impuesto[,vendible_solo,controla_stock,minimo]
      * - Si el SKU existe se actualiza; si no, se crea. La categoría se crea si no existe.
      * - "minimo" se aplica en todas las tiendas.
+     * - controla_stock: 1 = al vender baja el producto; 0 = baja su receta. Nunca deshace una receta ya guardada.
      * - Todo o nada: si una fila tiene error no se guarda ninguna y se reportan todas las filas con error.
      * @return array{creados:int, actualizados:int}
      */
-    public function importarCsv(string $contenido): array
+    public function importarCsv(string $contenido, ?int $usuarioId = null): array
     {
-        $contenido = preg_replace('/^\xEF\xBB\xBF/', '', $contenido); // BOM de Excel
-        if (!mb_check_encoding($contenido, 'UTF-8')) {
-            $contenido = mb_convert_encoding($contenido, 'UTF-8', 'Windows-1252'); // "CSV" normal de Excel en Windows
-        }
-        $lineas = preg_split('/\r\n|\r|\n/', trim($contenido));
-        if (count($lineas) < 2) {
-            throw new DomainException('El archivo no tiene filas de datos. La primera fila debe ser el encabezado.');
-        }
-        $sep = substr_count($lineas[0], ';') > substr_count($lineas[0], ',') ? ';' : ','; // Excel en español usa ;
-        $enc = array_map(fn ($c) => strtolower(trim($c)), str_getcsv($lineas[0], $sep));
-        foreach (['sku', 'nombre', 'categoria', 'precio'] as $req) {
-            if (!in_array($req, $enc, true)) {
-                throw new DomainException("Falta la columna \"$req\". Encabezado esperado: " . implode(',', self::COLUMNAS_CSV));
-            }
-        }
-
-        $filas = [];
-        $errores = [];
-        $skus = [];
-        foreach (array_slice($lineas, 1) as $i => $linea) {
-            if (trim($linea) === '') {
-                continue;
-            }
-            $n = $i + 2;
-            $vals = str_getcsv($linea, $sep);
-            $fila = array_combine($enc, array_pad(array_slice($vals, 0, count($enc)), count($enc), ''));
+        $filas = $errores = $skus = [];
+        foreach (Csv::leer($contenido, ['sku', 'nombre', 'categoria', 'precio'], self::COLUMNAS_CSV) as $n => $fila) {
             try {
                 $p = $this->normalizar($fila);
                 if (isset($skus[$p['sku']])) {
@@ -93,10 +144,7 @@ final class ProductosService
                 $errores[] = "Fila $n: " . $e->getMessage();
             }
         }
-        if ($errores) {
-            throw new DomainException('No se importó nada. Corrija y vuelva a cargar: ' . implode(' · ', array_slice($errores, 0, 15))
-                . (count($errores) > 15 ? ' · y ' . (count($errores) - 15) . ' más.' : ''));
-        }
+        Csv::rechazar($errores);
 
         $creados = $actualizados = 0;
         $this->db->beginTransaction();
@@ -106,7 +154,7 @@ final class ProductosService
                 $buscar->execute([strtoupper(trim($fila['sku']))]);
                 $fila['id'] = (int) $buscar->fetchColumn();
                 $fila['id'] ? $actualizados++ : $creados++;
-                $id = $this->guardar($fila);
+                $id = $this->guardar($fila, $usuarioId);
                 if (($fila['minimo'] ?? '') !== '') {
                     $this->db->prepare('UPDATE inventario SET minimo = ? WHERE producto_id = ?')->execute([max(0, (float) $fila['minimo']), $id]);
                 }
@@ -147,7 +195,8 @@ final class ProductosService
             'sku' => $sku, 'nombre' => $nombre, 'impuesto' => $imp,
             'precio' => Money::aCentavos(str_replace(',', '.', $precioTxt)),
             'vendible_solo' => $bool($d['vendible_solo'] ?? null, 1),
-            'controla_stock' => $bool($d['controla_stock'] ?? null, 1),
+            'controla_stock' => $bool($d['controla_stock'] ?? null, null),
+            'al_vender' => isset(self::AL_VENDER[$d['al_vender'] ?? '']) ? $d['al_vender'] : null,
         ];
     }
 
