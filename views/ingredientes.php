@@ -57,7 +57,7 @@ layout_inicio('Ingredientes', 'ingredientes', $db);
     <form method="get" class="fila buscar">
       <input type="hidden" name="p" value="ingredientes">
       <input type="search" name="q" value="<?= e($buscar) ?>" placeholder="Buscar ingrediente o SKU" aria-label="Buscar" id="buscar-ing">
-      <button class="btn">Buscar</button>
+      <button class="btn"><i class="bi bi-search" aria-hidden="true"></i> Buscar</button>
     </form>
     <div class="tabla-scroll"><table class="tabla apilada">
       <thead><tr><th>Ingrediente</th><th>Se compra como</th><th class="num">Costo</th><th class="num">Mínimo</th><th></th></tr></thead>
@@ -112,7 +112,7 @@ layout_inicio('Ingredientes', 'ingredientes', $db);
         <details class="bloque"><summary>SKU</summary><label>Código para Excel <input name="sku" maxlength="30" class="mono" value="<?= e($f['sku'] ?? '') ?>" placeholder="Se genera solo" id="ing-sku"></label></details>
         <div class="fila">
           <?php if (!empty($f['id'])): ?><a class="btn texto" href="index.php?p=ingredientes">Cancelar</a><?php endif; ?>
-          <button class="btn primario" id="ing-ok">Guardar ingrediente</button>
+          <button class="btn primario" id="ing-ok"><i class="bi bi-check-lg" aria-hidden="true"></i> <span>Guardar ingrediente</span></button>
         </div>
       </form>
     </section>
@@ -128,7 +128,7 @@ PRE-SAL,Salsa de la casa,oz,40,,,,,,PREPARACION</pre>
         <input type="hidden" name="csrf" value="<?= e(Auth::csrf()) ?>"><input type="hidden" name="accion" value="importar">
         <label>Archivo CSV <input type="file" name="archivo" accept=".csv,text/csv" id="ing-archivo"></label>
         <label>…o pegue el contenido aquí <textarea name="csv" rows="4" class="mono" id="ing-csv"></textarea></label>
-        <button class="btn primario">Cargar ingredientes</button>
+        <button class="btn primario"><i class="bi bi-upload" aria-hidden="true"></i> Cargar ingredientes</button>
       </form>
     </section>
   </div>

@@ -37,7 +37,7 @@ $fila = function (array $p) use ($meta, $max): void { ?>
     <input type="hidden" name="p" value="costos">
     <label>Desde <input type="date" name="desde" value="<?= e($desde) ?>"></label>
     <label>Hasta <input type="date" name="hasta" value="<?= e($hasta) ?>"></label>
-    <button class="btn">Ver</button>
+    <button class="btn"><i class="bi bi-search" aria-hidden="true"></i> Ver</button>
   </form>
 </div>
 <?php pestanas_tablero('costos', $desde, $hasta); ?>

@@ -61,7 +61,7 @@ layout_inicio('Facturas', 'facturas', $db);
     </label>
   <?php endif; ?>
   <label>Buscar <input type="search" name="q" value="<?= e($buscar) ?>" placeholder="No. de factura, cliente o RTN" id="fac-q"></label>
-  <button class="btn primario">Consultar</button>
+  <button class="btn primario"><i class="bi bi-search" aria-hidden="true"></i> Consultar</button>
 </form>
 
 <div class="kpis">

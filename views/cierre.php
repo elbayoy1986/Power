@@ -21,6 +21,7 @@ $em = $db->query('SELECT * FROM empresa WHERE id = 1')->fetch();
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><?= $cerrado ? 'Cierre Z' : 'Corte X' ?> · Turno <?= (int) $t['id'] ?></title>
+  <link rel="stylesheet" href="<?= recurso('assets/vendor/bootstrap-icons/bootstrap-icons.min.css') ?>">
   <link rel="stylesheet" href="<?= recurso('assets/app.css') ?>">
 </head>
 <body class="pantalla-factura">
@@ -78,6 +79,6 @@ $em = $db->query('SELECT * FROM empresa WHERE id = 1')->fetch();
     <p><br>_______________________<br>Firma supervisor</p>
   </footer>
 </article>
-<div class="no-imprimir centro"><button class="btn primario" onclick="print()">Imprimir</button> <a class="btn" href="index.php?p=caja">Volver</a></div>
+<div class="no-imprimir centro"><button class="btn primario" onclick="print()"><i class="bi bi-printer-fill" aria-hidden="true"></i> Imprimir</button> <a class="btn" href="index.php?p=caja"><i class="bi bi-arrow-left" aria-hidden="true"></i> Volver</a></div>
 </body>
 </html>

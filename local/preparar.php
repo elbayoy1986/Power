@@ -101,10 +101,15 @@ try {
         ejecutar($db, "$raiz/database/seed.sql");
         $db->commit();
     } else {
-        // ultima tabla que crea cada migracion => archivo
+        // lo ultimo que crea cada migracion (tabla, o tabla.columna) => archivo
+        $hay = $db->prepare('SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = ? AND column_name = ?');
         foreach (['turnos_caja' => '002_caja_compras_inventario', 'parametros' => '003_configuracion', 'mesas' => '004_mesas_cuentas',
-                  'receta_ingredientes' => '005_recetas'] as $tabla => $archivo) {
-            if (!in_array($tabla, $tablas, true)) {
+                  'receta_ingredientes' => '005_recetas', 'cuentas.pidio_en' => '006_pidio_cuenta'] as $marca => $archivo) {
+            [$tabla, $columna] = explode('.', $marca) + [1 => null];
+            if ($columna !== null) {
+                $hay->execute([$tabla, $columna]);
+            }
+            if ($columna !== null ? !$hay->fetchColumn() : !in_array($tabla, $tablas, true)) {
                 echo "  Actualizando la base de datos ($archivo)...\n";
                 ejecutar($db, "$raiz/database/migraciones/$archivo.sql", true);
             }

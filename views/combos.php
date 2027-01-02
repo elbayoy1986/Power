@@ -63,7 +63,7 @@ layout_inicio('Combos', 'combos', $db);
           <h3><?= e($c['nombre']) ?> <span class="precio"><?= lps($c['precio']) ?></span></h3>
           <form method="post" class="en-linea">
             <input type="hidden" name="csrf" value="<?= e(Auth::csrf()) ?>">
-            <a class="btn texto" href="index.php?p=combos&editar=<?= $c['id'] ?>#form-combo">Editar</a>
+            <a class="btn texto" href="index.php?p=combos&editar=<?= $c['id'] ?>#form-combo"><i class="bi bi-pencil-square" aria-hidden="true"></i> Editar</a>
             <button class="btn texto" name="alternar" value="<?= $c['id'] ?>"><?= $c['activo'] ? 'Desactivar' : 'Activar' ?></button>
           </form>
         </header>
@@ -106,8 +106,8 @@ layout_inicio('Combos', 'combos', $db);
       <p class="ayuda">Arme un grupo por cada parte del combo, también la que no se elige: si las alitas no están en un grupo, no bajan del inventario. Si un grupo tiene un solo producto y mínimo 1, queda fijo: en la caja ya sale elegido.</p>
       <div id="grupos-nuevos"></div>
       <div class="acciones">
-        <button type="button" class="btn" id="agregar-grupo">+ Agregar grupo</button>
-        <button class="btn primario">Guardar combo</button>
+        <button type="button" class="btn" id="agregar-grupo"><i class="bi bi-plus-lg" aria-hidden="true"></i> Agregar grupo</button>
+        <button class="btn primario"><i class="bi bi-check-lg" aria-hidden="true"></i> Guardar combo</button>
         <?php if (!empty($f['id'])): ?><a class="btn texto" href="index.php?p=combos">Cancelar</a><?php endif; ?>
       </div>
     </form>

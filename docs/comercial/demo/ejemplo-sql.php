@@ -276,7 +276,8 @@ $compras->crear(1, $gerente, ['proveedor_id' => 1, 'numero_documento' => '000-00
     'lineas' => [['producto_id' => $ID['ING-CAM'], 'presentacion_id' => $carne['id'], 'cantidad' => 3, 'costo' => 92000, 'tipo_impuesto' => 'EXE']]]);
 $ahora = 15 * 60;
 $abrir = fn (int $hace, int $quien, array $d, array $items): int => $cu->guardar(1, $quien, $d + ['items' => $items], $reloj(0, $ahora - $hace));
-$abrir(48, $meseros[0], ['mesa_id' => $mesas[0]], [$P('CAR-01', 2), $P('ENT-07'), $P('BEB-01F', 2)]);
+$m1 = $abrir(48, $meseros[0], ['mesa_id' => $mesas[0]], [$P('CAR-01', 2), $P('ENT-07'), $P('BEB-01F', 2)]);
+$cu->pidioCuenta($m1, 1, true, $reloj(0, $ahora - 2));
 $m3 = $abrir(65, $meseros[1], ['mesa_id' => $mesas[2]], [$P('MAR-03'), $P('CAR-03'), $P('CER-NAC', 2)]);
 $cu->guardar(1, $meseros[1], ['cuenta_id' => $m3, 'items' => [$P('POS-01'), $P('BEB-01C', 2)]], $reloj(0, $ahora - 12));
 $abrir(25, $meseros[0], ['mesa_id' => $mesas[3], 'nombre' => 'Ana'], [$P('ENS-01'), $P('AGU-500')]);

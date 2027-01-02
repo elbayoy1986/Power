@@ -50,8 +50,8 @@ layout_inicio('Producción', 'produccion', $db);
     <h2>Registrar una tanda</h2>
     <?php if (!$listas): ?>
       <p>Aquí se anota cada tanda de salsa, masa o carne sazonada que hace la cocina: bajan sus ingredientes y sube la preparación.</p>
-      <?php foreach ($preps as $p): ?><p><a class="btn primario" href="index.php?p=recetas&id=<?= (int) $p['id'] ?>">Escribir la receta de <?= e($p['nombre']) ?></a></p><?php endforeach; ?>
-      <?php if (!$preps): ?><p><a class="btn primario" href="index.php?p=ingredientes&tipo=preparacion#form-ing">Crear la primera preparación</a></p><?php endif; ?>
+      <?php foreach ($preps as $p): ?><p><a class="btn primario" href="index.php?p=recetas&id=<?= (int) $p['id'] ?>"><i class="bi bi-journal-plus" aria-hidden="true"></i> Escribir la receta de <?= e($p['nombre']) ?></a></p><?php endforeach; ?>
+      <?php if (!$preps): ?><p><a class="btn primario" href="index.php?p=ingredientes&tipo=preparacion#form-ing"><i class="bi bi-plus-lg" aria-hidden="true"></i> Crear la primera preparación</a></p><?php endif; ?>
     <?php else: ?>
     <form method="post" id="form-tanda">
       <input type="hidden" name="csrf" value="<?= e(Auth::csrf()) ?>">
@@ -63,7 +63,7 @@ layout_inicio('Producción', 'produccion', $db);
       <p class="ayuda">Media tanda se escribe 0.5. Anote lo que salió de verdad: si se pegó o se evaporó, la onza cuesta más y así se ve.</p>
       <div id="tanda-gasto" aria-live="polite"></div>
       <label>Nota <input name="nota" maxlength="150" value="<?= e($f['nota'] ?? '') ?>" placeholder="Opcional" id="tanda-nota"></label>
-      <button class="btn primario">Registrar tanda</button>
+      <button class="btn primario"><i class="bi bi-fire" aria-hidden="true"></i> Registrar tanda</button>
     </form>
     <script>
       (() => {

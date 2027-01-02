@@ -78,6 +78,7 @@ mysql -u root -p < database/migraciones/002_caja_compras_inventario.sql   # desd
 mysql -u root -p < database/migraciones/003_configuracion.sql             # desde la versión 2
 mysql -u root -p < database/migraciones/004_mesas_cuentas.sql             # desde la versión 3
 mysql -u root -p < database/migraciones/005_recetas.sql                   # desde la versión 4
+mysql -u root -p < database/migraciones/006_pidio_cuenta.sql              # desde la versión 5
 ```
 
 ## Módulos
@@ -87,7 +88,7 @@ Hay dos menús: el **de tienda** (usuarios con sucursal asignada) y el **adminis
 | Pantalla | Menú | Quién | Qué hace |
 |---|---|---|---|
 | Vender | Ambos | Todos | Catálogo con buscador, armado de combos, descuento de ley, cobro con cambio, factura y venta en espera |
-| Mesas | Ambos | Todos | Cuentas abiertas por mesa o para llevar: agregar rondas, quitar con motivo, mover, dividir, unir, pre-cuenta y cobro |
+| Mesas | Ambos | Todos | Cuentas abiertas por mesa o para llevar: agregar rondas, quitar con motivo, mover, dividir, unir, pre-cuenta, aviso de "pidió la cuenta" y cobro |
 | Turno de caja | Ambos | Todos | Apertura con fondo y caja, retiros e ingresos, corte X, arqueo y cierre Z |
 | Facturas | Ambos | Todos | Consulta y reimpresión (el cajero ve las suyas) |
 | Mi cuenta | Ambos | Todos | Cambio de contraseña |

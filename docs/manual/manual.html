@@ -313,17 +313,18 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
       <li><div>En <span class="ui">Mesas</span> toque una mesa <b>Libre</b>. No hace falta tener turno de caja abierto para tomar pedidos.</div></li>
       <li><div>Agregue los productos. Escriba en el <b>buscador</b> si el menú es grande: no importan los acentos ni el orden de las palabras.</div></li>
       <li><div>Toque <span class="ui">Guardar en Mesa 4</span>. La mesa queda ocupada, con su total y su tiempo.</div></li>
-      <li><div>Para otra ronda, toque la cuenta, agregue y guarde de nuevo. Lo nuevo aparece como <b>Sin guardar</b> hasta que lo guarda.</div></li>
-      <li><div>Cuando pidan la cuenta, imprima la <span class="ui">Pre-cuenta</span>. No es factura.</div></li>
-      <li><div>Para cobrar, elija la forma de pago y toque <span class="ui">Cobrar y facturar</span>. Aquí sí necesita su turno abierto. La mesa queda libre.</div></li>
+      <li><div>Para otra ronda, toque la cuenta, agregue y guarde de nuevo. Lo nuevo aparece arriba, en <b>Por guardar</b>, hasta que lo guarda.</div></li>
+      <li><div>Cuando pidan la cuenta, toque <span class="ui">Pidió la cuenta</span>: la mesa se pone amarilla para que la caja la vea. Imprima la <span class="ui">Pre-cuenta</span> si la quieren revisar; no es factura.</div></li>
+      <li><div>Toque <span class="ui">Cobrar</span>. En la ventana ponga el descuento de ley o el RTN si hace falta, elija la forma de pago y toque <span class="ui">Facturar</span>. Aquí sí necesita su turno abierto. La mesa queda libre.</div></li>
     </ol>
+    <p>Colores en Mesas: <b>blanco</b>, libre; <b>azul</b>, ocupada; <b>amarillo</b>, pidió la cuenta. Con <span class="ui">Solo mis mesas</span> cada mesero ve las que abrió y las libres.</p>
     <h3>Dividir la cuenta</h3>
     <div class="tabla-envoltura"><table>
       <thead><tr><th>Quieren…</th><th>Qué hacer</th></tr></thead>
       <tbody>
         <tr><td>Pagar cada quien lo suyo</td><td><b>Dividir</b> → elija las unidades que van aparte → <b>Separar</b>. Cada cuenta se cobra con su propia factura</td></tr>
         <tr><td>Partes iguales</td><td><b>Dividir</b> → escriba cuántas personas son. Se muestra cuánto pone cada una y se emite una sola factura</td></tr>
-        <tr><td>Cuentas separadas desde el inicio</td><td>En la mesa ocupada, toque <b>+ Otra cuenta</b> y escriba el nombre</td></tr>
+        <tr><td>Cuentas separadas desde el inicio</td><td>En la mesa ocupada, toque <b>Otra cuenta</b> y escriba el nombre</td></tr>
         <tr><td>Juntar dos cuentas</td><td><b>Dividir</b> → pase todo a la otra cuenta en "Pasar a"</td></tr>
         <tr><td>Cambiarse de mesa</td><td><b>Mover</b></td></tr>
       </tbody>
@@ -331,7 +332,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
     <div class="nota info"><strong>El precio es el del momento en que se pidió.</strong>Quien pidió en hora feliz la conserva aunque pague después. Al dividir, las promociones se calculan por separado en cada cuenta.</div>
     <div class="nota cuidado"><strong>Quitar algo ya guardado pide un motivo.</strong>Queda registrado con su nombre y el gerente lo ve al pie de la pantalla Mesas.</div>
     <h3>Para llevar o en espera sin mesa</h3>
-    <p>En <span class="ui">Mesas</span> toque <span class="ui">+ Para llevar / en espera</span>, o en una venta normal toque <span class="ui">Dejar en espera</span>. Escriba el nombre del cliente para encontrarla después.</p>
+    <p>En <span class="ui">Mesas</span> toque <span class="ui">Para llevar / en espera</span>, o en una venta normal toque <span class="ui">Dejar en espera</span>. Escriba el nombre del cliente para encontrarla después.</p>
     <p>El gerente agrega, renombra o desactiva mesas en <span class="ui">Administrar mesas</span>.</p>
     <div class="pie-seccion"><button class="aprendido" data-hecho="mesas" aria-pressed="false">Marcar como aprendido</button></div>
   </section>
@@ -517,7 +518,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
       <li><div>En el primer grupo escriba el nombre que verá el cajero, por ejemplo <i>Elige tu bebida</i>, y su mínimo y máximo.</div></li>
       <li><div>Marque los productos permitidos. Escriba el <b>recargo</b> solo en las opciones que cuestan más (por ejemplo, refresco grande <b>10</b>).</div></li>
       <li><div>Marque cuál es la opción <b>Defecto</b>: es la que aparece seleccionada en la caja.</div></li>
-      <li><div>Toque <span class="ui">+ Agregar grupo de selección</span> para la hamburguesa, el acompañante, etc., y luego <span class="ui">Guardar combo</span>.</div></li>
+      <li><div>Toque <span class="ui">Agregar grupo</span> para la hamburguesa, el acompañante, etc., y luego <span class="ui">Guardar combo</span>.</div></li>
     </ol>
     <div class="tabla-envoltura">
       <table>
@@ -586,7 +587,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
     <h2>Registrar compras a proveedores</h2>
     <p class="lead">La mercadería entra al inventario solo cuando la compra se <b>recibe</b>.</p>
     <ol class="pasos">
-      <li><div>En <span class="ui">Compras</span> → <span class="ui">+ Nueva compra</span>, elija el proveedor y escriba el <b>número de su factura</b> y la fecha.</div></li>
+      <li><div>En <span class="ui">Compras</span> → <span class="ui">Nueva compra</span>, elija el proveedor y escriba el <b>número de su factura</b> y la fecha.</div></li>
       <li><div>Agregue cada producto con cantidad y <b>costo unitario sin ISV</b>. Al elegir el producto se sugiere su último costo.</div></li>
       <li><div>Compare el <b>Total factura</b> con el papel del proveedor.</div></li>
       <li><div>Use <span class="ui">Guardar borrador</span> si la mercadería aún no llega, o <span class="ui">Guardar y recibir mercadería</span> si ya la contó.</div></li>
@@ -652,7 +653,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
     <p class="lead"><b>Configuración</b> reúne lo que se define una vez para toda la cadena. Su resumen muestra el estado de cada sección y avisa lo que falta.</p>
     <h3>Crear una sucursal</h3>
     <ol class="pasos">
-      <li><div>En <span class="ui">Configuración</span> → <span class="ui">Sucursales</span>, toque <span class="ui">+ Nueva sucursal</span>.</div></li>
+      <li><div>En <span class="ui">Configuración</span> → <span class="ui">Sucursales</span>, toque <span class="ui">Nueva sucursal</span>.</div></li>
       <li><div>Escriba el nombre, un código interno (por ejemplo CHO-01), la dirección que saldrá en la factura y el teléfono.</div></li>
       <li><div>Revise el <b>establecimiento SAR</b>: el sistema sugiere el siguiente libre. Debe coincidir con la resolución de la SAR y no se puede cambiar después de la primera factura.</div></li>
       <li><div>Opcional: copie los mínimos de inventario y precios especiales de otra sucursal.</div></li>
@@ -738,7 +739,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
     <h2>Usuarios y roles</h2>
     <p class="lead">Cada persona entra con su propio correo. El rol y la sucursal deciden qué menú ve.</p>
     <ol class="pasos">
-      <li><div>En <span class="ui">Configuración</span> → <span class="ui">Usuarios y roles</span>, toque <span class="ui">+ Nuevo usuario</span>.</div></li>
+      <li><div>En <span class="ui">Configuración</span> → <span class="ui">Usuarios y roles</span>, toque <span class="ui">Nuevo usuario</span>.</div></li>
       <li><div>Escriba nombre y correo, y elija el <b>rol</b> y la <b>sucursal</b>. Bajo los campos se explica qué menú verá esa persona.</div></li>
       <li><div>Asigne una <b>contraseña temporal</b> (mínimo 8 caracteres, con letras y números) y entréguesela. Ella la cambia en <span class="ui">Mi cuenta</span>.</div></li>
       <li><div>Para una contraseña olvidada: <span class="ui">Editar</span> → <span class="ui">Restablecer</span>.</div></li>
@@ -1234,7 +1235,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
   // ================= Solución de problemas =================
   const PROBLEMAS = [
     ['La cuenta cambió en otro equipo. Vuelva a abrirla desde Mesas y revise el total antes de cobrar.', 'Mesas · al cobrar', 'Alguien agregó, quitó o dividió algo mientras usted cobraba. Vuelva a Mesas, abra la cuenta y verá el total correcto.'],
-    ['Mesa … ya tiene una cuenta abierta por …', 'Mesas', 'Otra persona ya atendía esa mesa. Abra esa cuenta para agregarle, o use "+ Otra cuenta" si quieren pagar por separado.'],
+    ['Mesa … ya tiene una cuenta abierta por …', 'Mesas', 'Otra persona ya atendía esa mesa. Abra esa cuenta para agregarle, o use "Otra cuenta" si quieren pagar por separado.'],
     ['Guarde primero los artículos nuevos y luego divida la cuenta.', 'Mesas · Dividir', 'Toque "Guardar en Mesa…" y vuelva a abrir la cuenta para dividirla.'],
     ['Escriba el nombre del cliente o una referencia para dejar la venta en espera sin mesa.', 'Mesas · Para llevar', 'Sin mesa, el nombre es la única forma de encontrar la cuenta después.'],
     ['Esa cuenta ya se cobró.', 'Mesas', 'Otra persona la facturó. Búsquela en Facturas.'],

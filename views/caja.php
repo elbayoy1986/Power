@@ -96,7 +96,7 @@ layout_inicio('Turno de caja', 'caja', $db);
         <label>Notas (obligatorias si hay diferencia) <input name="notas" id="notas-cierre" maxlength="255" placeholder="Ej.: faltante por vuelto mal entregado"></label>
         <div class="fila">
           <a class="btn texto" href="index.php?p=caja">Cancelar</a>
-          <button class="btn primario">Cerrar turno</button>
+          <button class="btn primario"><i class="bi bi-lock-fill" aria-hidden="true"></i> Cerrar turno</button>
         </div>
       </form>
     </div>
@@ -151,7 +151,7 @@ layout_inicio('Turno de caja', 'caja', $db);
           <label>Monto (L) <input name="monto" inputmode="decimal" required id="mov-monto"></label>
         </div>
         <label>Motivo <input name="motivo" required maxlength="150" placeholder="Remesa a bóveda #123" id="mov-motivo"></label>
-        <button class="btn">Registrar</button>
+        <button class="btn"><i class="bi bi-plus-circle-fill" aria-hidden="true"></i> Registrar</button>
       </form>
       <?php if ($r['movimientos']): ?>
         <div class="tabla-scroll"><table class="tabla">
@@ -173,8 +173,8 @@ layout_inicio('Turno de caja', 'caja', $db);
         <?php if (!$r['por_pago']): ?><tr><td colspan="4" class="tenue">Aún no hay ventas en este turno.</td></tr><?php endif; ?></tbody>
       </table></div>
       <div class="fila">
-        <a class="btn" href="index.php?p=cierre&id=<?= (int) $mio['id'] ?>" target="_blank">Corte X (parcial)</a>
-        <a class="btn primario" href="index.php?p=caja&cerrar=<?= (int) $mio['id'] ?>">Cerrar turno y arquear</a>
+        <a class="btn" href="index.php?p=cierre&id=<?= (int) $mio['id'] ?>" target="_blank"><i class="bi bi-printer-fill" aria-hidden="true"></i> Corte X (parcial)</a>
+        <a class="btn primario" href="index.php?p=caja&cerrar=<?= (int) $mio['id'] ?>"><i class="bi bi-lock-fill" aria-hidden="true"></i> Cerrar turno y arquear</a>
       </div>
     </section>
   </div>

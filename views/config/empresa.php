@@ -45,7 +45,7 @@ config_inicio('empresa', $db);
         <label>Teléfono <input name="telefono" maxlength="30" value="<?= e($em['telefono'] ?? '') ?>" id="emp-tel"></label>
         <label>Correo <input type="email" name="email" maxlength="120" value="<?= e($em['email'] ?? '') ?>" id="emp-email"></label>
       </div>
-      <button class="btn primario">Guardar</button>
+      <button class="btn primario"><i class="bi bi-check-lg" aria-hidden="true"></i> Guardar</button>
     </form>
     <p class="tenue chico">Las facturas ya emitidas no cambian: conservan los datos con que se imprimieron.</p>
   </section>

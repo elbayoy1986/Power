@@ -23,7 +23,7 @@ const { chromium } = require('playwright'); const path = require('path'); const 
     },
     restaurante: async () => {
       const p = await entra(8102, 'gerente1'); await p.ir('mesas'); await foto(p, 'restaurante-1', 'h2:has-text("Salón")', p.locator('article.mesa', { hasText: 'Mesa 4' }));
-      await p.locator('article.mesa', { hasText: 'Mesa 3' }).locator('a[href*="cuenta="]').first().click(); await p.click('text=Dividir'); for (const n of ['Camarones', 'Cerveza Importada']) await p.locator('dialog[open] li, dialog[open] .fila-entre, dialog[open] div', { hasText: n }).last().locator('button', { hasText: '+' }).click(); await foto(p, 'restaurante-2', 'dialog[open]', 'dialog[open] >> text=Tres Leches', 0, 14);
+      await p.locator('article.mesa', { hasText: 'Mesa 3' }).locator('a[href*="cuenta="]').first().click(); await p.click('#barra-orden'); await p.click('#btn-dividir'); for (const n of ['Camarones', 'Cerveza Importada']) await p.locator('dialog[open] li, dialog[open] .fila-entre, dialog[open] div', { hasText: n }).last().locator('button', { hasText: '+' }).click(); await foto(p, 'restaurante-2', 'dialog[open]', 'dialog[open] >> text=Tres Leches', 0, 14);
     },
     pizzeria: async () => {
       const p = await entra(8103, 'gerente1'); await p.ir('mesas'); await foto(p, 'pizzeria-2', 'h2:has-text("En espera")', p.locator('article.mesa', { hasText: 'Elsa' })); const c = await entra(8103, 'caja1'); await c.ir('pos'); await toca(c, 'Mitad y Mitad'); await c.locator('dialog[open] fieldset').nth(1).locator('label', { hasText: 'Hawaiana' }).click(); await foto(c, 'pizzeria-1', 'dialog[open]', 'dialog[open] fieldset >> nth=1', 0);

@@ -91,7 +91,7 @@ function layout_inicio(string $titulo, string $activo, PDO $db): void
     <div class="usuario">
       <a class="quien<?= $activo === 'cuenta' ? ' activo' : '' ?>" href="index.php?p=cuenta" title="<?= e($roles[$u['rol']]) ?> · cambiar contraseña">
         <span class="avatar" aria-hidden="true"><?= e(mb_strtoupper(mb_substr($u['nombre'], 0, 1))) ?></span>
-        <span class="datos"><b><?= e($u['nombre']) ?></b><small>Mi cuenta</small></span>
+        <span class="datos"><b><?= e($u['nombre']) ?></b><small><?= e($roles[$u['rol']]) ?></small></span>
       </a>
       <a href="index.php?p=logout" class="salir" title="Cerrar sesión" aria-label="Salir"><i class="bi bi-box-arrow-right" aria-hidden="true"></i></a>
     </div>

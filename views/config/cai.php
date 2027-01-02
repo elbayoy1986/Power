@@ -100,7 +100,7 @@ config_inicio('cai', $db);
         <label>Hasta <input type="number" name="rango_final" min="1" max="99999999" required value="<?= e($f['rango_final'] ?? '') ?>" id="cai-fin"></label>
       </div>
       <label>Fecha límite de emisión <input type="date" name="fecha_limite" required min="<?= date('Y-m-d') ?>" value="<?= e($f['fecha_limite'] ?? '') ?>" id="cai-fecha"></label>
-      <button class="btn primario">Registrar CAI</button>
+      <button class="btn primario"><i class="bi bi-check-lg" aria-hidden="true"></i> Registrar CAI</button>
     </form>
     <p class="tenue chico">Copie los datos de la resolución de la SAR. El sistema rechaza rangos que se crucen con otro CAI del mismo punto de emisión.
       Puede registrar el CAI nuevo antes de que se agote el actual: se usa primero el que vence antes.</p>

@@ -77,7 +77,7 @@ layout_inicio('Compras', 'compras', $db);
 ?>
 <div class="fila-entre">
   <h1>Compras a proveedores</h1>
-  <a class="btn primario" href="index.php?p=compras&nueva=1#nueva">+ Nueva compra</a>
+  <a class="btn primario" href="index.php?p=compras&nueva=1#nueva"><i class="bi bi-plus-lg" aria-hidden="true"></i> Nueva compra</a>
 </div>
 
 <?php if ($ver): ?>
@@ -89,7 +89,7 @@ layout_inicio('Compras', 'compras', $db);
         <form method="post"><input type="hidden" name="csrf" value="<?= e(Auth::csrf()) ?>"><input type="hidden" name="accion" value="anular">
           <input type="hidden" name="compra_id" value="<?= (int) $ver['id'] ?>"><button class="btn texto">Anular</button></form>
         <form method="post"><input type="hidden" name="csrf" value="<?= e(Auth::csrf()) ?>"><input type="hidden" name="accion" value="recibir">
-          <input type="hidden" name="compra_id" value="<?= (int) $ver['id'] ?>"><button class="btn primario">Recibir mercadería</button></form>
+          <input type="hidden" name="compra_id" value="<?= (int) $ver['id'] ?>"><button class="btn primario"><i class="bi bi-box-arrow-in-down" aria-hidden="true"></i> Recibir mercadería</button></form>
       </div>
     <?php endif; ?>
   </div>
@@ -133,7 +133,7 @@ layout_inicio('Compras', 'compras', $db);
         <tbody id="c-lineas"></tbody>
       </table>
     </div>
-    <button type="button" class="btn" id="c-agregar">+ Agregar producto</button>
+    <button type="button" class="btn" id="c-agregar"><i class="bi bi-plus-lg" aria-hidden="true"></i> Agregar producto</button>
     <dl class="totales angosto">
       <dt>Subtotal</dt><dd id="c-sub">L 0.00</dd>
       <dt>ISV</dt><dd id="c-isv">L 0.00</dd>
@@ -141,8 +141,8 @@ layout_inicio('Compras', 'compras', $db);
     </dl>
     <label>Notas <input name="notas" maxlength="255" value="<?= e($f['notas'] ?? '') ?>" id="c-notas"></label>
     <div class="fila">
-      <button class="btn" name="guardar" value="borrador">Guardar borrador</button>
-      <button class="btn primario" name="guardar" value="recibir">Guardar y recibir mercadería</button>
+      <button class="btn" name="guardar" value="borrador"><i class="bi bi-file-earmark" aria-hidden="true"></i> Guardar borrador</button>
+      <button class="btn primario" name="guardar" value="recibir"><i class="bi bi-box-arrow-in-down" aria-hidden="true"></i> Guardar y recibir mercadería</button>
     </div>
     <p class="tenue chico">El total debe coincidir con la factura física del proveedor. Al recibir, la existencia sube y el costo promedio se recalcula.</p>
   </form>
@@ -253,7 +253,7 @@ layout_inicio('Compras', 'compras', $db);
         <label>Teléfono <input name="telefono" maxlength="30" id="pv-tel"></label>
       </div>
       <label>Correo <input type="email" name="email" maxlength="120" id="pv-email"></label>
-      <button class="btn">Agregar proveedor</button>
+      <button class="btn"><i class="bi bi-plus-lg" aria-hidden="true"></i> Agregar proveedor</button>
     </form>
   </section>
 </div>

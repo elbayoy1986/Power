@@ -466,6 +466,23 @@ prueba('dividir: cada cuenta queda con lo suyo y la suma no cambia', function ()
     $ctas->dividir($b, $T, [array_key_first($ctas->lineas($b)) => 1], $cta, '', $CAJERO);
     igual([$antes, 'CANCELADA', []], [$totalC($cta), $ctas->obtener($b, $T)['estado'], $ctas->lineas($b)], 'unir de nuevo');
 });
+prueba('pidió la cuenta: se marca, pasa a la cuenta dividida y se borra al pedir algo más', function () use ($ctas, $prod, $mesa, $T, $T2, $CAJERO) {
+    $c = $ctas->guardar($T, $CAJERO, ['mesa_id' => $mesa('Mesa 5'), 'items' => [$prod(14, 2)]]);
+    $pidio = fn (int $id) => $ctas->obtener($id, $T)['pidio_en'] !== null;
+    igual(false, $pidio($c));
+    $ctas->pidioCuenta($c, $T, true);
+    igual(true, $pidio($c));
+    $b = $ctas->dividir($c, $T, [array_key_first($ctas->lineas($c)) => 1], null, 'Ana', $CAJERO);
+    igual(true, $pidio($b), 'la otra parte también espera pagar');
+    $ctas->guardar($T, $CAJERO, ['cuenta_id' => $b, 'items' => [$prod(9)]]);
+    igual([true, false], [$pidio($c), $pidio($b)], 'solo la que pidió algo más deja de esperar');
+    $ctas->pidioCuenta($c, $T, false);
+    igual(false, $pidio($c));
+    rechaza('no encontrada', fn () => $ctas->pidioCuenta($c, $T2, true));
+    $ctas->cancelar($c, $T, 'Prueba terminada', $CAJERO);
+    $ctas->cancelar($b, $T, 'Prueba terminada', $CAJERO);
+    rechaza('ya se canceló', fn () => $ctas->pidioCuenta($c, $T, true));
+});
 prueba('mover la cuenta a otra mesa', function () use ($ctas, $mesa, $T, &$cta) {
     $ctas->mover($cta, $T, $mesa('Mesa 7'));
     igual('Mesa 7', $ctas->obtener($cta, $T)['titulo']);

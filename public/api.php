@@ -72,6 +72,10 @@ try {
             $m = $cuentas->material((int) ($entrada['cuenta_id'] ?? 0), $tiendaId, !empty($entrada['linea_id']) ? (int) $entrada['linea_id'] : null, (int) ($entrada['cantidad'] ?? 1));
             responder(['baja' => $m['baja'], 'costo' => $usuario['rol'] === 'CAJERO' || $m['costo'] === null ? null : (int) round($m['costo'])]);
 
+        case 'cuenta_pidio':
+            $cuentas->pidioCuenta((int) ($entrada['cuenta_id'] ?? 0), $tiendaId, !empty($entrada['pidio']));
+            responder(['ok' => true]);
+
         case 'cuenta_mover':
             $id = (int) ($entrada['cuenta_id'] ?? 0);
             $cuentas->mover($id, $tiendaId, !empty($entrada['mesa_id']) ? (int) $entrada['mesa_id'] : null, (string) ($entrada['nombre'] ?? ''));

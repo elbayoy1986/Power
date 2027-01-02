@@ -32,7 +32,7 @@ config_inicio('parametros', $db);
       </label>
       <p class="ayuda"><?= e($ayuda[$clave] ?? '') ?></p>
     <?php endforeach; ?>
-    <button class="btn primario">Guardar parámetros</button>
+    <button class="btn primario"><i class="bi bi-check-lg" aria-hidden="true"></i> Guardar parámetros</button>
   </form>
 </section>
 <?php layout_fin(); ?>

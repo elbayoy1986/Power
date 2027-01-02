@@ -20,6 +20,7 @@ $em = $db->query('SELECT nombre_comercial FROM empresa WHERE id = 1')->fetchColu
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Pre-cuenta <?= e($c['titulo']) ?></title>
+  <link rel="stylesheet" href="<?= recurso('assets/vendor/bootstrap-icons/bootstrap-icons.min.css') ?>">
   <link rel="stylesheet" href="<?= recurso('assets/app.css') ?>">
 </head>
 <body class="pantalla-factura">
@@ -46,6 +47,6 @@ $em = $db->query('SELECT nombre_comercial FROM empresa WHERE id = 1')->fetchColu
     <p><b>NO ES FACTURA</b><br>Documento sin valor fiscal</p>
   </footer>
 </article>
-<div class="no-imprimir centro"><button class="btn primario" onclick="print()">Imprimir</button></div>
+<div class="no-imprimir centro"><button class="btn primario" onclick="print()"><i class="bi bi-printer-fill" aria-hidden="true"></i> Imprimir</button></div>
 </body>
 </html>

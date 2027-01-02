@@ -45,7 +45,7 @@ config_inicio('categorias', $db);
           <td class="num">
             <form method="post" id="<?= $fid ?>">
               <input type="hidden" name="csrf" value="<?= e(Auth::csrf()) ?>"><input type="hidden" name="id" value="<?= (int) $c['id'] ?>">
-              <button class="btn">Guardar</button>
+              <button class="btn"><i class="bi bi-check-lg" aria-hidden="true"></i> Guardar</button>
             </form>
           </td>
         </tr>
@@ -58,7 +58,7 @@ config_inicio('categorias', $db);
     <form method="post">
       <input type="hidden" name="csrf" value="<?= e(Auth::csrf()) ?>">
       <label>Nombre <input name="nombre" required maxlength="80" placeholder="Ensaladas" id="cat-nueva"></label>
-      <button class="btn primario">Agregar</button>
+      <button class="btn primario"><i class="bi bi-plus-lg" aria-hidden="true"></i> Agregar</button>
     </form>
     <p class="tenue chico">Una categoría no se borra: si ya no se usa, mueva sus productos a otra desde <a href="index.php?p=productos">Productos</a> y dejará de mostrarse en la caja.</p>
   </section>

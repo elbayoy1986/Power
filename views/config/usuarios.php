@@ -34,7 +34,7 @@ config_inicio('usuarios', $db);
 ?>
 <div class="fila-entre">
   <h1>Usuarios y roles</h1>
-  <a class="btn primario" href="index.php?p=configuracion&s=usuarios&nuevo=1#form-usuario">+ Nuevo usuario</a>
+  <a class="btn primario" href="index.php?p=configuracion&s=usuarios&nuevo=1#form-usuario"><i class="bi bi-person-plus-fill" aria-hidden="true"></i> Nuevo usuario</a>
 </div>
 
 <?php if ($mostrarForm): ?>
@@ -67,7 +67,7 @@ config_inicio('usuarios', $db);
       <?php endif; ?>
       <div class="acciones">
         <a class="btn texto" href="index.php?p=configuracion&s=usuarios">Cancelar</a>
-        <button class="btn primario"><?= $editar ? 'Guardar cambios' : 'Crear usuario' ?></button>
+        <button class="btn primario"><i class="bi bi-person-check-fill" aria-hidden="true"></i> <?= $editar ? 'Guardar cambios' : 'Crear usuario' ?></button>
       </div>
     </form>
 
@@ -78,7 +78,7 @@ config_inicio('usuarios', $db);
         <input type="hidden" name="csrf" value="<?= e(Auth::csrf()) ?>">
         <input type="hidden" name="accion" value="clave"><input type="hidden" name="id" value="<?= (int) $editar['id'] ?>">
         <label>Nueva contraseña temporal <input type="text" name="clave" required minlength="<?= UsuariosService::LARGO_MINIMO_CLAVE ?>" id="usr-clave-nueva" autocomplete="off"></label>
-        <button class="btn">Restablecer</button>
+        <button class="btn"><i class="bi bi-key-fill" aria-hidden="true"></i> Restablecer</button>
       </form>
     <?php endif; ?>
   </div>

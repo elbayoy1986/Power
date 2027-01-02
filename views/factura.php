@@ -18,6 +18,7 @@ $fila = fn (string $t, int $c) => $c ? '<tr><td>' . e($t) . '</td><td class="num
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Factura <?= e($v['numero_factura']) ?></title>
+  <link rel="stylesheet" href="<?= recurso('assets/vendor/bootstrap-icons/bootstrap-icons.min.css') ?>">
   <link rel="stylesheet" href="<?= recurso('assets/app.css') ?>">
 </head>
 <body class="pantalla-factura">
@@ -79,6 +80,6 @@ $fila = fn (string $t, int $c) => $c ? '<tr><td>' . e($t) . '</td><td class="num
     <p class="centro">ORIGINAL: CLIENTE · COPIA: EMISOR<br><?= e(App\Support\Parametros::texto('mensaje_factura')) ?></p>
   </footer>
 </article>
-<div class="no-imprimir centro"><button class="btn primario" onclick="print()">Imprimir</button></div>
+<div class="no-imprimir centro"><button class="btn primario" onclick="print()"><i class="bi bi-printer-fill" aria-hidden="true"></i> Imprimir</button></div>
 </body>
 </html>

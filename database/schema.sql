@@ -319,6 +319,7 @@ CREATE TABLE cuentas (
   usuario_id   INT UNSIGNED NOT NULL COMMENT 'Quien la abrió',
   estado       ENUM('ABIERTA','COBRADA','CANCELADA') NOT NULL DEFAULT 'ABIERTA',
   abierta_en   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  pidio_en     DATETIME NULL COMMENT 'Cuándo pidió la cuenta; se borra si pide algo más',
   cerrada_en   DATETIME NULL,
   cerrada_por  INT UNSIGNED NULL,
   venta_id     BIGINT UNSIGNED NULL COMMENT 'Factura con que se cobró',

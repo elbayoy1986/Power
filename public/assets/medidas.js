@@ -37,7 +37,7 @@
   const ajustar = () => {
     const prep = document.querySelector('[name=tipo]:checked').value === 'PREPARACION';
     document.querySelectorAll('[data-solo-compra]').forEach((x) => { x.hidden = prep; });
-    document.getElementById('ing-ok').textContent = prep ? 'Guardar y armar receta' : 'Guardar ingrediente';
+    document.querySelector('#ing-ok span').textContent = prep ? 'Guardar y armar receta' : 'Guardar ingrediente';
   };
   tipos.forEach((t) => t.addEventListener('change', ajustar));
   ajustar();

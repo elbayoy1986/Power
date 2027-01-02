@@ -85,7 +85,7 @@ Power/
 │   ├── Configuracion/      TiendasService · UsuariosService · CaiService (registro, cruces de rango y alertas)
 │   └── Support/            Database · Auth · Menu (rutas, permisos y los dos menús) · Parametros · Money · NumeroALetras
 ├── config/                 config.example.php (config.php fuera de git)
-├── database/               schema.sql · seed.sql · power_pos_con_datos.sql (restaurante de ejemplo con ventas) · migraciones/ (002 caja, compras e inventario · 003 configuración · 004 mesas y cuentas · 005 recetas)
+├── database/               schema.sql · seed.sql · power_pos_con_datos.sql (restaurante de ejemplo con ventas) · migraciones/ (002 caja, compras e inventario · 003 configuración · 004 mesas y cuentas · 005 recetas · 006 pidió la cuenta)
 ├── tests/                  run.php (motor) · integracion.php (caja, compras, inventario contra MySQL)
 └── docs/                   PROPUESTA · ARQUITECTURA · capturas · diagramas
 ```
@@ -381,6 +381,7 @@ erDiagram
         int usuario_id FK "quien la abrió"
         enum estado "ABIERTA COBRADA CANCELADA"
         datetime abierta_en
+        datetime pidio_en "pidió la cuenta; se borra si pide algo más"
         datetime cerrada_en
         bigint venta_id FK "factura con que se cobró"
         varchar motivo

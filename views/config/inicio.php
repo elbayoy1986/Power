@@ -30,22 +30,29 @@ $estado = [
 
 layout_inicio('Configuración', 'configuracion', $db);
 ?>
-<h1>Configuración</h1>
+<h1><i class="bi bi-gear-fill tenue" aria-hidden="true"></i> Configuración</h1>
 <p class="tenue">Todo lo que se define una vez y aplica a la cadena completa. Solo los administradores entran aquí.</p>
 
-<?php if ($sinCai || $sinUsuarios): ?>
-  <div class="aviso" role="status">
-    <?php if ($sinCai): ?><b><?= $sinCai ?> sucursal(es) tienen una caja que no puede facturar</b> por falta de CAI vigente. <a href="index.php?p=configuracion&s=cai">Registrar CAI</a>. <?php endif; ?>
-    <?php if ($sinUsuarios): ?><b><?= $sinUsuarios ?> sucursal(es)</b> no tienen usuarios asignados. <a href="index.php?p=configuracion&s=usuarios">Crear usuarios</a>.<?php endif; ?>
-  </div>
+<?php if ($sinCai || $caiAlerta || $sinUsuarios): ?>
+  <section class="tarjeta pendientes" role="status">
+    <h2><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> Pendientes para operar</h2>
+    <ul>
+      <?php if ($sinCai): ?><li><i class="bi bi-receipt" aria-hidden="true"></i><span><b><?= $sinCai ?> sucursal(es) tienen una caja que no puede facturar</b>: les falta un CAI vigente.</span>
+        <a class="btn" href="index.php?p=configuracion&s=cai">Registrar CAI <i class="bi bi-arrow-right" aria-hidden="true"></i></a></li><?php endif; ?>
+      <?php if ($caiAlerta): ?><li><i class="bi bi-hourglass-split" aria-hidden="true"></i><span><b><?= $caiAlerta ?> CAI por renovar</b>: vence pronto o le quedan pocos números.</span>
+        <a class="btn" href="index.php?p=configuracion&s=cai">Ver CAI <i class="bi bi-arrow-right" aria-hidden="true"></i></a></li><?php endif; ?>
+      <?php if ($sinUsuarios): ?><li><i class="bi bi-person-badge" aria-hidden="true"></i><span><b><?= $sinUsuarios ?> sucursal(es)</b> no tienen usuarios asignados.</span>
+        <a class="btn" href="index.php?p=configuracion&s=usuarios">Crear usuarios <i class="bi bi-arrow-right" aria-hidden="true"></i></a></li><?php endif; ?>
+    </ul>
+  </section>
 <?php endif; ?>
 
-<div class="centro-config">
-  <?php foreach (Menu::CONFIGURACION as $clave => [$titulo, $nota, $icono]): ?>
-    <a href="index.php?p=configuracion&s=<?= $clave ?>" id="cfg-<?= $clave ?>">
-      <h3><i class="bi bi-<?= $icono ?>" aria-hidden="true"></i> <?= e($titulo) ?></h3>
-      <p><?= e($nota) ?></p>
-      <div class="estado"><?= $estado[$clave] ?></div>
+<div class="secciones">
+  <?php foreach (Menu::CONFIGURACION as $clave => [$titulo, $nota, $icono, $color]): ?>
+    <a class="seccion" href="index.php?p=configuracion&s=<?= $clave ?>" id="cfg-<?= $clave ?>">
+      <span class="seccion-icono <?= $color ?>"><i class="bi bi-<?= $icono ?>" aria-hidden="true"></i></span>
+      <span class="seccion-texto"><b><?= e($titulo) ?></b><small><?= e($nota) ?></small><span class="seccion-estado"><?= $estado[$clave] ?></span></span>
+      <i class="bi bi-chevron-right seccion-ir" aria-hidden="true"></i>
     </a>
   <?php endforeach; ?>
 </div>

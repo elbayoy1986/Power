@@ -90,7 +90,7 @@ layout_inicio('Productos', 'productos', $db);
     <form method="get" class="fila buscar">
       <input type="hidden" name="p" value="productos">
       <input type="search" name="q" value="<?= e($buscar) ?>" placeholder="Buscar por nombre o SKU" aria-label="Buscar" id="buscar-producto">
-      <button class="btn">Buscar</button>
+      <button class="btn"><i class="bi bi-search" aria-hidden="true"></i> Buscar</button>
     </form>
     <div class="tabla-scroll"><table class="tabla apilada">
       <thead><tr><th>Producto</th><th class="num">Precio</th><th>Impuesto</th><th></th></tr></thead>
@@ -154,7 +154,7 @@ layout_inicio('Productos', 'productos', $db);
         </details>
         <div class="fila">
           <?php if (!empty($f['id'])): ?><a class="btn texto" href="index.php?p=productos">Cancelar</a><?php endif; ?>
-          <button class="btn primario" id="prod-ok">Guardar producto</button>
+          <button class="btn primario" id="prod-ok"><i class="bi bi-check-lg" aria-hidden="true"></i> <span>Guardar producto</span></button>
         </div>
       </form>
     </section>
@@ -171,7 +171,7 @@ SAL-EXT,Salsa extra,Acompañantes,10.00,G15,0,0,</pre>
         <input type="hidden" name="accion" value="importar">
         <label>Archivo CSV <input type="file" name="archivo" accept=".csv,text/csv" id="csv-archivo"></label>
         <label>…o pegue el contenido aquí <textarea name="csv" rows="5" class="mono" id="csv-texto" placeholder="sku,nombre,categoria,precio,impuesto"></textarea></label>
-        <button class="btn primario">Importar</button>
+        <button class="btn primario"><i class="bi bi-upload" aria-hidden="true"></i> Importar</button>
       </form>
     </section>
   </div>
@@ -184,7 +184,7 @@ SAL-EXT,Salsa extra,Acompañantes,10.00,G15,0,0,</pre>
       const v = document.querySelector('[name=al_vender]:checked').value, aviso = document.getElementById('deja-stock');
       if (aviso) aviso.hidden = v === 'P';
       document.getElementById('compra-como').hidden = v !== 'P';
-      document.getElementById('prod-ok').textContent = v === 'R' && !con ? 'Guardar y armar receta' : 'Guardar producto';
+      document.querySelector('#prod-ok span').textContent = v === 'R' && !con ? 'Guardar y armar receta' : 'Guardar producto';
     };
     document.getElementById('al-vender').addEventListener('change', ver);
     ver();

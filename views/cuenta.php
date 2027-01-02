@@ -41,7 +41,7 @@ layout_inicio('Mi cuenta', 'cuenta', $db);
       <label>Nueva contraseña <input type="password" name="nueva" required minlength="<?= UsuariosService::LARGO_MINIMO_CLAVE ?>" autocomplete="new-password" id="cta-nueva"></label>
       <label>Repita la nueva contraseña <input type="password" name="confirmar" required minlength="<?= UsuariosService::LARGO_MINIMO_CLAVE ?>" autocomplete="new-password" id="cta-confirmar"></label>
       <p class="ayuda">Mínimo <?= UsuariosService::LARGO_MINIMO_CLAVE ?> caracteres, con letras y números. No comparta su usuario: cada factura y cada turno quedan a su nombre.</p>
-      <button class="btn primario">Cambiar contraseña</button>
+      <button class="btn primario"><i class="bi bi-key-fill" aria-hidden="true"></i> Cambiar contraseña</button>
     </form>
   </section>
 </div>

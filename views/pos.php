@@ -25,7 +25,7 @@ if (!empty($_GET['cuenta'])) {
         redirigir('mesas', 'Esa cuenta ya no está abierta.', true);
     }
     $cuenta = ['id' => (int) $c['id'], 'mesa_id' => $c['mesa_id'] !== null ? (int) $c['mesa_id'] : null, 'titulo' => $c['titulo'],
-        'nombre' => $c['nombre'], 'lineas' => array_values($c['lineas'])];
+        'nombre' => $c['nombre'], 'pidio' => $c['pidio_en'] !== null, 'lineas' => array_values($c['lineas'])];
 } elseif (!empty($_GET['mesa'])) {
     $st = $db->prepare('SELECT id, nombre FROM mesas WHERE id = ? AND tienda_id = ? AND activa = 1');
     $st->execute([(int) $_GET['mesa'], Auth::tiendaId()]);
@@ -64,39 +64,9 @@ $datos = [
 ?>
 <script type="application/json" id="pos-datos"><?= json_encode($datos, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
 
-<?php if ($cuenta): ?>
-<section class="cuenta-barra">
-  <div><a href="index.php?p=mesas">‹ Mesas</a> <h1><?= e($cuenta['titulo']) ?></h1>
-    <?php if ($cuenta['id']): ?><small class="tenue">Abierta <?= e(date('H:i', strtotime($c['abierta_en']))) ?> por <?= e($c['abrio']) ?></small><?php endif; ?></div>
-  <?php if ($cuenta['id']): ?>
-    <div class="acciones">
-      <a class="btn" href="index.php?p=precuenta&id=<?= $cuenta['id'] ?>" target="_blank" rel="noopener">Pre-cuenta</a>
-      <button class="btn" id="btn-dividir">Dividir</button>
-      <button class="btn" id="btn-mover">Mover</button>
-      <button class="btn texto" id="btn-cancelar-cuenta">Cancelar cuenta</button>
-    </div>
-  <?php else: ?>
-    <label>Cliente o referencia <?= $cuenta['mesa_id'] ? '(opcional)' : '' ?> <input id="cuenta-nombre" maxlength="60" autocomplete="off" placeholder="<?= $cuenta['mesa_id'] ? 'Ej.: Ana' : 'Ej.: Carlos, pedido por teléfono' ?>"></label>
-  <?php endif; ?>
-</section>
-<?php endif; ?>
-
-<div class="pos" id="pos" data-csrf="<?= e(Auth::csrf()) ?>">
-  <section class="catalogo">
-    <input type="search" id="buscar" class="buscar-pos" placeholder="Buscar producto o código…" aria-label="Buscar producto" autocomplete="off">
-    <div class="filtros" id="categorias" role="tablist"></div>
-    <div class="promos-hoy" id="promos-hoy"></div>
-    <div class="grilla" id="grilla"><p class="tenue">Cargando catálogo…</p></div>
-  </section>
-
-  <aside class="orden" id="orden">
-    <header class="orden-cab">
-      <h2><?= $cuenta ? 'Cuenta de ' . e($cuenta['titulo']) : 'Orden' ?></h2>
-      <button class="btn texto solo-movil" onclick="POS.cerrarOrden()">Cerrar ✕</button>
-    </header>
-    <ul class="lineas" id="lineas"></ul>
-    <button class="btn grande <?= $cuenta ? 'primario' : '' ?>" id="btn-espera" disabled><?= $cuenta ? 'Guardar en ' . e($cuenta['titulo']) : 'Dejar en espera' ?></button>
-
+<?php
+// Lo que hace falta para facturar. En la venta rápida va en el panel; en una cuenta, dentro de la ventana "Cobrar".
+ob_start(); ?>
     <details class="bloque" id="bloque-legal">
       <summary>Descuento de ley (tercera / cuarta edad, discapacidad)</summary>
       <label>Tipo
@@ -115,9 +85,8 @@ $datos = [
       <label>Nombre / Razón social <input id="cli-nombre" placeholder="CONSUMIDOR FINAL"></label>
     </details>
 
-    <dl class="totales" id="totales"></dl>
+    <dl class="totales" id="<?= $cuenta ? 'cobro-totales' : 'totales' ?>"></dl>
 
-    <?php if ($puedeCobrar): ?>
     <div class="pago">
       <select id="forma-pago" aria-label="Forma de pago">
         <option>EFECTIVO</option><option>TARJETA</option><option>TRANSFERENCIA</option><option>MIXTO</option>
@@ -127,18 +96,92 @@ $datos = [
         <p class="cambio" id="cambio" aria-live="polite"></p>
       </div>
       <label id="bloque-mixto" hidden>Parte en efectivo (L) <input id="monto-efectivo" inputmode="decimal" autocomplete="off"></label>
-      <button class="btn grande <?= $cuenta ? '' : 'primario' ?>" id="btn-facturar" disabled><?= $cuenta ? 'Cobrar y facturar' : 'Facturar' ?></button>
     </div>
-    <?php else: ?>
-      <p class="aviso">Para cobrar esta cuenta, <a href="index.php?p=caja">abra su turno de caja</a>.</p>
+<?php $facturarHtml = ob_get_clean(); ?>
+<div class="pos" id="pos" data-csrf="<?= e(Auth::csrf()) ?>">
+  <section class="catalogo">
+    <input type="search" id="buscar" class="buscar-pos" placeholder="Buscar producto o código…" aria-label="Buscar producto" autocomplete="off">
+    <div class="filtros" id="categorias" role="tablist"></div>
+    <div class="promos-hoy" id="promos-hoy"></div>
+    <div class="grilla" id="grilla"><p class="tenue">Cargando catálogo…</p></div>
+  </section>
+
+  <aside class="orden" id="orden">
+    <?php if ($cuenta): ?>
+    <header class="orden-cab">
+      <div>
+        <h1><a href="index.php?p=mesas" class="volver" title="Volver a Mesas" aria-label="Volver a Mesas"><i class="bi bi-arrow-left" aria-hidden="true"></i></a> <?= e($cuenta['titulo']) ?></h1>
+        <p class="tenue chico"><?php if ($cuenta['id']): ?>Abierta <?= e(date('H:i', strtotime($c['abierta_en']))) ?> por <?= e($c['abrio']) ?> <span class="pill alerta" id="pidio" <?= $cuenta['pidio'] ? '' : 'hidden' ?>><i class="bi bi-bell-fill" aria-hidden="true"></i> Pidió la cuenta</span><?php else: ?>Cuenta nueva: se abre al guardar el pedido.<?php endif; ?></p>
+      </div>
+      <button class="btn texto solo-movil" onclick="POS.cerrarOrden()">Cerrar ✕</button>
+    </header>
+    <?php if (!$cuenta['id']): ?>
+      <label>Cliente o referencia <?= $cuenta['mesa_id'] ? '(opcional)' : '' ?> <input id="cuenta-nombre" maxlength="60" autocomplete="off" placeholder="<?= $cuenta['mesa_id'] ? 'Ej.: Ana' : 'Ej.: Carlos, pedido por teléfono' ?>"></label>
     <?php endif; ?>
+
+    <section id="bloque-nuevas" hidden>
+      <h2 class="subtitulo">Por guardar</h2>
+      <ul class="lineas" id="nuevas"></ul>
+      <button class="btn primario grande" id="btn-espera" disabled><i class="bi bi-check-lg" aria-hidden="true"></i> Guardar en <?= e($cuenta['titulo']) ?></button>
+    </section>
+
+    <h2 class="subtitulo" id="titulo-guardadas"><?= $cuenta['mesa_id'] ? 'En la mesa' : 'En la cuenta' ?></h2>
+    <ul class="lineas" id="lineas"></ul>
+    <dl class="totales" id="totales"></dl>
+
+    <div class="acciones-mesa">
+      <?php if ($cuenta['id']): ?>
+        <a class="btn" href="index.php?p=precuenta&id=<?= $cuenta['id'] ?>" target="_blank" rel="noopener"><i class="bi bi-printer-fill" aria-hidden="true"></i> Pre-cuenta</a>
+        <button class="btn" id="btn-pedir" aria-pressed="<?= $cuenta['pidio'] ? 'true' : 'false' ?>"><i class="bi bi-bell-fill" aria-hidden="true"></i> Pidió la cuenta</button>
+        <button class="btn" id="btn-dividir"><i class="bi bi-layout-split" aria-hidden="true"></i> Dividir</button>
+        <button class="btn" id="btn-mover"><i class="bi bi-arrow-left-right" aria-hidden="true"></i> Mover</button>
+      <?php endif; ?>
+      <button class="btn primario grande" id="btn-cobrar" disabled><i class="bi bi-credit-card-2-front-fill" aria-hidden="true"></i> Cobrar</button>
+    </div>
     <p class="aviso error" id="error" role="alert" hidden></p>
+    <?php if ($cuenta['id']): ?><button class="btn texto quitar" id="btn-cancelar-cuenta"><i class="bi bi-x-octagon" aria-hidden="true"></i> Cancelar cuenta</button><?php endif; ?>
+    <?php else: ?>
+    <header class="orden-cab">
+      <h2>Orden</h2>
+      <button class="btn texto solo-movil" onclick="POS.cerrarOrden()">Cerrar ✕</button>
+    </header>
+    <ul class="lineas" id="lineas"></ul>
+    <button class="btn grande" id="btn-espera" disabled><i class="bi bi-hourglass-split" aria-hidden="true"></i> Dejar en espera</button>
+    <?= $facturarHtml ?>
+    <button class="btn primario grande" id="btn-facturar" disabled><i class="bi bi-receipt-cutoff" aria-hidden="true"></i> Facturar</button>
+    <p class="aviso error" id="error" role="alert" hidden></p>
+    <?php endif; ?>
   </aside>
 
   <button class="barra-orden solo-movil" id="barra-orden" onclick="POS.abrirOrden()">
     <span id="barra-cant">0 artículos</span><b id="barra-total">L 0.00</b>
   </button>
 </div>
+
+<?php if ($cuenta): ?>
+<!-- Cobrar la cuenta -->
+<dialog id="dlg-cobro" class="dialogo ancho" aria-labelledby="cobro-titulo">
+  <div class="marco">
+    <header>
+      <h2 id="cobro-titulo" tabindex="-1" autofocus>Cobrar <?= e($cuenta['titulo']) ?></h2>
+      <p class="tenue chico">Sale una sola factura por toda la cuenta.<?php if ($cuenta['id']): ?> ¿Cada quien paga lo suyo? <button class="enlace" id="cobro-dividir">Divida la cuenta</button><?php endif; ?></p>
+    </header>
+    <div class="cuerpo-dialogo">
+      <?php if (!$puedeCobrar): ?>
+        <div class="aviso fila-entre"><span><?= $turno ? 'Su turno está abierto en ' . e($turno['tienda']) . '. Ciérrelo antes de cobrar aquí.' : 'Para cobrar, abra su turno de caja.' ?></span>
+          <a class="btn" href="index.php?p=caja"><i class="bi bi-unlock-fill" aria-hidden="true"></i> Ir a Turno de caja</a></div>
+      <?php endif; ?>
+      <ul class="lineas" id="cobro-lineas"></ul>
+      <?= $facturarHtml ?>
+      <p class="aviso error" id="cobro-error" role="alert" hidden></p>
+    </div>
+    <footer>
+      <button class="btn texto" data-cerrar>Cancelar</button>
+      <button class="btn primario" id="btn-facturar" disabled <?= $puedeCobrar ? '' : 'data-sin-turno' ?>><i class="bi bi-receipt-cutoff" aria-hidden="true"></i> <span>Facturar</span></button>
+    </footer>
+  </div>
+</dialog>
+<?php endif; ?>
 
 <!-- Armador de combos -->
 <dialog id="dlg-combo" class="dialogo">
@@ -152,7 +195,7 @@ $datos = [
         <button type="button" class="btn" data-delta="1">+</button>
       </div>
       <button value="cancelar" class="btn texto" formnovalidate>Cancelar</button>
-      <button value="ok" class="btn primario" id="combo-ok">Agregar</button>
+      <button value="ok" class="btn primario" id="combo-ok"><i class="bi bi-plus-lg" aria-hidden="true"></i> Agregar</button>
     </footer>
   </form>
 </dialog>
@@ -164,8 +207,8 @@ $datos = [
     <p class="mono" id="listo-numero"></p>
     <p>Total cobrado: <b id="listo-total"></b></p>
     <p class="cambio-grande" id="listo-cambio" hidden></p>
-    <a class="btn grande primario" id="listo-ver" target="_blank" rel="noopener">Ver e imprimir factura</a>
-    <button class="btn grande" id="listo-seguir"><?= $cuenta ? 'Volver a mesas' : 'Nueva venta' ?></button>
+    <a class="btn grande primario" id="listo-ver" target="_blank" rel="noopener"><i class="bi bi-printer-fill" aria-hidden="true"></i> Ver e imprimir factura</a>
+    <button class="btn grande" id="listo-seguir"><?= $cuenta ? '<i class="bi bi-grid-3x3-gap-fill" aria-hidden="true"></i> Volver a mesas' : '<i class="bi bi-cart3" aria-hidden="true"></i> Nueva venta' ?></button>
   </div>
 </dialog>
 
@@ -176,7 +219,7 @@ $datos = [
     <label>Mesa <select id="destino-mesa"></select></label>
     <label>Cliente o referencia <input id="destino-nombre" maxlength="60" autocomplete="off"></label>
     <p class="aviso error" data-error hidden></p>
-    <div class="acciones"><button type="button" class="btn texto" data-cerrar>Volver</button><button class="btn primario" id="destino-ok">Guardar</button></div>
+    <div class="acciones"><button type="button" class="btn texto" data-cerrar>Volver</button><button class="btn primario" id="destino-ok"><i class="bi bi-check-lg" aria-hidden="true"></i> <span>Guardar</span></button></div>
   </form>
 </dialog>
 
@@ -193,7 +236,7 @@ $datos = [
     <div id="motivo-baja" aria-live="polite"></div>
     <p class="ayuda">Queda registrado con su nombre y lo ve el gerente.</p>
     <p class="aviso error" data-error hidden></p>
-    <div class="acciones"><button type="button" class="btn texto" data-cerrar>Volver</button><button class="btn primario" id="motivo-ok">Confirmar</button></div>
+    <div class="acciones"><button type="button" class="btn texto" data-cerrar>Volver</button><button class="btn primario" id="motivo-ok"><i class="bi bi-check-lg" aria-hidden="true"></i> Confirmar</button></div>
   </form>
 </dialog>
 
@@ -208,7 +251,7 @@ $datos = [
       <label id="dividir-nombre-bloque">Nombre <input id="dividir-nombre" maxlength="60" autocomplete="off" placeholder="Ej.: Ana"></label>
     </div>
     <p class="aviso error" data-error hidden></p>
-    <div class="acciones"><button type="button" class="btn texto" data-cerrar>Volver</button><button class="btn primario" id="dividir-ok" disabled>Separar</button></div>
+    <div class="acciones"><button type="button" class="btn texto" data-cerrar>Volver</button><button class="btn primario" id="dividir-ok" disabled><i class="bi bi-layout-split" aria-hidden="true"></i> Separar</button></div>
     <hr>
     <label>¿En partes iguales? Personas <input type="number" id="partes" min="2" max="50" class="corto" inputmode="numeric"></label>
     <p id="partes-res" aria-live="polite"></p>

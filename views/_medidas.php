@@ -35,7 +35,7 @@ function editor_presentaciones(array $filas, string $base, string $ver): void
       <?php endforeach; ?>
     </div>
     <input type="hidden" name="presentaciones[fin][nombre]" value="">
-    <button type="button" class="btn" id="mas-pres">+ Agregar presentación</button>
+    <button type="button" class="btn" id="mas-pres"><i class="bi bi-plus-lg" aria-hidden="true"></i> Agregar presentación</button>
     <script>window.UNIDADES = <?= unidades_json() ?>;</script>
     <?php
 }

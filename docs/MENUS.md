@@ -117,7 +117,7 @@ flowchart LR
 | Opción | Para qué sirve | Cajero | Gerente de tienda |
 |---|---|:-:|:-:|
 | **Vender** | Productos, combos, descuentos de ley, cobro y factura | ✔ | ✔ |
-| **Mesas** | Cuentas abiertas: agregar, dividir, mover, pre-cuenta y cobrar | ✔ | ✔, y administra las mesas |
+| **Mesas** | Cuentas abiertas: agregar, dividir, mover, pre-cuenta, "pidió la cuenta" y cobrar | ✔ | ✔, y administra las mesas |
 | **Turno de caja** | Abrir con fondo, retiros e ingresos, corte X, arqueo y cierre Z | El suyo | El suyo y cierra los de su tienda |
 | **Facturas** | Consultar y reimprimir | Las suyas | Todas las de su tienda |
 | Mi tienda → **Inventario** | Existencias, mermas, ajustes y traslados | — | ✔ |

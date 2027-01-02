@@ -107,7 +107,7 @@ layout_inicio('Promociones', 'promociones', $db);
       <fieldset class="chips"><legend>Tiendas (ninguna = todas)</legend>
         <?php foreach ($tiendas as $t): ?><label><input type="checkbox" name="tiendas[]" value="<?= $t['id'] ?>"> <?= e($t['nombre']) ?></label><?php endforeach; ?>
       </fieldset>
-      <button class="btn primario">Guardar promoción</button>
+      <button class="btn primario"><i class="bi bi-check-lg" aria-hidden="true"></i> Guardar promoción</button>
     </form>
   </section>
 </div>

@@ -122,6 +122,7 @@ final class CuentasService
         return $this->enTransaccion(function () use ($tiendaId, $usuarioId, $d, $lineas, $ahora): int {
             if (!empty($d['cuenta_id'])) {
                 $cuentaId = (int) $this->bloquear((int) $d['cuenta_id'], $tiendaId)['id'];
+                $this->db->prepare('UPDATE cuentas SET pidio_en = NULL WHERE id = ?')->execute([$cuentaId]); // pidió algo más: ya no espera pagar
             } else {
                 $mesaId = !empty($d['mesa_id']) ? $this->bloquearMesa((int) $d['mesa_id'], $tiendaId, !empty($d['otra'])) : null;
                 $cuentaId = $this->crear($tiendaId, $mesaId, (string) ($d['nombre'] ?? ''), $usuarioId);
@@ -230,6 +231,9 @@ final class CuentasService
                 }
                 $destinoId = $this->crear($tiendaId, $origen['mesa_id'] !== null ? (int) $origen['mesa_id'] : null,
                     self::nombre($nombre) ?? $this->siguienteNombre($origen), $usuarioId);
+                if ($origen['pidio_en'] ?? null) { // pidieron la cuenta y pagan por separado: todos siguen esperando
+                    $this->db->prepare('UPDATE cuentas SET pidio_en = ? WHERE id = ?')->execute([$origen['pidio_en'], $destinoId]);
+                }
             }
             foreach ($mover as $id => $q) {
                 if ($q === $lineas[$id]['cantidad']) {
@@ -246,6 +250,16 @@ final class CuentasService
                 $this->cerrar($cuentaId, 'CANCELADA', $usuarioId, null, "Unida a la cuenta #$destinoId");
             }
             return $destinoId;
+        });
+    }
+
+    /** Marca (o quita la marca de) que el cliente pidió la cuenta: la mesa se ve distinta hasta que pague o pida algo más. */
+    public function pidioCuenta(int $cuentaId, int $tiendaId, bool $pidio, ?DateTimeImmutable $ahora = null): void
+    {
+        $this->enTransaccion(function () use ($cuentaId, $tiendaId, $pidio, $ahora): void {
+            $this->bloquear($cuentaId, $tiendaId);
+            $this->db->prepare('UPDATE cuentas SET pidio_en = ? WHERE id = ?')
+                ->execute([$pidio ? ($ahora ?? new DateTimeImmutable())->format('Y-m-d H:i:s') : null, $cuentaId]);
         });
     }
 
@@ -391,7 +405,7 @@ final class CuentasService
             $st = $this->db->prepare("SELECT u.nombre FROM cuentas c JOIN usuarios u ON u.id = c.usuario_id WHERE c.mesa_id = ? AND c.estado = 'ABIERTA' LIMIT 1");
             $st->execute([$mesaId]);
             if ($abrio = $st->fetchColumn()) {
-                throw new DomainException("{$m['nombre']} ya tiene una cuenta abierta por $abrio. Ábrala desde Mesas para agregarle, o use \"+ Otra cuenta\".");
+                throw new DomainException("{$m['nombre']} ya tiene una cuenta abierta por $abrio. Ábrala desde Mesas para agregarle, o use \"Otra cuenta\".");
             }
         }
         return $mesaId;

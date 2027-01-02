@@ -85,7 +85,7 @@ layout_inicio('Inventario', 'inventario', $db);
     <form method="get" class="fila buscar">
       <input type="hidden" name="p" value="inventario">
       <input type="search" name="q" value="<?= e($buscar) ?>" placeholder="Buscar artículo o SKU" aria-label="Buscar" id="buscar-inv">
-      <button class="btn">Buscar</button>
+      <button class="btn"><i class="bi bi-search" aria-hidden="true"></i> Buscar</button>
     </form>
     <div class="tabla-scroll"><table class="tabla apilada">
       <thead><tr><th>Artículo</th><th class="num">Existencia</th><th class="num">Mínimo</th><th class="num">Costo prom.</th><th class="num">Valor</th></tr></thead>
@@ -126,7 +126,7 @@ layout_inicio('Inventario', 'inventario', $db);
           <label>Cantidad (<span id="aj-u">u</span>) <input name="cantidad" inputmode="decimal" required id="aj-cant"></label>
         </div>
         <label>Motivo <input name="motivo" required maxlength="100" placeholder="Se venció, plato devuelto…" id="aj-motivo"></label>
-        <button class="btn primario">Registrar</button>
+        <button class="btn primario"><i class="bi bi-sliders" aria-hidden="true"></i> Registrar</button>
         <p class="tenue chico">Para contar todo de una vez use <a href="index.php?p=conteo">Conteo físico</a>.</p>
       </form>
     </section>
@@ -141,7 +141,7 @@ layout_inicio('Inventario', 'inventario', $db);
           <label>Destino <select name="destino" id="tr-dest"><?php foreach ($otras as $o): ?><option value="<?= $o['id'] ?>"><?= e($o['nombre']) ?></option><?php endforeach; ?></select></label>
           <label>Cantidad (<span id="tr-u">u</span>) <input name="cantidad" inputmode="decimal" required id="tr-cant"></label>
         </div>
-        <button class="btn">Trasladar</button>
+        <button class="btn"><i class="bi bi-truck" aria-hidden="true"></i> Trasladar</button>
         <p class="tenue chico">Sale de <?= e($tiendaNombre) ?> y entra en el destino al costo promedio de origen.</p>
       </form>
     </section>

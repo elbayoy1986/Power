@@ -48,16 +48,16 @@ final class Menu
         'configuracion' => ['configuracion', self::SOLO_ADMIN, true],
     ];
 
-    /** Secciones de Configuración: clave => [título, descripción, ícono de Bootstrap Icons]. */
+    /** Secciones de Configuración: clave => [título, descripción, ícono de Bootstrap Icons, color en el resumen]. */
     public const CONFIGURACION = [
-        'empresa'     => ['Empresa', 'Razón social, RTN y datos que salen en la factura', 'building'],
-        'sucursales'  => ['Sucursales', 'Tiendas, código de establecimiento SAR y estado', 'shop'],
-        'cai'         => ['CAI', 'Rangos autorizados por sucursal y punto de emisión', 'receipt-cutoff'],
-        'usuarios'    => ['Usuarios y roles', 'Quién entra, con qué rol y en qué sucursal', 'people-fill'],
-        'descuentos'  => ['Descuentos de ley', 'Tercera edad, cuarta edad y discapacidad', 'person-check-fill'],
-        'categorias'  => ['Categorías', 'Grupos del menú y su orden en la caja', 'tags-fill'],
-        'proveedores' => ['Proveedores', 'A quién se le compra', 'person-badge-fill'],
-        'parametros'  => ['Parámetros', 'Alertas de CAI, fondo de caja y pie de factura', 'sliders'],
+        'empresa'     => ['Empresa', 'Razón social, RTN y datos que salen en la factura', 'building', 'rojo'],
+        'sucursales'  => ['Sucursales', 'Tiendas, código de establecimiento SAR y estado', 'shop', 'naranja'],
+        'cai'         => ['CAI', 'Rangos autorizados por sucursal y punto de emisión', 'receipt-cutoff', 'gris'],
+        'usuarios'    => ['Usuarios y roles', 'Quién entra, con qué rol y en qué sucursal', 'people-fill', 'turquesa'],
+        'descuentos'  => ['Descuentos de ley', 'Tercera edad, cuarta edad y discapacidad', 'person-check-fill', 'azul'],
+        'categorias'  => ['Categorías', 'Grupos del menú y su orden en la caja', 'tags-fill', 'morado'],
+        'proveedores' => ['Proveedores', 'A quién se le compra', 'person-badge-fill', 'verde'],
+        'parametros'  => ['Parámetros', 'Alertas de CAI, fondo de caja y pie de factura', 'sliders', 'rosa'],
     ];
 
     /** true = la persona trabaja en una sucursal y ve el menú de tienda. */

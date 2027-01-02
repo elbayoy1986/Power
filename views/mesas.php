@@ -45,19 +45,19 @@ if ($admin):
 ?>
 <nav class="migas"><a href="index.php?p=mesas">Mesas</a> › Administrar</nav>
 <h1>Mesas de <?= e($tienda) ?></h1>
-<div class="columnas">
+<div class="columnas ancha">
   <section>
-    <div class="tabla-scroll"><table class="tabla">
+    <div class="tabla-scroll"><table class="tabla apilada admin-mesas">
       <thead><tr><th>Nombre</th><th>Zona</th><th class="num">Orden</th><th></th></tr></thead>
       <tbody>
       <?php foreach ($todas as $m): $fid = 'mesa-' . (int) $m['id']; ?>
         <tr class="<?= $m['activa'] ? '' : 'inactivo' ?>">
-          <td><input form="<?= $fid ?>" name="nombre" value="<?= e($m['nombre']) ?>" required maxlength="40" aria-label="Nombre"></td>
-          <td><input form="<?= $fid ?>" name="zona" value="<?= e($m['zona']) ?>" maxlength="40" aria-label="Zona"></td>
-          <td class="num"><input form="<?= $fid ?>" name="orden" type="number" value="<?= (int) $m['orden'] ?>" class="corto" aria-label="Orden"></td>
-          <td class="num acciones">
+          <td data-l="Nombre"><input form="<?= $fid ?>" name="nombre" value="<?= e($m['nombre']) ?>" required maxlength="40" aria-label="Nombre"></td>
+          <td data-l="Zona"><input form="<?= $fid ?>" name="zona" value="<?= e($m['zona']) ?>" maxlength="40" aria-label="Zona"></td>
+          <td class="num" data-l="Orden"><input form="<?= $fid ?>" name="orden" type="number" value="<?= (int) $m['orden'] ?>" class="corto" aria-label="Orden"></td>
+          <td class="num botones">
             <form method="post" id="<?= $fid ?>"><input type="hidden" name="csrf" value="<?= e(Auth::csrf()) ?>"><input type="hidden" name="id" value="<?= (int) $m['id'] ?>">
-              <button class="btn" name="accion" value="editar">Guardar</button>
+              <button class="btn" name="accion" value="editar"><i class="bi bi-check-lg" aria-hidden="true"></i> Guardar</button>
               <button class="btn texto" name="accion" value="alternar"><?= $m['activa'] ? 'Desactivar' : 'Activar' ?></button></form>
           </td>
         </tr>
@@ -75,7 +75,7 @@ if ($admin):
         <label>Cuántas <input name="cuantas" type="number" min="1" max="100" value="10" required id="mesa-cuantas"></label>
         <label>Zona <input name="zona" value="Salón" maxlength="40" id="mesa-zona"></label>
       </div>
-      <button class="btn primario">Agregar</button>
+      <button class="btn primario"><i class="bi bi-plus-lg" aria-hidden="true"></i> Agregar mesas</button>
     </form>
     <p class="tenue chico">Se numeran solas y continúan donde quedaron. Use zonas para agrupar: Salón, Terraza, Barra, VIP…</p>
   </section>
@@ -97,49 +97,57 @@ if ($gestiona) {
     $st->execute([$tiendaId, date('Y-m-d 00:00:00')]);
     $retiros = $st->fetchAll();
 }
-$cuentaHtml = function (array $c, string $texto) use ($minutos, $tiempo): void {
-    $min = $minutos($c['abierta_en']); ?>
+$porPagar = count(array_filter($todasCuentas, fn ($c) => $c['pidio_en'] !== null));
+// "Mesa 12" se muestra con el número grande; los demás nombres (Barra, VIP…), completos
+$nombreMesa = function (string $n): string {
+    return preg_match('/^(.+)\s+(\d+)$/u', $n, $p) ? '<b class="mesa-num"><small>' . e($p[1]) . '</small> ' . e($p[2]) . '</b>' : '<b class="mesa-num largo">' . e($n) . '</b>';
+};
+$cuentaHtml = function (array $c, string $texto) use ($minutos, $tiempo): void { ?>
     <a class="cuenta-link" href="index.php?p=pos&cuenta=<?= (int) $c['id'] ?>">
-      <span><?= e($texto) ?></span><b><?= lps($c['total']) ?></b>
-      <small><?= (int) $c['articulos'] ?> art. · <?= e($tiempo($min)) ?> · <?= e($c['abrio']) ?></small>
+      <small><b><?= e($c['abrio']) ?></b><br><?= (int) $c['articulos'] ?> art. · <?= e($tiempo($minutos($c['abierta_en']))) ?></small>
+      <?php if ($texto !== ''): ?><span><?= e($texto) ?></span><?php endif; ?><b><?= lps($c['total']) ?></b>
+      <?php if ($c['pidio_en']): ?><span class="pidio"><i class="bi bi-bell-fill" aria-hidden="true"></i> Pidió la cuenta</span><?php endif; ?>
     </a>
 <?php };
+$clases = fn (array $cs) => 'mesa ocupada' . (count($cs) === 1 ? ' una' : '') . (array_filter($cs, fn ($c) => $c['pidio_en'] !== null) ? ' cobrar' : '');
+$mias = fn (array $cs) => array_filter($cs, fn ($c) => (int) $c['usuario_id'] === $usuario['id']) ? ' data-mia' : '';
 ?>
 <div class="fila-entre">
   <h1>Mesas</h1>
   <div class="acciones">
-    <a class="btn primario" href="index.php?p=pos&espera=1">+ Para llevar / en espera</a>
-    <?php if ($gestiona): ?><a class="btn" href="index.php?p=mesas&admin=1">Administrar mesas</a><?php endif; ?>
+    <label class="check-linea"><input type="checkbox" id="solo-mias"> Solo mis mesas</label>
+    <a class="btn primario" href="index.php?p=pos&espera=1"><i class="bi bi-bag-fill" aria-hidden="true"></i> Para llevar / en espera</a>
+    <?php if ($gestiona): ?><a class="btn" href="index.php?p=mesas&admin=1"><i class="bi bi-gear-fill" aria-hidden="true"></i> Administrar mesas</a><?php endif; ?>
   </div>
 </div>
-<div class="kpis">
-  <div class="kpi"><span>Mesas ocupadas</span><b><?= $ocupadas ?> de <?= count($t['mesas']) ?></b></div>
-  <div class="kpi"><span>Cuentas abiertas</span><b><?= count($todasCuentas) ?></b></div>
-  <div class="kpi"><span>Por cobrar</span><b><?= lps(array_sum(array_column($todasCuentas, 'total'))) ?></b></div>
-</div>
+<p class="leyenda">
+  <span><i class="punto"></i>Libre</span><span><i class="punto ocupada"></i>Ocupada</span><span><i class="punto cobrar"></i>Pidió la cuenta</span>
+  <span class="tenue">· <?= count($t['mesas']) - $ocupadas ?> libres · <?= $ocupadas ?> ocupadas<?= $porPagar ? " · $porPagar por pagar" : '' ?></span>
+  <span>Por cobrar: <b><?= lps(array_sum(array_column($todasCuentas, 'total'))) ?></b></span>
+</p>
 
 <?php if ($t['sin_mesa']): ?>
-  <h2>En espera, sin mesa</h2>
+  <section class="zona"><h2>En espera, sin mesa</h2>
   <div class="mesas">
-    <?php foreach ($t['sin_mesa'] as $c): ?><article class="mesa ocupada"><?php $cuentaHtml($c, $c['titulo']); ?></article><?php endforeach; ?>
-  </div>
+    <?php foreach ($t['sin_mesa'] as $c): ?><article class="<?= $clases([$c]) ?>"<?= $mias([$c]) ?>><b class="mesa-num largo"><?= e($c['titulo']) ?></b><?php $cuentaHtml($c, ''); ?></article><?php endforeach; ?>
+  </div></section>
 <?php endif; ?>
 
 <?php foreach ($zonas as $zona => $mesas): ?>
-  <h2><?= e($zona) ?></h2>
+  <section class="zona"><h2><?= e($zona) ?></h2>
   <div class="mesas">
     <?php foreach ($mesas as $m): ?>
       <?php if (!$m['cuentas']): ?>
-        <a class="mesa libre" href="index.php?p=pos&mesa=<?= (int) $m['id'] ?>"><b><?= e($m['nombre']) ?></b><span>Libre</span></a>
+        <a class="mesa libre" href="index.php?p=pos&mesa=<?= (int) $m['id'] ?>"><?= $nombreMesa($m['nombre']) ?><span class="mesa-info">Libre</span></a>
       <?php else: ?>
-        <article class="mesa ocupada">
-          <b><?= e($m['nombre']) ?></b>
-          <?php foreach ($m['cuentas'] as $i => $c) { $cuentaHtml($c, $c['nombre'] ?? (count($m['cuentas']) > 1 ? 'Cuenta ' . ($i + 1) : 'Cuenta')); } ?>
-          <a class="otra" href="index.php?p=pos&mesa=<?= (int) $m['id'] ?>&otra=1">+ Otra cuenta</a>
+        <article class="<?= $clases($m['cuentas']) ?>"<?= $mias($m['cuentas']) ?>>
+          <?= $nombreMesa($m['nombre']) ?>
+          <?php foreach ($m['cuentas'] as $i => $c) { $cuentaHtml($c, $c['nombre'] ?? (count($m['cuentas']) > 1 ? 'Cuenta ' . ($i + 1) : '')); } ?>
+          <a class="otra" href="index.php?p=pos&mesa=<?= (int) $m['id'] ?>&otra=1"><i class="bi bi-plus-lg" aria-hidden="true"></i> Otra cuenta</a>
         </article>
       <?php endif; ?>
     <?php endforeach; ?>
-  </div>
+  </div></section>
 <?php endforeach; ?>
 
 <?php if (!$t['mesas']): ?>
@@ -159,6 +167,14 @@ $cuentaHtml = function (array $c, string $texto) use ($minutos, $tiempo): void {
   </section>
 <?php endif; ?>
 <script>
+  // "Solo mis mesas": las libres siempre se ven; de las ocupadas, solo las que abrió esta persona
+  (() => {
+    const c = document.getElementById('solo-mias');
+    const aplicar = () => document.querySelectorAll('.mesa.ocupada').forEach((m) => { m.hidden = c.checked && !('mia' in m.dataset); });
+    try { c.checked = localStorage.getItem('mesas-solo-mias') === '1'; } catch { /* sin almacenamiento */ }
+    c.addEventListener('change', () => { try { localStorage.setItem('mesas-solo-mias', c.checked ? '1' : '0'); } catch { /* sin almacenamiento */ } aplicar(); });
+    aplicar();
+  })();
   // Se actualiza sola para ver lo que otros equipos abren o cobran
   setInterval(() => { if (document.visibilityState === 'visible' && !document.querySelector('details[open]')) location.reload(); }, 30000);
 </script>

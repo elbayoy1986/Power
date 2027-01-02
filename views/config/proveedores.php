@@ -88,7 +88,7 @@ config_inicio('proveedores', $db);
       <label>Correo <input type="email" name="email" maxlength="120" value="<?= e($f['email'] ?? '') ?>" id="prov-email"></label>
       <div class="acciones">
         <?php if ($editar): ?><a class="btn texto" href="index.php?p=configuracion&s=proveedores">Cancelar</a><?php endif; ?>
-        <button class="btn primario"><?= $editar ? 'Guardar cambios' : 'Agregar proveedor' ?></button>
+        <button class="btn primario"><i class="bi bi-check-lg" aria-hidden="true"></i> <?= $editar ? 'Guardar cambios' : 'Agregar proveedor' ?></button>
       </div>
     </form>
   </section>

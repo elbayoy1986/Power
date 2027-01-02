@@ -7,7 +7,9 @@ const POS = (() => {
   const plano = (s) => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const datos = JSON.parse($('#pos-datos').textContent);
   const cuenta = datos.cuenta;   // null = venta rápida; id null = cuenta que aún no se guarda
-  const puedeCobrar = !!$('#btn-facturar');
+  const btnFacturar = $('#btn-facturar');
+  const puedeCobrar = !('sinTurno' in btnFacturar.dataset);   // sin turno de caja se ve el cobro, pero no se factura
+  const dlgCobro = $('#dlg-cobro');   // solo en cuentas: la venta rápida cobra en el mismo panel
 
   let cat = { productos: [], combos: [], descuentos_legales: [], promociones: [] };
   let uid = 0;
@@ -166,7 +168,9 @@ const POS = (() => {
   });
 
   // ---------- Orden y cotización ----------
-  $('#lineas').addEventListener('click', (e) => {
+  // En una cuenta, lo nuevo va aparte ("Por guardar") de lo que ya está en la mesa
+  const listas = ['#lineas', '#nuevas', '#cobro-lineas'].map($).filter(Boolean);
+  listas.forEach((ul) => ul.addEventListener('click', (e) => {
     const b = e.target.closest('button[data-uid]');
     if (!b) return;
     const l = orden.find((x) => x.uid === +b.dataset.uid);
@@ -174,12 +178,12 @@ const POS = (() => {
     l.cantidad = Math.min(99, l.cantidad + +b.dataset.d);
     if (l.cantidad < 1) orden = orden.filter((x) => x !== l);
     cambio();
-  });
-  $('#lineas').addEventListener('change', (e) => {
+  }));
+  listas.forEach((ul) => ul.addEventListener('change', (e) => {
     if (!e.target.dataset.legal) return;
     orden.find((x) => x.uid === +e.target.dataset.legal).aplica_legal = e.target.checked;
     cambio();
-  });
+  }));
   $('#legal').addEventListener('change', () => { $('#legal-datos').hidden = !$('#legal').value; cambio(); });
 
   const nuevas = () => orden.filter((l) => !l.linea_id);
@@ -200,7 +204,7 @@ const POS = (() => {
   async function cotizar() {
     const v = version;
     const uids = orden.map((l) => l.uid);
-    $('#error').hidden = true;
+    limpiarError();
     let r = null;
     let error = '';
     if (orden.length) {
@@ -214,44 +218,67 @@ const POS = (() => {
     pintarOrden();
   }
 
-  function pintarOrden() {
-    const conLegal = !!$('#legal').value;
-    $('#lineas').innerHTML = orden.length ? orden.map((l) => {
-      const c = porUid[l.uid];
-      const desc = c ? c.descuento_promo + c.descuento_legal : 0;
-      return `<li class="linea ${cuenta && !l.linea_id ? 'nueva' : ''}">
-        <div class="linea-info"><b>${esc(l.nombre)}</b>${cuenta && !l.linea_id ? '<span class="pill alerta">Sin guardar</span>' : ''}
+  function pintarLinea(l, conLegal) {
+    const c = porUid[l.uid];
+    const desc = c ? c.descuento_promo + c.descuento_legal : 0;
+    return `<li class="linea">
+        <div class="linea-info"><b>${esc(l.nombre)}</b>
           ${l.detalle ? `<small>${esc(l.detalle)}</small>` : ''}
           ${desc ? `<small class="ahorro">Ahorro ${lps(desc)}</small>` : ''}
           ${conLegal ? `<label class="chico"><input type="checkbox" data-legal="${l.uid}" ${l.aplica_legal ? 'checked' : ''}> Beneficiario</label>` : ''}
         </div>
         ${l.linea_id ? `<div class="cantidad"><output>${l.cantidad}</output><button class="btn texto quitar" data-uid="${l.uid}">Quitar</button></div>`
-          : `<div class="cantidad"><button class="btn" data-uid="${l.uid}" data-d="-1" aria-label="Quitar uno">−</button><output>${l.cantidad}</output>
+    : `<div class="cantidad"><button class="btn" data-uid="${l.uid}" data-d="-1" aria-label="Quitar uno">−</button><output>${l.cantidad}</output>
           <button class="btn" data-uid="${l.uid}" data-d="1" aria-label="Agregar uno">+</button></div>`}
         <span class="linea-total">${c ? lps(c.neto) : '…'}</span>
       </li>`;
-    }).join('') : '<li class="vacio tenue">Toque un producto o combo para empezar.</li>';
+  }
+  const fila = (t, v, cls = '') => (v ? `<dt class="${cls}">${t}</dt><dd class="${cls}">${lps(v)}</dd>` : '');
+  const filasDescuento = (r) => [
+    fila('Subtotal', r.subtotal),
+    ...cotizacion.promociones_aplicadas.map((p) => fila('Promo: ' + esc(p.nombre), -p.descuento, 'ahorro')),
+    fila(esc(cotizacion.regla_legal?.nombre || 'Descuento de ley'), -r.descuento_legal, 'ahorro'),
+  ];
+  const filasFactura = (r, total) => [
+    ...filasDescuento(r),
+    fila('Importe exento', r.importe_exento),
+    fila('Importe gravado 15%', r.importe_gravado_15),
+    fila('Importe gravado 18%', r.importe_gravado_18),
+    fila('ISV 15%', r.isv_15),
+    fila('ISV 18%', r.isv_18),
+    `<dt class="total">${total}</dt><dd class="total">${lps(r.total)}</dd>`,
+  ].join('');
 
+  function pintarOrden() {
+    const conLegal = !!$('#legal').value;
     const r = orden.length ? cotizacion?.resumen : null;
-    const fila = (t, v, cls = '') => (v ? `<dt class="${cls}">${t}</dt><dd class="${cls}">${lps(v)}</dd>` : '');
+    if (cuenta) {
+      const guardadas = orden.filter((l) => l.linea_id);
+      $('#bloque-nuevas').hidden = !nuevas().length;
+      $('#nuevas').innerHTML = nuevas().map((l) => pintarLinea(l, false)).join('');
+      $('#titulo-guardadas').hidden = !guardadas.length;
+      $('#lineas').innerHTML = guardadas.map((l) => pintarLinea(l, false)).join('')
+        || (orden.length ? '' : '<li class="vacio tenue">Toque los productos del menú para tomar el pedido.</li>');
+      $('#totales').innerHTML = r ? [...filasDescuento(r), fila('ISV incluido', r.isv_15 + r.isv_18),
+        `<dt class="total">Por cobrar</dt><dd class="total">${lps(r.total)}</dd>`].join('') : '';
+      $('#cobro-lineas').innerHTML = orden.map((l) => `<li class="linea-cobro"><span>${l.cantidad}× ${esc(l.nombre)}${l.detalle ? ` <small class="tenue">${esc(l.detalle)}</small>` : ''}</span>
+          <span class="num">${porUid[l.uid] ? lps(porUid[l.uid].neto) : '…'}</span>
+          ${conLegal ? `<label class="chico"><input type="checkbox" data-legal="${l.uid}" ${l.aplica_legal ? 'checked' : ''}> Beneficiario</label>` : ''}</li>`).join('');
+      $('#cobro-totales').innerHTML = r ? filasFactura(r, 'Total factura') : '';
+      $('#cobro-totales').classList.toggle('pendiente', pendiente);
+      $('#btn-cobrar').disabled = !r || pendiente;
+      btnFacturar.querySelector('span').textContent = r ? 'Facturar ' + lps(r.total) : 'Facturar';
+    } else {
+      $('#lineas').innerHTML = orden.map((l) => pintarLinea(l, conLegal)).join('') || '<li class="vacio tenue">Toque un producto o combo para empezar.</li>';
+      $('#totales').innerHTML = r ? filasFactura(r, 'Total') : '';
+    }
     $('#totales').classList.toggle('pendiente', pendiente);
-    $('#totales').innerHTML = r ? [
-      fila('Subtotal', r.subtotal),
-      ...cotizacion.promociones_aplicadas.map((p) => fila('Promo: ' + esc(p.nombre), -p.descuento, 'ahorro')),
-      fila(esc(cotizacion.regla_legal?.nombre || 'Descuento de ley'), -r.descuento_legal, 'ahorro'),
-      fila('Importe exento', r.importe_exento),
-      fila('Importe gravado 15%', r.importe_gravado_15),
-      fila('Importe gravado 18%', r.importe_gravado_18),
-      fila('ISV 15%', r.isv_15),
-      fila('ISV 18%', r.isv_18),
-      `<dt class="total">Total</dt><dd class="total">${lps(r.total)}</dd>`,
-    ].join('') : '';
 
     const cant = orden.reduce((a, l) => a + l.cantidad, 0);
     $('#barra-cant').textContent = `${cant} artículo${cant === 1 ? '' : 's'} · Ver ${cuenta ? 'cuenta' : 'orden'}`;
     $('#barra-total').textContent = lps(r?.total || 0);
     // Nunca se cobra ni se guarda un total que aún no está confirmado en pantalla
-    if (puedeCobrar) $('#btn-facturar').disabled = !r || pendiente;
+    btnFacturar.disabled = !puedeCobrar || !r || pendiente;
     $('#btn-espera').disabled = !nuevas().length || !r || pendiente;
     pintarPago();
   }
@@ -259,7 +286,6 @@ const POS = (() => {
   // ---------- Pago: efectivo recibido, cambio y mixto ----------
   const aCent = (v) => Math.round(parseFloat(String(v).replace(/,/g, '')) * 100);
   function pintarPago() {
-    if (!puedeCobrar) return;
     const forma = $('#forma-pago').value;
     $('#bloque-efectivo').hidden = forma !== 'EFECTIVO';
     $('#bloque-mixto').hidden = forma !== 'MIXTO';
@@ -271,14 +297,26 @@ const POS = (() => {
     el.className = 'cambio ' + (rec >= total ? 'ok-txt' : 'mal-txt');
   }
 
-  function mostrarError(msg) { $('#error').textContent = msg; $('#error').hidden = false; }
+  // Con la ventana de cobro abierta, el panel queda detrás: el error se muestra en la ventana
+  function mostrarError(msg) {
+    const zona = dlgCobro?.open ? $('#cobro-error') : $('#error');
+    zona.textContent = msg;
+    zona.hidden = false;
+    zona.scrollIntoView({ block: 'nearest' });
+  }
+  function limpiarError() { ['#error', '#cobro-error'].map($).forEach((x) => { if (x) x.hidden = true; }); }
+
+  ['#forma-pago', '#recibido'].forEach((s) => $(s).addEventListener('input', pintarPago));
+  if (dlgCobro) {
+    $('#btn-cobrar').addEventListener('click', () => { limpiarError(); dlgCobro.showModal(); });
+    $('#cobro-dividir')?.addEventListener('click', () => { dlgCobro.close(); $('#btn-dividir').click(); });
+  }
 
   if (puedeCobrar) {
-    ['#forma-pago', '#recibido'].forEach((s) => $(s).addEventListener('input', pintarPago));
-    $('#btn-facturar').addEventListener('click', async () => {
-      const b = $('#btn-facturar');
+    btnFacturar.addEventListener('click', async () => {
+      const b = btnFacturar;
       b.disabled = true;
-      $('#error').hidden = true;
+      limpiarError();
       try {
         const r = await api('facturar', {
           ...cuerpo(),
@@ -296,6 +334,7 @@ const POS = (() => {
         $('#listo-cambio').textContent = 'Entregue cambio: ' + lps(r.cambio);
         $('#listo-cambio').hidden = !(r.cambio > 0);
         $('#listo-ver').href = url;
+        dlgCobro?.close();
         $('#dlg-listo').showModal();
         window.open(url, '_blank');   // si el navegador la bloquea, queda el botón del aviso
         if (cuenta) { saliendo = true; return; }
@@ -336,7 +375,7 @@ const POS = (() => {
   function abrirDestino(mover) {
     moviendo = mover;
     $('#destino-titulo').textContent = mover ? 'Mover la cuenta' : 'Dejar la venta en espera';
-    $('#destino-ok').textContent = mover ? 'Mover' : 'Guardar';
+    $('#destino-ok span').textContent = mover ? 'Mover' : 'Guardar';
     $('#destino-mesa').innerHTML = datos.mesas.filter((m) => !mover || m.id !== cuenta.mesa_id).map((m) =>
       `<option value="M:${m.id}">${esc(m.nombre)} — ${m.cuentas.length ? 'ocupada, cuenta aparte' : 'libre'}</option>`
       + (mover ? '' : m.cuentas.map((c) => `<option value="C:${c.id}">Agregar a ${esc(c.titulo)}</option>`).join(''))).join('')
@@ -356,7 +395,7 @@ const POS = (() => {
   $('#btn-espera').addEventListener('click', async () => {
     if (!cuenta) return abrirDestino(false);
     $('#btn-espera').disabled = true;
-    $('#error').hidden = true;
+    limpiarError();
     try {
       await guardar(cuenta.id ? { cuenta_id: cuenta.id } : { mesa_id: cuenta.mesa_id, nombre: $('#cuenta-nombre').value, otra: cuenta.otra });
       irMesas();
@@ -414,6 +453,19 @@ const POS = (() => {
     };
     $('#btn-mover').addEventListener('click', () => { if (sinPendientes('mueva la cuenta')) abrirDestino(true); });
     $('#btn-cancelar-cuenta').addEventListener('click', () => pedirMotivo(null));
+    // Marca la mesa en amarillo para que caja vea quién espera pagar; otro toque la quita
+    $('#btn-pedir').addEventListener('click', async (e) => {
+      const b = e.currentTarget;
+      const pidio = b.getAttribute('aria-pressed') !== 'true';
+      b.disabled = true;
+      limpiarError();
+      try {
+        await api('cuenta_pidio', { cuenta_id: cuenta.id, pidio });
+        b.setAttribute('aria-pressed', pidio);
+        $('#pidio').hidden = !pidio;
+      } catch (err) { mostrarError(err.message); }
+      b.disabled = false;
+    });
 
     const pasar = {};   // linea_id -> unidades que se van
     const guardadas = () => orden.filter((l) => l.linea_id);

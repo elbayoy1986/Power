@@ -28,7 +28,7 @@ function apertura_form(CajaService $caja, int $tiendaId, string $volver): void
           </select>
         </label>
       <?php endif; ?>
-      <button class="btn primario">Abrir turno</button>
+      <button class="btn primario"><i class="bi bi-unlock-fill" aria-hidden="true"></i> Abrir turno</button>
     </form>
     <?php if (!$puntos): ?>
       <p class="aviso error">Esta sucursal no tiene un CAI vigente: puede abrir turno, pero no podrá facturar. Avise a un administrador.</p>

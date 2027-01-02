@@ -84,13 +84,13 @@ if ($plato):
     </table></div>
     <p class="tenue" id="vacia" hidden>Todavía no lleva nada. Agregue su primer ingrediente<?= $otras ? ' o copie otra receta' : '' ?>.</p>
     <div class="acciones" style="margin-top:.8rem">
-      <button type="button" class="btn" id="agregar" <?= $articulos ? '' : 'disabled' ?>>+ Agregar ingrediente</button>
+      <button type="button" class="btn" id="agregar" <?= $articulos ? '' : 'disabled' ?>><i class="bi bi-plus-lg" aria-hidden="true"></i> Agregar ingrediente</button>
       <?php if ($otras): ?><select id="copiar" aria-label="Copiar de otra receta" style="width:auto;max-width:100%"><option value="">Copiar de otra receta…</option>
         <?php foreach ($otras as $o): ?><option value="<?= (int) $o['id'] ?>"><?= e($o['nombre']) ?></option><?php endforeach; ?></select><?php endif; ?>
     </div>
     <p class="ayuda" style="margin-top:.8rem">"Cantidad limpia" es lo que va en el plato. "Se pierde" es lo que se bota al pelar o limpiar: con 25 %, para 6 oz de papa salen 8.</p>
     <label>Notas para cocina <input name="notas" maxlength="500" id="notas" value="<?= e($f['notas'] ?? $plato['notas'] ?? '') ?>" placeholder="Carne a la plancha, 3 minutos por lado"></label>
-    <div class="acciones"><button class="btn primario" id="guardar">Guardar receta</button><a class="btn texto" href="index.php?p=recetas">Volver</a></div>
+    <div class="acciones"><button class="btn primario" id="guardar"><i class="bi bi-check-lg" aria-hidden="true"></i> Guardar receta</button><a class="btn texto" href="index.php?p=recetas">Volver</a></div>
     <?php if ($plato['actualizada_en']): ?><p class="tenue chico">Última vez: <?= e(date('d/m/Y H:i', strtotime($plato['actualizada_en']))) ?><?= $plato['actualizada_por'] ? ' por ' . e($plato['actualizada_por']) : '' ?>. Las facturas ya emitidas conservan el costo de su día.</p><?php endif; ?>
   </section>
   <aside class="tarjeta resumen" id="resumen" aria-live="polite"></aside>
@@ -149,7 +149,7 @@ layout_inicio('Recetas', 'recetas', $db);
 
 <div class="columnas" style="margin-top:1rem">
   <section class="tarjeta">
-    <div class="fila-entre"><h2>Preparaciones</h2><a class="btn" href="index.php?p=ingredientes&tipo=preparacion#form-ing">+ Nueva preparación</a></div>
+    <div class="fila-entre"><h2>Preparaciones</h2><a class="btn" href="index.php?p=ingredientes&tipo=preparacion#form-ing"><i class="bi bi-plus-lg" aria-hidden="true"></i> Nueva preparación</a></div>
     <div class="tabla-scroll"><table class="tabla apilada">
       <thead><tr><th>Preparación</th><th class="num">Sale por tanda</th><th class="num">Costo</th><th class="num">Hay</th></tr></thead>
       <tbody>
@@ -174,7 +174,7 @@ PRE-SAL,ING-MAY,3,lb,0,80,oz</pre>
       <input type="hidden" name="csrf" value="<?= e(Auth::csrf()) ?>"><input type="hidden" name="accion" value="importar">
       <label>Archivo CSV <input type="file" name="archivo" accept=".csv,text/csv" id="rec-archivo"></label>
       <label>…o pegue el contenido aquí <textarea name="csv" rows="4" class="mono" id="rec-csv"></textarea></label>
-      <button class="btn primario">Cargar recetas</button>
+      <button class="btn primario"><i class="bi bi-upload" aria-hidden="true"></i> Cargar recetas</button>
     </form>
   </section>
 </div>

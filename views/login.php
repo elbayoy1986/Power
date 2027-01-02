@@ -15,6 +15,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ingresar · Power POS</title>
+  <link rel="stylesheet" href="<?= recurso('assets/vendor/bootstrap-icons/bootstrap-icons.min.css') ?>">
   <link rel="stylesheet" href="<?= recurso('assets/app.css') ?>">
 </head>
 <body class="pantalla-login">
@@ -24,7 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <?php if ($error): ?><div class="aviso error"><?= e($error) ?></div><?php endif; ?>
     <label>Correo <input type="email" name="email" required autocomplete="username"></label>
     <label>Contraseña <input type="password" name="password" required autocomplete="current-password"></label>
-    <button class="btn primario grande">Ingresar</button>
+    <button class="btn primario grande"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Ingresar</button>
   </form>
 </body>
 </html>

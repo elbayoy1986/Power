@@ -90,8 +90,8 @@ layout_inicio('Conteo físico', 'conteo', $db);
   </section>
   <form method="post" class="acciones" style="margin-top:1rem">
     <input type="hidden" name="csrf" value="<?= e(Auth::csrf()) ?>"><input type="hidden" name="accion" value="cerrar">
-    <button class="btn primario">Cerrar conteo<?= $con ? ' y ajustar ' . count($con) : '' ?></button>
-    <a class="btn" href="index.php?p=conteo">Volver a contar</a>
+    <button class="btn primario"><i class="bi bi-clipboard-check-fill" aria-hidden="true"></i> Cerrar conteo<?= $con ? ' y ajustar ' . count($con) : '' ?></button>
+    <a class="btn" href="index.php?p=conteo"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Volver a contar</a>
   </form>
   <p class="tenue chico">Si una diferencia es muy grande, cuéntela otra vez antes de cerrar: suele ser una compra sin registrar o una unidad equivocada.</p>
 <?php else: ?>
@@ -110,7 +110,7 @@ layout_inicio('Conteo físico', 'conteo', $db);
       </section>
     <?php endforeach; ?>
     <?php if (!$articulos): ?><p class="aviso">No hay artículos que lleven existencia. Agréguelos en Ingredientes o en Productos.</p>
-    <?php else: ?><div class="acciones"><button class="btn primario">Ver diferencias</button><span class="tenue" id="contados"></span></div><?php endif; ?>
+    <?php else: ?><div class="acciones"><button class="btn primario"><i class="bi bi-eye-fill" aria-hidden="true"></i> Ver diferencias</button><span class="tenue" id="contados"></span></div><?php endif; ?>
     <p class="tenue chico">Cuente con la caja cerrada o en un momento sin ventas. Lo que va escribiendo se guarda en este aparato por si se apaga.</p>
   </form>
   <script>

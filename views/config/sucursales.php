@@ -35,7 +35,7 @@ config_inicio('sucursales', $db);
 ?>
 <div class="fila-entre">
   <h1>Sucursales</h1>
-  <a class="btn primario" href="index.php?p=configuracion&s=sucursales&nueva=1#form-sucursal">+ Nueva sucursal</a>
+  <a class="btn primario" href="index.php?p=configuracion&s=sucursales&nueva=1#form-sucursal"><i class="bi bi-plus-lg" aria-hidden="true"></i> Nueva sucursal</a>
 </div>
 <p class="tenue">Cada sucursal es un <b>establecimiento</b> ante la SAR: su código de 3 dígitos es la primera parte del número de factura.</p>
 
@@ -66,7 +66,7 @@ config_inicio('sucursales', $db);
     </div>
     <div class="acciones">
       <a class="btn texto" href="index.php?p=configuracion&s=sucursales">Cancelar</a>
-      <button class="btn primario"><?= $editar ? 'Guardar cambios' : 'Crear sucursal' ?></button>
+      <button class="btn primario"><i class="bi bi-check-lg" aria-hidden="true"></i> <?= $editar ? 'Guardar cambios' : 'Crear sucursal' ?></button>
     </div>
   </form>
 </section>
@@ -95,8 +95,8 @@ config_inicio('sucursales', $db);
         <?php if ($t['turnos_abiertos'] > 0): ?><span class="pill ok"><?= (int) $t['turnos_abiertos'] ?> turno(s) abierto(s)</span><?php endif; ?>
       </div>
       <div class="acciones">
-        <a class="btn" href="index.php?p=configuracion&s=sucursales&editar=<?= (int) $t['id'] ?>#form-sucursal">Editar</a>
-        <a class="btn" href="index.php?p=configuracion&s=cai&tienda=<?= (int) $t['id'] ?>">CAI</a>
+        <a class="btn" href="index.php?p=configuracion&s=sucursales&editar=<?= (int) $t['id'] ?>#form-sucursal"><i class="bi bi-pencil-square" aria-hidden="true"></i> Editar</a>
+        <a class="btn" href="index.php?p=configuracion&s=cai&tienda=<?= (int) $t['id'] ?>"><i class="bi bi-receipt" aria-hidden="true"></i> CAI</a>
         <form method="post">
           <input type="hidden" name="csrf" value="<?= e(Auth::csrf()) ?>">
           <button class="btn texto" name="alternar" value="<?= (int) $t['id'] ?>"><?= $t['activa'] ? 'Desactivar' : 'Activar' ?></button>
