@@ -71,7 +71,7 @@ Power/
 │   ├── index.php           router de pantallas
 │   ├── api.php             API JSON del POS
 │   └── assets/             app.css · pos.js
-├── views/                  _layout · _apertura · login · pos · caja · cierre · facturas · factura · cuenta · productos · combos · promociones · compras · inventario · erp
+├── views/                  _layout · _apertura · login · pos · caja · cierre · facturas · factura · cuenta · productos · combos · promociones · compras · inventario · recetas · ingredientes · produccion · conteo · costos · erp
 │   ├── configuracion.php   entrada de Configuración (migas, pestañas y despacho por sección)
 │   └── config/             inicio · empresa · sucursales · cai · usuarios · descuentos · categorias · proveedores · parametros
 ├── src/
@@ -80,12 +80,12 @@ Power/
 │   ├── Ventas/             CarritoService · FacturacionService
 │   ├── Caja/               CajaService (apertura, movimientos, arqueo, cierre)
 │   ├── Compras/            ComprasService (borrador → recibida)
-│   ├── Inventario/         InventarioService (kárdex, ajustes, traslados, costo promedio)
+│   ├── Inventario/         InventarioService (kárdex, ajustes, conteos, traslados, costo promedio) · RecetasService · IngredientesService · CostosReporte · Unidades
 │   ├── Catalogo/           CatalogoRepository · ProductosService (alta y CSV)
 │   ├── Configuracion/      TiendasService · UsuariosService · CaiService (registro, cruces de rango y alertas)
 │   └── Support/            Database · Auth · Menu (rutas, permisos y los dos menús) · Parametros · Money · NumeroALetras
 ├── config/                 config.example.php (config.php fuera de git)
-├── database/               schema.sql · seed.sql · migraciones/ (002 caja, compras e inventario · 003 configuración)
+├── database/               schema.sql · seed.sql · migraciones/ (002 caja, compras e inventario · 003 configuración · 004 mesas y cuentas · 005 recetas)
 ├── tests/                  run.php (motor) · integracion.php (caja, compras, inventario contra MySQL)
 └── docs/                   PROPUESTA · ARQUITECTURA · capturas · diagramas
 ```
@@ -328,16 +328,16 @@ erDiagram
         int producto_id PK,FK
         decimal existencia
         decimal minimo
-        int costo_promedio "ponderado, sin ISV"
+        decimal costo_promedio "ponderado, sin ISV"
     }
     inventario_movimientos {
         bigint id PK
         int tienda_id FK
         int producto_id FK
-        enum tipo "VENTA COMPRA AJUSTE TRASLADO MERMA"
+        enum tipo "VENTA COMPRA AJUSTE TRASLADO MERMA PRODUCCION"
         decimal cantidad "negativo = salida"
-        varchar referencia "factura o compra"
-        int costo_unitario
+        varchar referencia "factura, compra, tanda o conteo"
+        decimal costo_unitario
         int usuario_id FK
         varchar motivo "ajustes y mermas"
         datetime fecha
@@ -664,6 +664,8 @@ sequenceDiagram
 
 ### 3.5 Compra → inventario
 
+Recetas, ingredientes, presentaciones y tandas tienen su propio documento, con diagramas: [`RECETAS.md`](RECETAS.md).
+
 ```mermaid
 flowchart LR
     A[Factura del proveedor] --> B[Compra BORRADOR<br/>líneas: cantidad · costo sin ISV · impuesto]
@@ -673,7 +675,7 @@ flowchart LR
     D --> E[Existencia += cantidad]
     D --> F[Costo promedio =<br/>exist·costo + cant·costo nuevo<br/>÷ exist + cant]
     D --> G[Kárdex: COMPRA #id · no. factura]
-    H[Venta] --> I[Kárdex: VENTA · no. factura<br/>combos descargan cada componente]
+    H[Venta] --> I[Kárdex: VENTA · no. factura<br/>baja el producto o los ingredientes de su receta]
     J[Ajuste / merma con motivo] --> K[Kárdex: AJUSTE / MERMA]
     L[Traslado entre tiendas] --> M[Kárdex: salida en origen + entrada al costo de origen]
 ```

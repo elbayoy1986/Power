@@ -46,7 +46,7 @@
     $('#vacia').hidden = cuerpo.children.length > 0;
     const usa = filas.filter((f) => f.b > 0);
     const limite = usa.map((f) => [Math.floor(Math.max(0, f.a.hay) / f.b + 1e-6), f.a.nombre]).sort((x, y) => x[0] - y[0])[0];
-    const pct = R.sinIsv ? total / R.sinIsv * 100 : 0;
+    const pct = R.sinIsv ? Math.round(total / R.sinIsv * 1000) / 10 : 0;
     const color = pct > R.meta + 5 ? 'mal' : pct > R.meta ? 'alerta' : 'ok';
     const rinde = R.prep ? num($('#rinde').value) * U[$('#rinde-u').value][1] / U[R.ver][1] : 0;
     const dato = (t, v) => `<dt>${t}</dt><dd>${v}</dd>`;

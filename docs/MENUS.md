@@ -44,6 +44,9 @@ flowchart LR
     A --> B[Abastecimiento]
     B --> B1[Compras]
     B --> B2[Inventario]
+    B --> B3[Ingredientes]
+    B --> B4[Producción]
+    B --> B5[Conteo físico]
     A --> G[Configuración<br/>solo administrador]
     G --> G0[Resumen]
     G --> G1[Empresa]
@@ -62,16 +65,20 @@ flowchart LR
 
 | Grupo | Opción | Para qué sirve | Administrador | Gerente central |
 |---|---|---|:-:|:-:|
-| — | **Tablero** | Ventas, ticket, descuentos, ISV, compras, diferencias de caja, ranking de sucursales y alertas de CAI | ✔ | ✔ |
+| — | **Tablero** | Costo de la comida, ventas, ticket, descuentos, ISV, compras, diferencias de caja, ranking de sucursales y alertas de CAI | ✔ | ✔ |
 | Ventas | **Facturas** | Buscar y reimprimir facturas de cualquier sucursal | ✔ | ✔ |
 | Ventas | **Turnos de caja** | Ver aperturas y cierres, cerrar turnos olvidados, reportes X y Z | ✔ | ✔ |
 | Ventas | **Vender** | Usar la caja en la sucursal seleccionada | ✔ | ✔ |
 | Ventas | **Mesas** | Cuentas abiertas de la sucursal seleccionada y administración de mesas | ✔ | ✔ |
 | Catálogo | **Productos** | Alta, precios y carga masiva CSV | ✔ | ✔ |
-| Catálogo | **Combos** | Grupos de selección y recargos | ✔ | ✔ |
+| Catálogo | **Recetas** | Qué lleva cada plato, costo y para cuántos alcanza | ✔ | ✔ |
+| Catálogo | **Combos** | Grupos de selección, recargos y costo | ✔ | ✔ |
 | Catálogo | **Promociones** | Mix & match por día, hora y sucursal | ✔ | ✔ |
 | Abastecimiento | **Compras** | Facturas de proveedor y recepción | ✔ | ✔ |
+| Abastecimiento | **Ingredientes** | Qué se compra, cómo viene y su mínimo | ✔ | ✔ |
+| Abastecimiento | **Producción** | Tandas de salsas y masas | ✔ | ✔ |
 | Abastecimiento | **Inventario** | Existencias, mínimos, ajustes, traslados y kárdex | ✔ | ✔ |
+| Abastecimiento | **Conteo físico** | Contar, revisar diferencias y ajustar | ✔ | ✔ |
 | Configuración | las 8 secciones | Ver la sección 4 | ✔ | — |
 
 El **selector de sucursal** de la barra indica sobre qué tienda se trabaja en Vender, Turnos, Compras e Inventario.
@@ -90,6 +97,8 @@ flowchart LR
     M --> MT[Mi tienda<br/>solo gerente de tienda]
     MT --> M1[Inventario]
     MT --> M2[Compras]
+    MT --> M4[Producción]
+    MT --> M5[Conteo físico]
     MT --> M3[Reporte de la tienda]
     M --> U[Usuario]
     U --> U1[Mi cuenta]
@@ -103,6 +112,8 @@ flowchart LR
 | **Turno de caja** | Abrir con fondo, retiros e ingresos, corte X, arqueo y cierre Z | El suyo | El suyo y cierra los de su tienda |
 | **Facturas** | Consultar y reimprimir | Las suyas | Todas las de su tienda |
 | Mi tienda → **Inventario** | Existencias, mermas, ajustes y traslados | — | ✔ |
+| Mi tienda → **Producción** | Registrar tandas de salsas y masas | — | ✔ |
+| Mi tienda → **Conteo físico** | Contar y ajustar la existencia | — | ✔ |
 | Mi tienda → **Compras** | Recibir mercadería de proveedores | — | ✔ |
 | Mi tienda → **Reporte de la tienda** | Ventas, ticket, horas pico y diferencias de caja de su sucursal | — | ✔ |
 | Usuario → **Mi cuenta** | Cambiar su contraseña | ✔ | ✔ |
@@ -200,6 +211,5 @@ Ordenadas por el valor que aportan a la operación:
 3. **Bitácora de auditoría**: quién cambió qué en Configuración y en el catálogo, y cuándo.
 4. **Cajas con nombre e impresora**: hoy una caja es solo su punto de emisión.
 5. **Permisos por función**, para casos como "cajero que también recibe compras".
-6. **Recetas e insumos**: descontar pan, carne y queso en vez del producto terminado.
-7. **Metas por sucursal** en el tablero y comparación contra el período anterior.
-8. **Recuperación de contraseña por correo** y segundo factor para administradores.
+6. **Metas por sucursal** en el tablero y comparación contra el período anterior.
+7. **Recuperación de contraseña por correo** y segundo factor para administradores.

@@ -16,7 +16,7 @@ function unidades_json(): string
 /** Etiqueta de costo %: verde hasta la meta, amarilla hasta 5 puntos más, roja de ahí en adelante. */
 function pill_costo(float $costo, float $precioSinIsv, int $meta): string
 {
-    $pct = $precioSinIsv > 0 ? $costo / $precioSinIsv * 100 : 0;
+    $pct = $precioSinIsv > 0 ? round($costo / $precioSinIsv * 100, 1) : 0; // se compara lo mismo que se muestra
     return '<span class="pill ' . ($pct > $meta + 5 ? 'mal' : ($pct > $meta ? 'alerta' : 'ok')) . '">' . number_format($pct, 1) . ' %</span>';
 }
 

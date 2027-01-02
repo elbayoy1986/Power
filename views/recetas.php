@@ -106,7 +106,7 @@ $filtro = in_array($_GET['ver'] ?? '', ['con', 'sin'], true) ? $_GET['ver'] : 't
 $platos = array_values(array_filter($lista, fn ($p) => $p['tipo'] === 'VENTA'));
 $preps = array_values(array_filter($lista, fn ($p) => $p['tipo'] === 'PREPARACION'));
 $con = array_filter($platos, fn ($p) => $p['con_receta']);
-$pct = fn ($p) => $p['costo'] !== null && $p['precio_sin_isv'] > 0 ? $p['costo'] / $p['precio_sin_isv'] * 100 : null;
+$pct = fn ($p) => $p['costo'] !== null && $p['precio_sin_isv'] > 0 ? round($p['costo'] / $p['precio_sin_isv'] * 100, 1) : null;
 $caros = count(array_filter($con, fn ($p) => $pct($p) > $meta));
 $pocos = count(array_filter($con, fn ($p) => $p['alcanza'] !== null && $p['alcanza'] < 20));
 $st = $db->query("SELECT COUNT(*) FROM productos WHERE tipo = 'VENTA' AND activo = 1 AND controla_stock = 1");

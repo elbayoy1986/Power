@@ -7,7 +7,7 @@ Hecha en **PHP + MySQL** y responsive (pensada primero para el teléfono).
 📄 Propuesta completa y análisis de procesos: [`docs/PROPUESTA.md`](docs/PROPUESTA.md)
 🧭 Menú administrativo, menú de tienda y Configuración: [`docs/MENUS.md`](docs/MENUS.md)
 🏗️ Arquitectura, diagrama entidad-relación, flujos y seguridad: [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md)
-🍔 Recetas y costo de los platos (diseño, sin construir): [`docs/RECETAS.md`](docs/RECETAS.md)
+🍔 Recetas, ingredientes y costo de los platos: [`docs/RECETAS.md`](docs/RECETAS.md)
 📘 Manual interactivo (guías por rol, simulador de caja, validador de CAI, autoevaluación): [`docs/manual/manual.html`](docs/manual/manual.html)
 
 ![Arquitectura](docs/diagramas/1-arquitectura.png)
@@ -33,6 +33,12 @@ Hecha en **PHP + MySQL** y responsive (pensada primero para el teléfono).
 | Mesas de la sucursal | Dividir la cuenta | Cobrar |
 |---|---|---|
 | ![](docs/capturas/mesas.png) | ![](docs/capturas/movil-dividir-cuenta.png) | ![](docs/capturas/movil-cobrar-mesa.png) |
+
+### Recetas y costo de los platos
+
+| Recetas | Editor con costo al momento | Costo de la comida |
+|---|---|---|
+| ![](docs/capturas/recetas-lista.png) | ![](docs/capturas/recetas-editor.png) | ![](docs/capturas/recetas-tablero.png) |
 
 ## Instalación
 
@@ -70,6 +76,7 @@ DB_DSN='mysql:host=127.0.0.1;dbname=power_pos;charset=utf8mb4' DB_USER=root DB_P
 mysql -u root -p < database/migraciones/002_caja_compras_inventario.sql   # desde la versión 1
 mysql -u root -p < database/migraciones/003_configuracion.sql             # desde la versión 2
 mysql -u root -p < database/migraciones/004_mesas_cuentas.sql             # desde la versión 3
+mysql -u root -p < database/migraciones/005_recetas.sql                   # desde la versión 4
 ```
 
 ## Módulos
@@ -84,10 +91,15 @@ Hay dos menús: el **de tienda** (usuarios con sucursal asignada) y el **adminis
 | Facturas | Ambos | Todos | Consulta y reimpresión (el cajero ve las suyas) |
 | Mi cuenta | Ambos | Todos | Cambio de contraseña |
 | Inventario | Ambos | Gerentes y administrador | Existencias, mínimos, ajustes, mermas, traslados y kárdex |
-| Compras | Ambos | Gerentes y administrador | Proveedores, compras en borrador o recibidas, costo promedio |
+| Producción | Ambos | Gerentes y administrador | Tandas de salsas y masas: bajan ingredientes, sube la preparación |
+| Conteo físico | Ambos | Gerentes y administrador | Contar sin ver lo esperado, revisar diferencias en lempiras y ajustar |
+| Costo de la comida | Ambos | Gerentes y administrador | Costo % por plato, merma y faltantes |
+| Compras | Ambos | Gerentes y administrador | Proveedores, compras por caja o libra, en borrador o recibidas, costo promedio |
 | Tablero / Reporte de la tienda | Ambos | Gerentes y administrador | KPIs, compras, diferencias de caja, ranking y alertas de CAI |
-| Productos | Administrativo | Oficina central | Alta, edición y carga masiva CSV |
-| Combos | Administrativo | Oficina central | Grupos de selección (mín./máx.), recargos y opción por defecto |
+| Productos | Administrativo | Oficina central | Alta, edición, qué baja al vender y carga masiva CSV |
+| Recetas | Administrativo | Oficina central | Qué lleva cada plato, cuánto cuesta y para cuántos alcanza |
+| Ingredientes | Administrativo | Oficina central | Qué se compra, cómo viene y su mínimo |
+| Combos | Administrativo | Oficina central | Grupos de selección (mín./máx.), recargos, opción por defecto y costo |
 | Promociones | Administrativo | Oficina central | Mix & match, NxM, %, compra X lleva Y, por día, hora y sucursal |
 | Configuración | Administrativo | Administrador | Empresa, sucursales, CAI por caja, usuarios, descuentos de ley, categorías, proveedores y parámetros |
 

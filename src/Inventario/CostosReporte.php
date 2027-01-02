@@ -25,7 +25,7 @@ final class CostosReporte
         $filas = $this->consulta('SELECT MAX(l.descripcion) AS nombre, SUM(l.cantidad) AS unidades, SUM(' . self::SIN_ISV . ') AS venta, SUM(l.costo) AS costo
             FROM venta_lineas l JOIN ventas v ON v.id = l.venta_id WHERE v.estado = \'EMITIDA\' AND l.costo > 0 AND ', 'v', $tiendaId, $desde, $hasta, 'GROUP BY l.tipo, l.producto_id, l.combo_id');
         $r = array_map(fn ($f) => ['nombre' => $f['nombre'], 'unidades' => (int) $f['unidades'], 'venta' => (float) $f['venta'], 'costo' => (int) $f['costo'],
-            'pct' => $f['venta'] > 0 ? $f['costo'] / $f['venta'] * 100 : 100.0, 'queda' => $f['venta'] - $f['costo']], $filas);
+            'pct' => $f['venta'] > 0 ? round($f['costo'] / $f['venta'] * 100, 1) : 100.0, 'queda' => $f['venta'] - $f['costo']], $filas);
         usort($r, fn ($a, $b) => $b['pct'] <=> $a['pct']);
         return $r;
     }

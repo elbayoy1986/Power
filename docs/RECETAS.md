@@ -1,12 +1,25 @@
-# Power POS — Recetas y costo de los platos (diseño)
+# Power POS — Recetas y costo de los platos
 
-> **Estado: diseño, sin construir.** El sistema actual no cambia. Los costos de los ejemplos son ficticios.
->
-> - Pantallas navegables: [`recetas/vistas.html`](recetas/vistas.html) (ábralo en el navegador)
-> - Migración propuesta: [`recetas/005_recetas.sql`](recetas/005_recetas.sql) (no la aplique todavía)
-> - Datos de ejemplo: [`recetas/datos.js`](recetas/datos.js)
+Cada venta baja lo que lleva el plato (el pan, la carne y el queso), no "1 Hamburguesa Clásica". Así el restaurante sabe cuánta carne le queda, cuánto le cuesta cada plato y cuánto material se pierde.
 
-Hoy cada venta baja el producto terminado: "1 Hamburguesa Clásica". Con recetas baja lo que lleva adentro: el pan, la carne y el queso. Así el restaurante sabe cuánta carne le queda, cuánto le cuesta cada plato y cuánto material se pierde.
+Los costos de los ejemplos son ficticios.
+
+| Recetas | Costo de la comida |
+|---|---|
+| ![Recetas](capturas/recetas-lista.png) | ![Costo de la comida](capturas/recetas-tablero.png) |
+
+## Primeros pasos
+
+Puede probarlo en diez minutos con los datos de ejemplo. Entre como `admin@power.hn`.
+
+1. **Abastecimiento → Ingredientes → Cargar desde Excel:** elija `docs/ejemplos/ingredientes.csv`. Entran 18 ingredientes y una salsa, con cómo se compran y cuánto cuestan.
+2. **Catálogo → Recetas → Cargar recetas desde Excel:** elija `docs/ejemplos/recetas.csv`. Ocho platos y la salsa quedan con receta, y los platos dejan de llevar existencia.
+3. Abra **Hamburguesa Clásica**: cuesta L 37.65. Cambie la carne de 4 a 8 oz y vea subir el costo a L 61.40.
+4. **Catálogo → Combos:** cree "Combo 6 Alitas" con tres grupos: Alitas, Acompañante y Bebida. La tarjeta muestra que cuesta L 47.20.
+5. **Abastecimiento → Compras:** 2 × Caja 24 lb de carne. Entran 48 lb a L 95.00 la libra.
+6. Venda una hamburguesa y abra **Inventario → Carne molida**: bajaron 0.25 lb con el número de la factura.
+
+Con el menú real, el orden es el mismo: primero los ingredientes, luego las recetas y al final un conteo físico para fijar la existencia inicial. Un plato sin receta se vende igual y queda marcado "Sin receta".
 
 ## 1. Cómo funciona
 
@@ -15,7 +28,8 @@ Ingredientes y preparaciones son filas de `productos`. Por eso compras, traslado
 | Qué es | Ejemplo | `tipo` | `controla_stock` | Al vender |
 |---|---|---|---|---|
 | Plato con receta | Hamburguesa Clásica | VENTA | 0 | Bajan sus ingredientes |
-| Se vende como se compra | Cerveza, agua | VENTA | 1 | Baja él mismo, como hoy |
+| Se vende como se compra | Cerveza, agua | VENTA | 1 | Baja él mismo |
+| Cargo sin material | Servicio a domicilio | VENTA | 0, con `sin_material` = 1 | No baja nada y no pide receta |
 | Ingrediente | Carne molida, pan | INGREDIENTE | 1 | No se vende |
 | Preparación | Salsa de la casa | PREPARACION | 1 | No se vende; sube con cada tanda |
 
@@ -39,7 +53,7 @@ flowchart LR
 
 ### Pasar un plato a receta
 
-En *Productos → Editar*, la casilla "Controla inventario" se cambia por la pregunta **Al vender**: baja este producto, baja su receta o no baja nada.
+En *Productos → Editar*, la pregunta **Al vender** tiene tres respuestas: baja este producto, baja su receta o no baja nada.
 
 Al elegir "Baja su receta":
 
@@ -50,7 +64,7 @@ Al elegir "Baja su receta":
 
 ### Combos
 
-Un combo no lleva receta. Baja la de cada opción que el cliente eligió, igual que hoy baja cada componente.
+Un combo no lleva receta. Baja la de cada opción que el cliente eligió. Por eso el combo debe tener un grupo para cada parte, también la que no se elige: si las alitas no están en un grupo, no bajan. Un grupo con un solo producto y mínimo 1 ya sale elegido en la caja.
 
 | Combo 6 Alitas · L 185.00 | Baja | Costo |
 |---|---|---|
@@ -101,6 +115,8 @@ erDiagram
         enum unidad_base "NUEVO: UNIDAD, G, ML"
         varchar unidad_ver "NUEVO: lb, oz, u"
         bool controla_stock
+        bool sin_material "NUEVO: no baja nada"
+        int categoria_id "CAMBIA: NULL en ingredientes"
     }
     recetas {
         int producto_id PK
@@ -184,12 +200,12 @@ sequenceDiagram
     participant B as Base de datos
     C->>F: Cobrar
     F->>B: Inicia transacción y toma el número de CAI
-    F->>R: consumo(productos y opciones de combos)
+    F->>R: material(productos y opciones de combos)
     R->>B: Lee recetas y costos
     R-->>F: Ingredientes sumados y costo de cada línea
     F->>B: Guarda la venta y sus líneas con costo
+    F->>I: descontar(ingredientes de toda la factura)
     loop Cada ingrediente, de menor a mayor id
-        F->>I: registrarVenta(ingrediente, cantidad)
         I->>B: Baja existencia y anota el kárdex
     end
     F->>B: Confirma todo junto
@@ -197,7 +213,7 @@ sequenceDiagram
 ```
 
 - **Mismo orden siempre:** dos cajas que venden hamburguesas a la vez no se bloquean entre sí.
-- **Si falta material, la venta no se detiene** (como hoy, porque el plato ya se entregó). La existencia queda negativa y aparece en "Reponer".
+- **Si falta material, la venta no se detiene**, porque el plato ya se entregó. La existencia queda negativa y aparece en "Reponer".
 
 ## 5. Plato quitado de la mesa
 
@@ -216,51 +232,70 @@ Al cancelar la cuenta completa se hace la misma pregunta una sola vez para todo 
 
 ## 6. Pantallas
 
-| # | Pantalla | Quién | Qué cambia |
+| Pantalla | Dónde | Quién | Para qué |
 |---|---|---|---|
-| 1 | Recetas | Oficina central | Nueva: costo, costo % y para cuántos alcanza |
-| 2 | Editor de receta | Oficina central | Nueva: ingredientes, merma al limpiar, copiar de otra |
-| 3 | Ingredientes | Oficina central | Nueva: presentaciones y carga desde Excel |
-| 4 | Producción | Gerente de tienda | Nueva: registrar tandas |
-| 5 | Compras | Gerente de tienda | Columna Presentación |
-| 6 | Mesas | Todos | "¿Ya se preparó?" al quitar o cancelar |
-| 7 | Conteo físico | Gerente de tienda | Nueva: no muestra lo esperado hasta escribir lo contado |
-| 8 | Producto | Oficina central | Pregunta "Al vender" |
-| 9 | Combos | Oficina central | Costo del combo; editar un combo existente |
-| 10 | Tablero | Gerente y administrador | Costo %, merma y faltantes |
+| Recetas | Catálogo | Oficina central | Costo, costo % y para cuántos alcanza. Editor con costo al momento, copia de otra receta y carga desde Excel |
+| Productos | Catálogo | Oficina central | Pregunta "Al vender" y, si se compra por caja, cuánto trae |
+| Combos | Catálogo | Oficina central | Crear y editar. Muestra cuánto cuesta y qué baja |
+| Ingredientes | Abastecimiento | Oficina central | Qué se compra, cómo viene y el mínimo. Carga desde Excel |
+| Compras | Abastecimiento / Mi tienda | Gerente y central | Se compra por presentación: "Entran 48 lb a L 95.00 / lb" |
+| Producción | Abastecimiento / Mi tienda | Gerente y central | Registrar tandas: bajan los ingredientes y sube la preparación |
+| Inventario | Abastecimiento / Mi tienda | Gerente y central | Existencias en libras, onzas o unidades. Merma de un ingrediente o de un plato |
+| Conteo físico | Abastecimiento / Mi tienda | Gerente y central | Se escribe lo que hay sin ver lo esperado; luego se revisa y se cierra |
+| Costo de la comida | Tablero / Reporte de la tienda | Gerente y central | Costo %, merma y faltantes del período |
+| Mesas | Ambos menús | Todos | "¿Ya se preparó o se sirvió?" al quitar un plato o cancelar. El cajero no ve costos |
 
-La meta de costo (35 % en los ejemplos) será un parámetro más en *Configuración → Parámetros*.
+La meta de costo es un parámetro (35 % al instalar): *Configuración → Parámetros*.
 
-| Recetas | Editor | Mesas en celular |
+| Editor | Compra por caja | Conteo |
 |---|---|---|
-| ![Recetas](capturas/recetas-lista.png) | ![Editor](capturas/recetas-editor.png) | ![Mesas](capturas/recetas-movil-mesas.png) |
+| ![Editor](capturas/recetas-editor.png) | ![Compra](capturas/recetas-compras.png) | ![Conteo](capturas/recetas-conteo.png) |
 
-## 7. Errores que el diseño evita
+| Editor en celular | Quitar un plato | Conteo en celular |
+|---|---|---|
+| ![Editor](capturas/recetas-movil-editor.png) | ![Quitar](capturas/recetas-movil-mesas.png) | ![Conteo](capturas/recetas-movil-conteo.png) |
+
+### Conteo físico
+
+- Nadie ve la existencia del sistema mientras cuenta, para que no "cuadre" a la fuerza.
+- Lo que se deja vacío no cambia.
+- Lo escrito se guarda en el aparato por si se apaga.
+- Al cerrar se aplica la diferencia que se revisó. Si se vendió algo entre la revisión y el cierre, esa venta no se pierde.
+
+## 7. Errores que el sistema evita
 
 | Situación | Qué hace |
 |---|---|
-| Se vuelve a importar el menú desde Excel sin la columna `controla_stock` | Conserva "Baja su receta". Hoy `ProductosService::normalizar()` pondría 1 y la receta dejaría de usarse |
+| Se vuelve a importar el menú desde Excel sin la columna `controla_stock` | Conserva "Baja su receta" |
+| El Excel del menú trae `controla_stock` = 1 en un plato que ya tiene receta | La receta se conserva. Para volver a la existencia se cambia en Productos |
 | La salsa A lleva B, y B lleva A | Se rechaza al guardar |
 | El mismo ingrediente dos veces en una receta | Se rechaza al guardar (también lo impide la base) |
-| Se borra un ingrediente en uso | La base lo impide |
+| Se desactiva o se borra algo que es ingrediente de un plato | Se rechaza y dice de cuáles platos |
+| Se intenta comprar un plato con receta | Se rechaza: se compran sus ingredientes |
+| Un grupo de cajas cobra a la vez | Los ingredientes se bloquean siempre en el mismo orden |
 | Plato sin receta | Se vende igual, queda marcado y no entra en el costo % |
 | Un ingrediente aparece en la caja | No puede: caja, combos y promociones solo leen `tipo = 'VENTA'` |
 
-## 8. Construcción por fases
+## 8. Actualizar una instalación que ya existe
 
-| Fase | Qué queda funcionando | Archivos principales |
-|---|---|---|
-| 1 | Ingredientes, presentaciones y compras | migración, `schema.sql`, `seed.sql`, `local/preparar.php`, `InventarioService`, `ComprasService`, `views/compras.php` |
-| 2 | Recetas, "Al vender", descuento al cobrar, costo y edición de combos | `RecetasService` (nuevo), `FacturacionService`, `CatalogoRepository`, `ProductosService`, `views/productos.php`, `views/combos.php`, `views/promociones.php` |
-| 3 | Producción y merma al quitar platos | `CuentasService`, `public/api.php`, `public/assets/pos.js` |
-| 4 | Conteo físico y tablero de costos | `views/inventario.php`, `views/erp.php` |
+Haga un respaldo. Luego reemplace la carpeta y abra `iniciar.bat` (o `./iniciar.sh`): aplica [`005_recetas.sql`](../database/migraciones/005_recetas.sql) una sola vez. Si se corta a la mitad, al volver a abrirlo continúa.
 
-Fuera de este diseño: extras ("extra queso", "sin carne"), comanda de cocina y notas de crédito.
+Nada cambia al actualizar: los productos siguen bajando como antes hasta que usted les escriba una receta.
 
 ## 9. Qué se comprobó
 
-La migración se aplicó sobre copias desechables con ventas, compras y mesas en **MariaDB 10.4.32** (la de XAMPP), **MariaDB 10.11.14** y **MySQL 8.0.46**:
+En **MariaDB 10.4.32** (la de XAMPP), **MariaDB 10.11.14** y **MySQL 8.0.46**:
 
-- Los 2,822 datos existentes quedaron iguales.
-- Las 95 pruebas de integración del sistema actual pasan también sobre la base migrada.
-- Los costos, el combo de 6 alitas y el descuento de 12 oz de carne por 3 hamburguesas dieron los valores de este documento.
+- 125 pruebas de integración, 30 de ellas de recetas.
+- Actualizar una base con ventas, compras y mesas: ningún dato anterior cambió y las tablas quedaron iguales a las de una instalación nueva.
+- Cuatro cajas cobrando 60 facturas a la vez con los mismos ingredientes: sin choques, y la carne y el pan bajaron exacto.
+
+En el navegador se recorrió todo el proceso, de la carga en Excel al tablero de costos, y 16 pantallas de 390 a 1280 px de ancho.
+
+## 10. Lo que falta
+
+- Extras en la caja ("extra queso", "sin carne").
+- Comanda a la impresora de cocina.
+- Notas de crédito que devuelvan el material.
+
+El diseño original navegable está en [`recetas/vistas.html`](recetas/vistas.html).

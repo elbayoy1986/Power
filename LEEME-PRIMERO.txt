@@ -34,6 +34,25 @@ docs/ejemplos/menu_restaurante.csv  (94 platos y bebidas de ejemplo).
 Para el menu real del cliente, copie ese archivo y cambie las filas en Excel.
 
 
+RECETAS: QUE BAJE LA CARNE Y NO "1 HAMBURGUESA"
+---------------------------------------------
+Como administrador, en este orden:
+1. Abastecimiento > Ingredientes > Cargar desde Excel:
+   docs/ejemplos/ingredientes.csv
+2. Catalogo > Recetas > Cargar recetas desde Excel:
+   docs/ejemplos/recetas.csv
+Abra "Hamburguesa Clasica" y vera cuanto cuesta. Explicacion completa en
+docs/RECETAS.md
+
+
+SI YA TENIA UNA VERSION ANTERIOR
+--------------------------------
+Haga una copia de la base (phpMyAdmin > power_pos > Exportar). Descomprima la
+carpeta nueva y abra iniciar.bat desde ella: la base se actualiza sola y
+conserva sus ventas, productos y usuarios. Si habia creado config/config.php,
+copielo a la carpeta nueva.
+
+
 SI ALGO FALLA
 -------------
 "MySQL no esta encendido"  Abra el Panel de Control de XAMPP y presione
