@@ -1,14 +1,17 @@
 /* Textos, precios y dibujos de los PDF por tipo de restaurante. Las cifras de costo salen de demo/cifras.json. */
 const CONTACTO = { whatsapp: '' }; // con código de país y sin espacios, por ejemplo 50499998888
-const PRECIO = { // al mes y con ISV incluido; "inst" se paga una sola vez
-  mostrador: { nombre: 'Mostrador', mes: 950, inst: 3500, nota: 'una caja, sin mesas' },
-  mesas: { nombre: 'Mesas', mes: 1150, inst: 4750, nota: 'meseros con celular' },
-  cocina: { nombre: 'Mesas y cocina', mes: 1450, inst: 4750, nota: 'en desarrollo' },
-  recetas: { nombre: 'Recetas', mes: 300, inst: 1500, nota: 'en cualquier plan' },
+/* Un solo plan para todos, con mesas incluidas, y módulos que se suman. Así nadie tiene un plan más barato al cual cambiarse.
+   Al mes y con ISV incluido; "inst" se paga una sola vez. */
+const PRECIO = {
+  mes: 1150, inst: 4750, sucursal: 900,
+  modulos: [
+    { id: 'recetas', nombre: 'Recetas', mes: 300, trae: 'El costo de cada plato, lo que baja del inventario, merma y conteo.', inst: 'Armar hasta 30 recetas', instL: 1500 },
+    { id: 'cocina', nombre: 'Cocina', mes: 300, trae: 'El pedido sale impreso en la cocina. Incluye notas de crédito.', desarrollo: true },
+  ],
 };
 const TIPOS = {
   'comida-rapida': {
-    archivo: 'PowerPOS-comida-rapida', para: 'Para comida rápida', plan: 'mostrador', su: 'su negocio',
+    archivo: 'PowerPOS-comida-rapida', para: 'Para comida rápida', su: 'su negocio',
     color: { portada: '#cf3418', sobre: '#fff', acento: '#ffc247', papel: '#fbf3e4', oscuro: '#211a15', fuerte: '#c22f14' },
     titulo: ['¿Cuánto gana', 'en cada', 'hamburguesa?'], bajada: 'Cobre rápido, facture con CAI y sepa cuánto le deja cada plato.',
     dia: [
@@ -22,7 +25,7 @@ const TIPOS = {
     clave: ['combos', 'promos', 'ley', 'caja', 'costo', 'alcanza'],
   },
   restaurante: {
-    archivo: 'PowerPOS-restaurante', para: 'Para restaurantes con mesas', plan: 'mesas', su: 'su restaurante',
+    archivo: 'PowerPOS-restaurante', para: 'Para restaurantes con mesas', su: 'su restaurante',
     color: { portada: '#1f3f86', sobre: '#fff', acento: '#ffc64a', papel: '#f6f1e6', oscuro: '#14264f', fuerte: '#1f3f86' },
     titulo: ['¿Ya pagó', 'la Mesa 3?'], bajada: 'El mesero toma el pedido en el celular y usted ve qué debe cada mesa.',
     dia: [
@@ -36,7 +39,7 @@ const TIPOS = {
     clave: ['mesas', 'dividir', 'quitar', 'ley', 'costo', 'merma'],
   },
   pizzeria: {
-    archivo: 'PowerPOS-pizzeria', para: 'Para pizzerías', plan: 'mesas', su: 'su pizzería',
+    archivo: 'PowerPOS-pizzeria', para: 'Para pizzerías', su: 'su pizzería',
     color: { portada: '#17603d', sobre: '#fff', acento: '#ffcf4d', papel: '#f8f3e4', oscuro: '#0f3d27', fuerte: '#17603d' },
     titulo: ['¿Cuánto queso', 'se va en', 'cada pizza?'], bajada: 'Mitad y mitad, pedidos para llevar y el costo de cada pizza, en un solo sistema.',
     dia: [
@@ -50,7 +53,7 @@ const TIPOS = {
     clave: ['combos', 'llevar', 'tandas', 'conteo', 'costo', 'alcanza'],
   },
   cafeteria: {
-    archivo: 'PowerPOS-cafeteria', para: 'Para cafeterías', plan: 'mostrador', su: 'su cafetería',
+    archivo: 'PowerPOS-cafeteria', para: 'Para cafeterías', su: 'su cafetería',
     color: { portada: '#ecd8ba', sobre: '#2f1b12', acento: '#d4572d', papel: '#fbf5ea', oscuro: '#64402a', fuerte: '#b0431d', acento2: '#ffb48f' },
     titulo: ['¿Cuántas tazas', 'salen de', 'una libra?'], bajada: 'Con 18 gramos por taza, 25. El sistema lleva esa cuenta por usted.',
     dia: [
@@ -64,7 +67,7 @@ const TIPOS = {
     clave: ['promos', 'cai', 'horas', 'costo', 'alcanza', 'merma'],
   },
   bar: {
-    archivo: 'PowerPOS-bar', para: 'Para bares', plan: 'mesas', su: 'su bar',
+    archivo: 'PowerPOS-bar', para: 'Para bares', su: 'su bar',
     color: { portada: '#15130f', sobre: '#fff', acento: '#ffb020', papel: '#f5f1e6', oscuro: '#15130f', fuerte: '#a85f00' },
     titulo: ['¿Se cobró', 'todo lo que', 'se sirvió?'], bajada: 'Cuentas abiertas por mesa, rondas desde el celular y botellas contadas.',
     dia: [
@@ -81,7 +84,7 @@ const TIPOS = {
 const OPCIONES = [
   ['Vender', '', [['combos', 'Combos con opciones y recargos'], ['promos', 'Promociones por día y hora'], ['ley', 'Descuentos de tercera edad, cuarta edad y discapacidad'], ['pago', 'Efectivo, tarjeta y transferencia'], ['cai', 'Factura con CAI y RTN'], ['isv', 'ISV de 15 %, 18 % y exento'], ['aviso', 'Aviso antes de vencer el CAI']]],
   ['Controlar', '', [['caja', 'Apertura y cierre de caja'], ['permisos', 'Usuarios con sus permisos'], ['horas', 'Ventas por día, hora y producto'], ['compras', 'Compras por caja o por libra'], ['minimos', 'Aviso de lo que falta comprar'], ['excel', 'Menú cargado desde Excel']]],
-  ['Atender mesas', 'Plan Mesas', [['mesas', 'Cuenta abierta por mesa, desde el celular'], ['dividir', 'Cuentas separadas o en partes iguales'], ['mover', 'Mover de mesa y unir cuentas'], ['llevar', 'Pedidos para llevar, con nombre'], ['quitar', 'Quién quitó un plato y por qué']]],
+  ['Atender mesas', '', [['mesas', 'Cuenta abierta por mesa, desde el celular'], ['dividir', 'Cuentas separadas o en partes iguales'], ['mover', 'Mover de mesa y unir cuentas'], ['llevar', 'Pedidos para llevar, con nombre'], ['quitar', 'Quién quitó un plato y por qué']]],
   ['Cuidar la comida', 'Recetas', [['costo', 'Costo y ganancia de cada plato y combo'], ['baja', 'Cada venta baja sus ingredientes'], ['alcanza', 'Para cuántos platos alcanza lo que hay'], ['tandas', 'Tandas de salsa, masa o mezcla'], ['merma', 'Merma con motivo y costo'], ['conteo', 'Conteo físico con la diferencia en lempiras']]],
 ];
 

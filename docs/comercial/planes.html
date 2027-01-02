@@ -50,9 +50,9 @@ h1.g,h2.g,.h1,.h2{white-space:pre}h2.g,.h2{font-size:60px}.ind{position:absolute
 .tira hr{border:0;border-top:2px dashed #b9afa3;margin:10px 0}
 .tot{display:flex;justify-content:space-between;align-items:flex-end;padding-top:4px}.tot b{font-weight:800;line-height:1.2}.tot .g{font-size:78px;line-height:.8;white-space:nowrap}
 .tira small{display:block;font-size:13.2px;line-height:1.35;color:#5b5148;letter-spacing:-.02em}
-.lista{margin-top:14px;font-size:15.5px}.lista .l{border-bottom:1px solid #0000002b;padding:6px 0}.cafeteria .lista .l{border-color:#ffffff66}.lista .l.si{font-weight:800}
-.precio .pie{margin-top:12px;font-size:14.8px;line-height:1.36}
-.precio .btn{background:#231a14;color:#fff;margin-top:14px;font-size:18px}.precio .btn.sin{background:none;color:inherit;border:2px solid currentColor;font-size:16.5px}
+.sumar{margin-top:10px}.sumar>.g{font-size:30px}.mod{display:grid;grid-template-columns:1fr auto;gap:2px 12px;border-top:2px solid currentColor;padding:7px 0 4px;margin-top:5px}.mod b{font-weight:800;font-size:17px}.mod i{font-style:normal;font-weight:600;font-size:14.5px}.mod p{grid-column:1/3;font-size:15px;line-height:1.32}
+.precio .pie{margin-top:7px;font-size:14.4px;line-height:1.32}
+.precio .btn{background:#231a14;color:#fff;margin-top:10px;font-size:18px}.precio .btn.sin{background:none;color:inherit;border:2px solid currentColor;font-size:16.5px}
 </style></head><body><script src="tipos.js"></script><script>
 function armar(tipo, cifras) {
   const t = TIPOS[tipo], c = { ...cifras[tipo] }, dib = DIBUJOS[tipo], L = (n) => 'L ' + n.toLocaleString('en-US'), L2 = (n) => 'L ' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -65,7 +65,7 @@ function armar(tipo, cifras) {
   // Las cifras ya redondeadas deben sumar exacto el precio que paga el cliente
   c.costo = Object.values(c.partes).reduce((s, x) => s + x.costo, 0); const isv = +(c.precio - c.sin_isv).toFixed(2); c.queda = c.precio - isv - c.costo; const caro = Object.values(c.partes).reduce((a, b) => b.costo > a.costo ? b : a);
   const [sku, que, mas, por, div] = t.sube, onzas = parseFloat(c.partes[sku].cantidad), menos = mas * onzas / div;
-  const plan = PRECIO[t.plan], rec = PRECIO.recetas, mes = plan.mes + rec.mes, veces = Math.ceil(mes / c.queda);
+  const mes = PRECIO.mes + PRECIO.modulos[0].mes, veces = Math.ceil(mes / c.queda);
   const an = Math.min(324, Math.floor((600 - 20 * (t.vistas.length - 1)) * 390 / t.vistas.reduce((s, v) => s + ALTOS[v[0]], 0)));
   const arm = dib.armado, vb = arm.caja.split(' ').map(Number);
   const dibujoPortada = `<svg viewBox="${arm.caja}" aria-hidden="true">${arm.libre || arm.orden.map(([i, dy]) => `<g transform="translate(0 ${dy})">${dib.partes[i][2]}</g>`).join('')}</svg>`;
@@ -82,11 +82,11 @@ function armar(tipo, cifras) {
       <p class="nota">Si ${que} sube ${L(mas)} ${por}, cada ${t.unidad[0]} le deja <b>${L2(menos)}</b> menos. Con Recetas lo ve el día que registra la compra. Con lo que queda se pagan planilla, renta y luz. <span style="opacity:.8">Costos de ejemplo.</span></p>`),
     pag('opciones', '', `<h2 class="g">Todo lo que trae</h2><p class="leyenda"><b>En negrita,</b> lo que más usará ${t.su}.</p><div class="ops">${OPCIONES.map(([h, n, l]) => `<section><h3 class="g">${h}${n ? `<small>${n}</small>` : ''}</h3><ul>${l.map(([k, x]) => `<li${t.clave.includes(k) ? ' class="k"' : ''}>${x}</li>`).join('')}</ul></section>`).join('')}</div>
       <p class="camino"><b>En camino:</b> impresora en la cocina, notas de crédito y extras como “sin cebolla”. No se cobran hasta que estén instalados.</p>`),
-    pag('precio', 'precio', `<h2 class="g">Su plan</h2><div class="tira"><div class="l"><span>Plan ${plan.nombre}</span><span>${L2(plan.mes)}</span></div><div class="l"><span>Recetas</span><span>${L2(rec.mes)}</span></div><hr>
-        <div class="tot"><b>TOTAL<br>AL MES</b><span class="g">${L(mes)}</span></div><hr><small>Es lo que dejan ${veces} ${t.unidad[1]} al mes, ya pagado el material (costos de ejemplo).</small><hr>
-        <div class="l"><span>Instalación, una sola vez</span><span>${L2(plan.inst)}</span></div><div class="l"><span>Armar hasta 30 recetas</span><span>${L2(rec.inst)}</span></div></div>
-      <div class="lista">${Object.values(PRECIO).map((x) => `<div class="l${x === plan || x === rec ? ' si' : ''}"><span>${x.nombre}, ${x.nota}</span><span>${x === rec ? '+ ' : ''}${L(x.mes)} al mes</span></div>`).join('')}</div>
-      <p class="pie">Precios con ISV. La instalación incluye hasta 100 productos, su CAI y la capacitación. La mensualidad incluye soporte y actualizaciones. Usted pone la computadora con Windows, el WiFi y la impresora de recibos.</p>
+    pag('precio', 'precio', `<h2 class="g">Un solo plan</h2><div class="tira"><div class="l"><span>Caja, mesas y facturas con CAI</span><span>✓</span></div><div class="l"><span>Combos, compras e inventario</span><span>✓</span></div><div class="l"><span>Cajas, celulares y usuarios</span><span>sin límite</span></div><hr>
+        <div class="tot"><b>AL MES</b><span class="g">${L(PRECIO.mes)}</span></div><hr><div class="l"><span>Instalación, una sola vez</span><span>${L2(PRECIO.inst)}</span></div></div>
+      <div class="sumar"><div class="g">Súmele lo que necesite</div>${PRECIO.modulos.map((m) => `<div class="mod"><b>${m.nombre}${m.desarrollo ? ' <i>en desarrollo</i>' : ''}</b><b>+ ${L(m.mes)} al mes</b><p>${m.trae}${m.inst ? ` ${m.inst}: ${L(m.instL)}, una vez.` : ' Se paga desde que quede instalado.'}</p></div>`).join('')}</div>
+      <p class="pie">Con Recetas son ${L(mes)} al mes: lo que dejan ${veces} ${t.unidad[1]}, ya pagado el material. Otra sucursal: ${L(PRECIO.sucursal)} al mes.</p>
+      <p class="pie">Precios con ISV. La instalación incluye hasta 100 productos, su CAI y la capacitación. La mensualidad incluye soporte y actualizaciones. Usted pone la computadora con Windows, el WiFi y la impresora.</p>
       ${wa ? `<a class="btn" href="${wa}">Quiero verlo con mi menú</a>` : '<p class="btn sin">Responda el mensaje donde recibió este PDF</p>'}`),
   ].join('')
     // Los títulos de varias líneas llevan una copia en una sola línea para el índice del PDF

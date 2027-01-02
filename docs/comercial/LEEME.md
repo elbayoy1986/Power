@@ -4,7 +4,7 @@ Un PDF de seis páginas por tipo de restaurante: `PowerPOS-comida-rapida.pdf`, `
 
 | Qué quiere cambiar | Dónde |
 |---|---|
-| Precios, textos y número de WhatsApp | `tipos.js` |
+| Precios, textos y número de WhatsApp | `tipos.js` (un solo plan con mesas incluidas, más módulos) |
 | Menú, recetas y costos de ejemplo | `demo/negocios.php` |
 | Diseño | `planes.html` |
 
