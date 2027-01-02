@@ -25,13 +25,13 @@ ALTER TABLE productos
 
 -- Un gramo de sal cuesta 1.76 centavos: con enteros se guardaría 2 (13 % de error)
 ALTER TABLE inventario
-  MODIFY costo_promedio DECIMAL(14,4) UNSIGNED NOT NULL DEFAULT 0
+  MODIFY costo_promedio DECIMAL(16,6) UNSIGNED NOT NULL DEFAULT 0
     COMMENT 'Centavos por unidad base, promedio ponderado SIN ISV';
 
 ALTER TABLE inventario_movimientos
   MODIFY tipo ENUM('VENTA','COMPRA','ENTRADA','AJUSTE','TRASLADO_SALIDA','TRASLADO_ENTRADA','MERMA',
                    'PRODUCCION_SALIDA','PRODUCCION_ENTRADA') NOT NULL,
-  MODIFY costo_unitario DECIMAL(14,4) UNSIGNED NULL COMMENT 'Centavos por unidad base, sin ISV',
+  MODIFY costo_unitario DECIMAL(16,6) UNSIGNED NULL COMMENT 'Centavos por unidad base, sin ISV',
   ADD INDEX idx_mov_kardex (tienda_id, producto_id, id);
 
 ALTER TABLE venta_lineas

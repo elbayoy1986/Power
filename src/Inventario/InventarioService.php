@@ -90,8 +90,8 @@ final class InventarioService
         $fila = $this->bloquear($tiendaId, $productoId);
         $exist = (float) $fila['existencia'];
         $nuevoCosto = $exist > 0
-            ? round(($exist * (float) $fila['costo_promedio'] + $cantidad * $costo) / ($exist + $cantidad), 4)
-            : round($costo, 4);
+            ? round(($exist * (float) $fila['costo_promedio'] + $cantidad * $costo) / ($exist + $cantidad), 6)
+            : round($costo, 6);
         $this->db->prepare('UPDATE inventario SET existencia = existencia + ?, costo_promedio = ? WHERE tienda_id = ? AND producto_id = ?')
             ->execute([$cantidad, $nuevoCosto, $tiendaId, $productoId]);
         $this->registrar($tiendaId, $productoId, $tipo, $cantidad, $ref, $usuarioId, $costo, null);

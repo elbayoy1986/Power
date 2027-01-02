@@ -52,7 +52,7 @@ require __DIR__ . '/_layout.php';
 layout_inicio('Ingredientes', 'ingredientes', $db);
 ?>
 <h1>Ingredientes</h1>
-<div class="columnas">
+<div class="columnas ancha">
   <section>
     <form method="get" class="fila buscar">
       <input type="hidden" name="p" value="ingredientes">
@@ -67,9 +67,9 @@ layout_inicio('Ingredientes', 'ingredientes', $db);
           <td class="titulo"><a href="index.php?p=ingredientes&editar=<?= (int) $i['id'] ?>#form-ing"><b><?= e($i['nombre']) ?></b></a> <small class="tenue mono"><?= e($i['sku']) ?></small></td>
           <td data-l="Se compra como"><span><?php if ($i['tipo'] === 'PREPARACION'): ?><a href="index.php?p=recetas&id=<?= (int) $i['id'] ?>">Se prepara aquí: ver receta</a>
             <?php else: ?><?= e(implode(', ', array_column($i['presentaciones'], 'nombre')) ?: 'Por ' . Unidades::TODAS[$i['unidad_ver']][2]) ?><?php endif; ?></span></td>
-          <td class="num" data-l="Costo"><?= $i['costo'] === null ? '<span class="pill alerta">Sin costo</span>' : lps($i['costo'] * Unidades::factor($i['unidad_ver'])) . ' / ' . e($i['unidad_ver']) ?></td>
+          <td class="num" data-l="Costo"><?= $i['costo'] === null ? '<span class="pill alerta">' . ($i['tipo'] === 'PREPARACION' ? 'Falta su receta' : 'Sin costo') . '</span>' : lps($i['costo'] * Unidades::factor($i['unidad_ver'])) . ' / ' . e($i['unidad_ver']) ?></td>
           <td class="num" data-l="Mínimo"><?= e(Unidades::fmt($i['minimo'] ?? 0, $i['unidad_ver'])) ?></td>
-          <td class="num" data-l=""><form method="post" class="en-linea"><input type="hidden" name="csrf" value="<?= e(Auth::csrf()) ?>">
+          <td class="num botones" data-l=""><form method="post" class="en-linea"><input type="hidden" name="csrf" value="<?= e(Auth::csrf()) ?>">
             <button class="btn texto" name="alternar" value="<?= (int) $i['id'] ?>"><?= $i['activo'] ? 'Desactivar' : 'Activar' ?></button></form></td>
         </tr>
       <?php endforeach; ?>

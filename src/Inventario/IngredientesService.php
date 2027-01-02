@@ -164,7 +164,7 @@ final class IngredientesService
         if ($centavos <= 0) {
             throw new DomainException('El precio de compra debe ser mayor que cero.');
         }
-        $this->db->prepare('UPDATE inventario SET costo_promedio = ? WHERE producto_id = ? AND costo_promedio = 0')->execute([round($centavos / $factor, 4), $productoId]);
+        $this->db->prepare('UPDATE inventario SET costo_promedio = ? WHERE producto_id = ? AND costo_promedio = 0')->execute([round($centavos / $factor, 6), $productoId]);
     }
 
     public function alternar(int $id): void

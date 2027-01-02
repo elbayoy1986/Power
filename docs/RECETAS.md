@@ -144,13 +144,13 @@ erDiagram
         int tienda_id PK
         int producto_id PK
         decimal existencia
-        decimal costo_promedio "CAMBIA: 4 decimales"
+        decimal costo_promedio "CAMBIA: 6 decimales"
     }
     inventario_movimientos {
         bigint id PK
         enum tipo "CAMBIA: + PRODUCCION"
         decimal cantidad
-        decimal costo_unitario "CAMBIA: 4 decimales"
+        decimal costo_unitario "CAMBIA: 6 decimales"
     }
 ```
 
@@ -166,7 +166,7 @@ Además:
 
 | Decisión | Por qué |
 |---|---|
-| Costo promedio con 4 decimales | Un gramo de sal cuesta 1.76 centavos. Con enteros se guardaría 2: 13 % de error. Las facturas siguen en centavos enteros |
+| Costo promedio con 6 decimales | Un gramo de sal cuesta 1.76 centavos. Con enteros se guardaría 2: 13 % de error. Las facturas siguen en centavos enteros |
 | Existencia en gramos, mililitros o unidades | Se compra en cajas, se cuenta en libras y se cocina en onzas sin convertir a mano |
 | `unidad_ver` en el producto | La carne se cuenta en libras y el pepinillo en onzas |
 | Las unidades van en código, no en una tabla | Una libra siempre pesa 453.59 g: no es algo que el usuario deba editar |

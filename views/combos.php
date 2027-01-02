@@ -103,7 +103,7 @@ layout_inicio('Combos', 'combos', $db);
         </label>
       </div>
 
-      <p class="ayuda">Arme un grupo por cada parte del combo. Si un grupo tiene un solo producto y mínimo 1, queda fijo: en la caja ya sale elegido.</p>
+      <p class="ayuda">Arme un grupo por cada parte del combo, también la que no se elige: si las alitas no están en un grupo, no bajan del inventario. Si un grupo tiene un solo producto y mínimo 1, queda fijo: en la caja ya sale elegido.</p>
       <div id="grupos-nuevos"></div>
       <div class="acciones">
         <button type="button" class="btn" id="agregar-grupo">+ Agregar grupo</button>

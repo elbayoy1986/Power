@@ -80,34 +80,34 @@ layout_inicio('Inventario', 'inventario', $db);
   <div class="kpi"><span>Valor al costo (sin ISV)</span><b><?= lps((int) $valorTotal) ?></b></div>
 </div>
 
-<div class="columnas">
+<div class="columnas ancha">
   <section>
     <form method="get" class="fila buscar">
       <input type="hidden" name="p" value="inventario">
       <input type="search" name="q" value="<?= e($buscar) ?>" placeholder="Buscar artículo o SKU" aria-label="Buscar" id="buscar-inv">
       <button class="btn">Buscar</button>
     </form>
-    <div class="tabla-scroll"><table class="tabla">
+    <div class="tabla-scroll"><table class="tabla apilada">
       <thead><tr><th>Artículo</th><th class="num">Existencia</th><th class="num">Mínimo</th><th class="num">Costo prom.</th><th class="num">Valor</th></tr></thead>
       <tbody>
       <?php foreach ($filas as $f): ?>
         <tr>
-          <td><a href="index.php?p=inventario&kardex=<?= (int) $f['id'] ?>#kardex"><b><?= e($f['nombre']) ?></b></a><br>
-            <small class="tenue mono"><?= e($f['sku']) ?></small>
+          <td class="titulo"><a href="index.php?p=inventario&kardex=<?= (int) $f['id'] ?>#kardex"><b><?= e($f['nombre']) ?></b></a><br>
+            <span class="tenue mono chico"><?= e($f['sku']) ?></span>
             <?php if ($f['bajo_minimo']): ?><span class="pill mal"><?= $f['tipo'] === 'PREPARACION' ? 'Preparar' : 'Reponer' ?></span><?php endif; ?></td>
-          <td class="num <?= (float) $f['existencia'] < 0 ? 'mal-txt' : '' ?>"><?= e(Unidades::fmt($f['existencia'], $f['unidad_ver'])) ?></td>
-          <td class="num">
+          <td class="num <?= (float) $f['existencia'] < 0 ? 'mal-txt' : '' ?>" data-l="Existencia"><?= e(Unidades::fmt($f['existencia'], $f['unidad_ver'])) ?></td>
+          <td class="num" data-l="Mínimo">
             <form method="post" class="en-linea mini">
               <input type="hidden" name="csrf" value="<?= e(Auth::csrf()) ?>"><input type="hidden" name="accion" value="minimo">
               <input type="hidden" name="producto_id" value="<?= (int) $f['id'] ?>">
               <input name="minimo" value="<?= e(Unidades::num($f['minimo'], $f['unidad_ver'])) ?>" inputmode="decimal" aria-label="Mínimo de <?= e($f['nombre']) ?> en <?= e($f['unidad_ver']) ?>" class="corto" onchange="this.form.submit()">
             </form>
           </td>
-          <td class="num"><?= (float) $f['costo_promedio'] > 0 ? lps($f['costo_promedio'] * Unidades::factor($f['unidad_ver'])) . ($f['unidad_ver'] === 'u' ? '' : ' / ' . e($f['unidad_ver'])) : '<span class="tenue">Sin costo</span>' ?></td>
-          <td class="num"><?= lps((int) $f['valor']) ?></td>
+          <td class="num" data-l="Costo prom."><?= (float) $f['costo_promedio'] > 0 ? lps($f['costo_promedio'] * Unidades::factor($f['unidad_ver'])) . ($f['unidad_ver'] === 'u' ? '' : ' / ' . e($f['unidad_ver'])) : '<span class="tenue">Sin costo</span>' ?></td>
+          <td class="num" data-l="Valor"><?= lps((int) $f['valor']) ?></td>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$filas): ?><tr><td colspan="5" class="tenue">Nada que mostrar. Agregue sus ingredientes en Ingredientes, o sus productos en Productos, y cárguelos con una compra.</td></tr><?php endif; ?>
+      <?php if (!$filas): ?><tr><td colspan="5" class="titulo tenue">Nada que mostrar. Agregue sus ingredientes en Ingredientes, o sus productos en Productos, y cárguelos con una compra.</td></tr><?php endif; ?>
       </tbody>
     </table></div>
     <p class="tenue chico">La existencia baja sola al cobrar: el producto, o los ingredientes de su receta. Sube al recibir compras y al registrar tandas. Cambie el mínimo y presione Enter.</p>

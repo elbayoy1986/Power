@@ -81,6 +81,12 @@ small, .chico { font-size: .8rem; }
   .selector-tienda label { display: flex; align-items: center; gap: .4rem; }
   .selector-tienda select { width: auto; max-width: 200px; min-height: 36px; padding: .3rem .5rem; }
 }
+/* Pantallas medianas: el menú administrativo cede las etiquetas para que quepan todas las opciones */
+@media (min-width: 960px) and (max-width: 1159px) {
+  .menu-admin .contexto, .menu-admin .selector-tienda label span { display: none; }
+  .menu-admin .selector-tienda select { max-width: 150px; }
+  .menu-admin .nav > a, .menu-admin .nav summary { padding-inline: .5rem; font-size: .9rem; }
+}
 
 .contenido { padding: 1rem; max-width: 1400px; margin: 0 auto; }
 
@@ -326,7 +332,9 @@ a.btn { text-decoration: none; }
 .apilada select { min-width: 84px; margin: 0; }
 .apilada td.titulo select { min-width: 190px; }
 .apilada input { margin: 0; }
+.renglones td { vertical-align: middle; }
 .receta-cols { display: grid; gap: 1rem; }
+@media (min-width: 900px) and (max-width: 1149px) { .columnas.ancha { grid-template-columns: 1fr; } }
 .receta-cols > *, .tabla-scroll { min-width: 0; }
 @media (min-width: 1150px) { .receta-cols { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; } .receta-cols .resumen { position: sticky; top: 76px; } }
 .grande-num { font-size: 2rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
@@ -371,6 +379,8 @@ a.btn { text-decoration: none; }
   .apilada .corto, .apilada select, .tabla.apilada td.titulo select { width: 100%; min-width: 0; text-align: left; }
   .apilada td:empty, .apilada td:has(> span:empty) { display: none !important; }
   .apilada td > .pill { justify-self: start; }
+  .tabla.apilada td.botones { display: flex; gap: .4rem; justify-content: flex-start; }
+  .apilada td.botones::before { content: none; }
   section > .tabla-scroll > .apilada tr, .contenido > div > .tabla-scroll > .apilada tr { padding-inline: .7rem; }
   .tarjeta .apilada tr { padding-inline: 0 !important; }
   /* Renglones que se escriben: ingrediente arriba y los números en una sola línea */

@@ -92,25 +92,24 @@ layout_inicio('Productos', 'productos', $db);
       <input type="search" name="q" value="<?= e($buscar) ?>" placeholder="Buscar por nombre o SKU" aria-label="Buscar" id="buscar-producto">
       <button class="btn">Buscar</button>
     </form>
-    <div class="tabla-scroll"><table class="tabla">
-      <thead><tr><th>SKU</th><th>Producto</th><th class="num">Precio</th><th>Impuesto</th><th></th></tr></thead>
+    <div class="tabla-scroll"><table class="tabla apilada">
+      <thead><tr><th>Producto</th><th class="num">Precio</th><th>Impuesto</th><th></th></tr></thead>
       <tbody>
       <?php foreach ($productos as $p): ?>
         <tr class="<?= $p['activo'] ? '' : 'inactivo' ?>">
-          <td class="mono chico"><?= e($p['sku']) ?></td>
-          <td><b><?= e($p['nombre']) ?></b><br><small class="tenue"><?= e($p['categoria']) ?>
+          <td class="titulo"><b><?= e($p['nombre']) ?></b> <span class="tenue mono chico"><?= e($p['sku']) ?></span><small class="tenue"><?= e($p['categoria']) ?>
             <?= $p['vendible_solo'] ? '' : ' · solo en combos' ?></small>
             <?php if (ProductosService::alVender($p) === 'R'): ?><a class="chico" href="index.php?p=recetas&id=<?= (int) $p['id'] ?>"><?= $p['receta'] ? 'Ver receta' : '<span class="pill alerta">Sin receta</span>' ?></a><?php endif; ?></td>
-          <td class="num"><?= lps($p['precio_centavos']) ?></td>
-          <td><?= e($imp[$p['tipo_impuesto']]) ?></td>
-          <td class="num">
+          <td class="num" data-l="Precio"><?= lps($p['precio_centavos']) ?></td>
+          <td data-l="Impuesto"><?= e($imp[$p['tipo_impuesto']]) ?></td>
+          <td class="num botones" data-l="">
             <a href="index.php?p=productos&editar=<?= (int) $p['id'] ?>">Editar</a>
             <form method="post" class="en-linea"><input type="hidden" name="csrf" value="<?= e(Auth::csrf()) ?>">
               <button class="btn texto" name="alternar" value="<?= (int) $p['id'] ?>"><?= $p['activo'] ? 'Desactivar' : 'Activar' ?></button></form>
           </td>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$productos): ?><tr><td colspan="5" class="tenue">No hay productos que coincidan.</td></tr><?php endif; ?>
+      <?php if (!$productos): ?><tr><td colspan="4" class="titulo tenue">No hay productos que coincidan.</td></tr><?php endif; ?>
       </tbody>
     </table></div>
   </section>

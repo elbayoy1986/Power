@@ -26,7 +26,7 @@ require __DIR__ . '/_tablero.php';
 require __DIR__ . '/_layout.php';
 layout_inicio('Costo de la comida', 'erp', $db);
 $fila = function (array $p) use ($meta, $max): void { ?>
-  <li><span><?= e($p['nombre']) ?> <small class="tenue"><?= number_format($p['unidades']) ?> vendidos</small></span>
+  <li><span><?= e($p['nombre']) ?> <small class="tenue"><?= number_format($p['unidades']) ?> <?= $p['unidades'] === 1 ? 'vendido' : 'vendidos' ?></small></span>
     <span><b class="<?= $p['pct'] > $meta ? 'mal-txt' : '' ?>"><?= number_format($p['pct'], 1) ?> %</b> · quedaron <?= lps($p['queda']) ?></span>
     <i><b style="width:<?= round(min(100, $p['pct']) / $max * 100, 1) ?>%"></b><u style="left:<?= round($meta / $max * 100, 1) ?>%"></u></i></li>
 <?php };
@@ -45,8 +45,8 @@ $fila = function (array $p) use ($meta, $max): void { ?>
 <div class="kpis ocho">
   <div class="kpi"><span>De cada L 100 vendidos, en material</span><b class="<?= $pct > $meta ? 'mal-txt' : '' ?>"><?= $pct === null ? '—' : 'L ' . number_format($pct, 2) ?></b><small>meta L <?= $meta ?></small></div>
   <div class="kpi"><span>Venta sin ISV con costo conocido</span><b><?= lps($venta) ?></b><small>material <?= lps($costo) ?></small></div>
-  <div class="kpi"><span>Merma</span><b class="<?= $merma ? 'mal-txt' : '' ?>"><?= lps(array_sum(array_column($merma, 'costo'))) ?></b><small><?= count($merma) ?> registros</small></div>
-  <div class="kpi"><span>Faltante en conteos</span><b class="<?= $faltas ? 'mal-txt' : '' ?>"><?= lps(-array_sum(array_column($faltas, 'costo'))) ?></b><small><?= count($faltas) ?> artículos</small></div>
+  <div class="kpi"><span>Merma</span><b class="<?= $merma ? 'mal-txt' : '' ?>"><?= lps(array_sum(array_column($merma, 'costo'))) ?></b><small><?= count($merma) ?> <?= count($merma) === 1 ? 'registro' : 'registros' ?></small></div>
+  <div class="kpi"><span>Faltante en conteos</span><b class="<?= $faltas ? 'mal-txt' : '' ?>"><?= lps(-array_sum(array_column($faltas, 'costo'))) ?></b><small><?= count($faltas) ?> <?= count($faltas) === 1 ? 'artículo' : 'artículos' ?></small></div>
 </div>
 
 <?php if ($sin): $u = array_sum(array_column($sin, 'unidades')); ?>

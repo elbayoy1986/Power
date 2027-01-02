@@ -373,7 +373,7 @@ CREATE TABLE inventario (
   producto_id  INT UNSIGNED NOT NULL,
   existencia   DECIMAL(12,3) NOT NULL DEFAULT 0 COMMENT 'En unidad base: unidades, gramos o mililitros',
   minimo       DECIMAL(12,3) NOT NULL DEFAULT 0,
-  costo_promedio DECIMAL(14,4) UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Centavos por unidad base, promedio ponderado SIN ISV',
+  costo_promedio DECIMAL(16,6) UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Centavos por unidad base, promedio ponderado SIN ISV',
   PRIMARY KEY (tienda_id, producto_id),
   FOREIGN KEY (tienda_id)   REFERENCES tiendas(id),
   FOREIGN KEY (producto_id) REFERENCES productos(id)
@@ -387,7 +387,7 @@ CREATE TABLE inventario_movimientos (
                     'PRODUCCION_SALIDA','PRODUCCION_ENTRADA') NOT NULL,
   cantidad     DECIMAL(12,3) NOT NULL COMMENT 'Negativo = salida',
   referencia   VARCHAR(60),
-  costo_unitario DECIMAL(14,4) UNSIGNED NULL COMMENT 'Centavos por unidad base, sin ISV',
+  costo_unitario DECIMAL(16,6) UNSIGNED NULL COMMENT 'Centavos por unidad base, sin ISV',
   usuario_id   INT UNSIGNED NULL,
   motivo       VARCHAR(150) NULL COMMENT 'Obligatorio en ajustes y mermas',
   fecha        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,

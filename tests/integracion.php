@@ -73,7 +73,7 @@ function existencia(int $tienda, int $producto): float
     global $db;
     return (float) $db->query("SELECT existencia FROM inventario WHERE tienda_id = $tienda AND producto_id = $producto")->fetchColumn();
 }
-/** Costo promedio en centavos por unidad base (con 4 decimales). */
+/** Costo promedio en centavos por unidad base (con 6 decimales). */
 function costo(int $tienda, int $producto): float
 {
     global $db;
@@ -176,7 +176,7 @@ prueba('misma factura del mismo proveedor se rechaza', fn () => rechaza('ya est�
 prueba('recibir suma existencia y recalcula costo promedio', function () use ($compras, &$compraId, $ADMIN, $T, $antes, $costoAntes) {
     $compras->recibir($compraId, $ADMIN);
     igual($antes + 100, existencia($T, 1), 'existencia');
-    igual(round(($antes * $costoAntes + 100 * 5000) / ($antes + 100), 4), costo($T, 1), 'costo promedio');
+    igual(round(($antes * $costoAntes + 100 * 5000) / ($antes + 100), 6), costo($T, 1), 'costo promedio');
 });
 prueba('no se recibe dos veces', fn () => rechaza('ya fue recibida', fn () => $compras->recibir($compraId, $ADMIN)));
 prueba('una compra recibida no se anula', fn () => rechaza('Solo se anulan compras en borrador', fn () => $compras->anular($compraId)));
@@ -216,7 +216,7 @@ prueba('traslado de 10: sale de origen y entra al destino con costo promedio', f
     $enTx(fn () => $inv->trasladar($T, $T2, 1, 10, $ADMIN));
     igual($o - 10, existencia($T, 1), 'origen');
     igual($d + 10, existencia($T2, 1), 'destino');
-    igual(round(($d * $cd + 10 * $co) / ($d + 10), 4), costo($T2, 1), 'costo destino');
+    igual(round(($d * $cd + 10 * $co) / ($d + 10), 6), costo($T2, 1), 'costo destino');
 });
 prueba('kárdex cuadra: el saldo reconstruido parte de 0', function () use ($inv, $T) {
     foreach ([1, 2, 12, 13] as $pid) {
@@ -571,13 +571,13 @@ $plato = fn (string $sku, int $n = 1) => ['tipo' => 'PRODUCTO', 'producto_id' =>
 
 prueba('cargar los 19 ingredientes desde Excel, con su costo y su mínimo', function () use ($ingr, $ejemplo, $ID, $T, $db) {
     igual(['creados' => 19, 'actualizados' => 0], $ingr->importarCsv($ejemplo('ingredientes')));
-    igual(round(9500 / 453.59237, 4), costo($T, $ID('ING-CAR')), 'costo del gramo de carne');
+    igual(round(9500 / 453.59237, 6), costo($T, $ID('ING-CAR')), 'costo del gramo de carne');
     igual(4535.924, (float) $db->query("SELECT minimo FROM inventario WHERE tienda_id = $T AND producto_id = {$ID('ING-CAR')}")->fetchColumn(), '10 lb en gramos');
     igual(2, count($ingr->presentaciones()[$ID('ING-CAR')]), 'carne por caja y por libra');
 });
 prueba('volver a cargarlos actualiza y no cambia los costos', function () use ($ingr, $ejemplo, $ID, $T) {
     igual(['creados' => 0, 'actualizados' => 19], $ingr->importarCsv(str_replace('2280.00', '9999.00', $ejemplo('ingredientes'))));
-    igual(round(9500 / 453.59237, 4), costo($T, $ID('ING-CAR')));
+    igual(round(9500 / 453.59237, 6), costo($T, $ID('ING-CAR')));
 });
 prueba('los ingredientes no salen en la caja ni se pueden facturar', function () use ($db, $ID, $T, $vender, $plato) {
     igual(false, in_array($ID('ING-CAR'), array_column((new CatalogoRepository($db))->productos($T, false), 'id')));
@@ -608,7 +608,7 @@ prueba('una presentación de otro producto se rechaza', fn () => rechaza('elija 
     ['producto_id' => $ID('ING-PAN'), 'presentacion_id' => $ingr->presentaciones()[$ID('ING-CAR')][0]['id'], 'cantidad' => 1, 'costo' => 100]]))));
 
 echo "Recetas: costo y descuento al cobrar\n";
-$db->exec("UPDATE inventario SET costo_promedio = ROUND(9500 / 453.59237, 4) WHERE producto_id = {$ID('ING-CAR')}"); // vuelve a L 95/lb: cuadra con docs/RECETAS.md
+$db->exec("UPDATE inventario SET costo_promedio = ROUND(9500 / 453.59237, 6) WHERE producto_id = {$ID('ING-CAR')}"); // vuelve a L 95/lb: cuadra con docs/RECETAS.md
 prueba('cargar 9 recetas desde Excel: los platos dejan de llevar existencia', function () use ($rec, $ejemplo, $GERENTE, $producto, $db, $ID) {
     igual(true, existencia(1, $ID('HAM-CLA')) > 0, 'antes llevaba existencia');
     igual(['recetas' => 9, 'renglones' => 36], $rec->importarCsv($ejemplo('recetas'), $GERENTE));

@@ -42,13 +42,14 @@ INSERT INTO combos (id, categoria_id, nombre, descripcion, precio_centavos, tipo
 
 INSERT INTO combo_grupos (id, combo_id, nombre, min_sel, max_sel, orden) VALUES
 (1, 1, 'Hamburguesa',  1, 1, 1), (2, 1, 'Acompañante', 1, 1, 2), (3, 1, 'Bebida', 1, 1, 3),
-(4, 2, 'Acompañante',  1, 1, 1), (5, 2, 'Bebida', 1, 1, 2),
+(9, 2, 'Pollo', 1, 1, 1), (4, 2, 'Acompañante',  1, 1, 2), (5, 2, 'Bebida', 1, 1, 3),
 (6, 3, 'Hamburguesas', 2, 2, 1), (7, 3, 'Acompañantes', 2, 2, 2), (8, 3, 'Bebidas', 2, 2, 3);
 
 INSERT INTO combo_opciones (grupo_id, producto_id, recargo_centavos, por_defecto) VALUES
 (1, 1, 0, 1), (1, 3, 0, 0), (1, 2, 3500, 0),
 (2, 6, 0, 1), (2, 7, 1500, 0), (2, 8, 1500, 0),
 (3, 9, 0, 1), (3, 10, 1000, 0), (3, 11, 0, 0),
+(9, 4, 0, 1),
 (4, 6, 0, 1), (4, 8, 1000, 0),
 (5, 9, 0, 1), (5, 10, 1000, 0),
 (6, 1, 0, 1), (6, 3, 0, 0),
