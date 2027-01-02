@@ -52,7 +52,7 @@ unset($_SESSION['form_proveedor']);
 config_inicio('proveedores', $db);
 ?>
 <h1>Proveedores</h1>
-<div class="columnas">
+<div class="columnas ancha">
   <section>
     <div class="tabla-scroll"><table class="tabla">
       <thead><tr><th>Proveedor</th><th>Contacto</th><th class="num">Compras</th><th class="num">Comprado</th><th></th></tr></thead>

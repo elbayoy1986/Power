@@ -41,9 +41,9 @@ layout_inicio('Configuración', 'configuracion', $db);
 <?php endif; ?>
 
 <div class="centro-config">
-  <?php foreach (Menu::CONFIGURACION as $clave => [$titulo, $nota]): ?>
+  <?php foreach (Menu::CONFIGURACION as $clave => [$titulo, $nota, $icono]): ?>
     <a href="index.php?p=configuracion&s=<?= $clave ?>" id="cfg-<?= $clave ?>">
-      <h3><?= e($titulo) ?></h3>
+      <h3><i class="bi bi-<?= $icono ?>" aria-hidden="true"></i> <?= e($titulo) ?></h3>
       <p><?= e($nota) ?></p>
       <div class="estado"><?= $estado[$clave] ?></div>
     </a>

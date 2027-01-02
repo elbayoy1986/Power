@@ -12,8 +12,8 @@ Está implementada en esta rama: lo que se describe aquí es lo que hace la plat
 | **Quién lo ve** | Usuarios con sucursal asignada: cajeros y gerentes de tienda | Usuarios de oficina central (sin sucursal fija): administradores y gerentes centrales |
 | **Dispositivo típico** | Celular o tablet en la sucursal | Computadora |
 | **Objetivo** | Vender rápido y cuadrar la caja | Controlar toda la cadena |
-| **Opciones** | 4 para el cajero, 5 para el gerente de tienda | 5 grupos |
-| **Etiqueta en la barra** | Nombre de la sucursal | "Administración" |
+| **Opciones** | 4 para el cajero, 5 para el gerente de tienda | 5 directas y 3 grupos |
+| **Etiqueta bajo el logo** | Nombre de la sucursal | "Administración" |
 | **Página de inicio** | Vender | Tablero |
 
 La regla es una sola: **si el usuario tiene sucursal asignada, ve el menú de tienda; si no, el administrativo.**
@@ -23,7 +23,16 @@ Por qué separarlos:
 
 - El cajero no necesita ver diez opciones en un celular. Con cuatro llega a todo lo suyo.
 - El catálogo (productos, combos, promociones) es de toda la cadena. Un gerente de tienda no debería poder cambiar el precio de una hamburguesa en todas las sucursales.
-- La etiqueta de la barra deja claro en todo momento dónde está la persona y sobre qué sucursal trabaja.
+- La etiqueta bajo el logo deja claro en todo momento dónde está la persona y sobre qué sucursal trabaja.
+
+### Cómo se ve
+
+- **Menú lateral oscuro** a la izquierda, con un ícono por opción. La opción actual se resalta en rojo y su grupo aparece abierto; solo hay un grupo abierto a la vez.
+- **Arriba**, el logo y la etiqueta (sucursal o "Administración"). **Al pie**, el selector de sucursal (solo oficina central), *Mi cuenta* y *Salir*.
+- **Desde 1200 px** de ancho queda fijo. **En tablet y celular** se esconde: lo abre el botón ☰ de la barra roja y se cierra con ✕, tocando afuera o con Esc.
+- Al imprimir no sale. Los íconos (Bootstrap Icons) van dentro del proyecto, en `public/assets/vendor/`, para que funcione sin internet.
+
+![Menú administrativo](capturas/menu-administrativo.png)
 
 ---
 
@@ -32,13 +41,13 @@ Por qué separarlos:
 ```mermaid
 flowchart LR
     A([Menú administrativo]) --> T[Tablero]
-    A --> V[Ventas]
-    V --> V1[Facturas<br/>todas las sucursales]
-    V --> V2[Turnos de caja]
-    V --> V3[Vender]
-    V --> V4[Mesas]
+    A --> V3[Vender]
+    A --> V4[Mesas]
+    A --> V2[Turno de caja]
+    A --> V1[Facturas<br/>todas las sucursales]
     A --> C[Catálogo]
     C --> C1[Productos]
+    C --> C4[Recetas]
     C --> C2[Combos]
     C --> C3[Promociones]
     A --> B[Abastecimiento]
@@ -66,10 +75,10 @@ flowchart LR
 | Grupo | Opción | Para qué sirve | Administrador | Gerente central |
 |---|---|---|:-:|:-:|
 | — | **Tablero** | Costo de la comida, ventas, ticket, descuentos, ISV, compras, diferencias de caja, ranking de sucursales y alertas de CAI | ✔ | ✔ |
-| Ventas | **Facturas** | Buscar y reimprimir facturas de cualquier sucursal | ✔ | ✔ |
-| Ventas | **Turnos de caja** | Ver aperturas y cierres, cerrar turnos olvidados, reportes X y Z | ✔ | ✔ |
-| Ventas | **Vender** | Usar la caja en la sucursal seleccionada | ✔ | ✔ |
-| Ventas | **Mesas** | Cuentas abiertas de la sucursal seleccionada y administración de mesas | ✔ | ✔ |
+| — | **Vender** | Usar la caja en la sucursal seleccionada | ✔ | ✔ |
+| — | **Mesas** | Cuentas abiertas de la sucursal seleccionada y administración de mesas | ✔ | ✔ |
+| — | **Turno de caja** | Ver aperturas y cierres, cerrar turnos olvidados, reportes X y Z | ✔ | ✔ |
+| — | **Facturas** | Buscar y reimprimir facturas de cualquier sucursal | ✔ | ✔ |
 | Catálogo | **Productos** | Alta, precios y carga masiva CSV | ✔ | ✔ |
 | Catálogo | **Recetas** | Qué lleva cada plato, costo y para cuántos alcanza | ✔ | ✔ |
 | Catálogo | **Combos** | Grupos de selección, recargos y costo | ✔ | ✔ |
@@ -81,7 +90,7 @@ flowchart LR
 | Abastecimiento | **Conteo físico** | Contar, revisar diferencias y ajustar | ✔ | ✔ |
 | Configuración | las 8 secciones | Ver la sección 4 | ✔ | — |
 
-El **selector de sucursal** de la barra indica sobre qué tienda se trabaja en Vender, Turnos, Compras e Inventario.
+El **selector de sucursal**, al pie del menú, indica sobre qué tienda se trabaja en Vender, Turnos, Compras e Inventario.
 El Tablero y Facturas muestran todas las sucursales.
 
 ---

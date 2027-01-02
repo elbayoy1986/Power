@@ -9,10 +9,11 @@ namespace App\Support;
  *  - Menú de TIENDA: usuarios con sucursal asignada (cajeros y gerentes de tienda).
  *    Pocas opciones, pensadas para el celular o la tablet de la sucursal.
  *  - Menú ADMINISTRATIVO: usuarios de oficina central (sin sucursal fija): administradores
- *    y gerentes centrales. Agrupa todo en Ventas, Catálogo, Abastecimiento y Configuración.
+ *    y gerentes centrales. Lo de cada día va suelto; lo demás, en Catálogo, Abastecimiento y
+ *    Configuración.
  *
  * Este archivo es la única fuente de verdad de rutas y permisos: el router (public/index.php)
- * y la barra de navegación (views/_layout.php) leen de aquí.
+ * y el menú lateral (views/_layout.php) leen de aquí.
  */
 final class Menu
 {
@@ -47,16 +48,16 @@ final class Menu
         'configuracion' => ['configuracion', self::SOLO_ADMIN, true],
     ];
 
-    /** Secciones de Configuración: clave => [título, descripción]. */
+    /** Secciones de Configuración: clave => [título, descripción, ícono de Bootstrap Icons]. */
     public const CONFIGURACION = [
-        'empresa'     => ['Empresa', 'Razón social, RTN y datos que salen en la factura'],
-        'sucursales'  => ['Sucursales', 'Tiendas, código de establecimiento SAR y estado'],
-        'cai'         => ['CAI', 'Rangos autorizados por sucursal y punto de emisión'],
-        'usuarios'    => ['Usuarios y roles', 'Quién entra, con qué rol y en qué sucursal'],
-        'descuentos'  => ['Descuentos de ley', 'Tercera edad, cuarta edad y discapacidad'],
-        'categorias'  => ['Categorías', 'Grupos del menú y su orden en la caja'],
-        'proveedores' => ['Proveedores', 'A quién se le compra'],
-        'parametros'  => ['Parámetros', 'Alertas de CAI, fondo de caja y pie de factura'],
+        'empresa'     => ['Empresa', 'Razón social, RTN y datos que salen en la factura', 'building'],
+        'sucursales'  => ['Sucursales', 'Tiendas, código de establecimiento SAR y estado', 'shop'],
+        'cai'         => ['CAI', 'Rangos autorizados por sucursal y punto de emisión', 'receipt-cutoff'],
+        'usuarios'    => ['Usuarios y roles', 'Quién entra, con qué rol y en qué sucursal', 'people-fill'],
+        'descuentos'  => ['Descuentos de ley', 'Tercera edad, cuarta edad y discapacidad', 'person-check-fill'],
+        'categorias'  => ['Categorías', 'Grupos del menú y su orden en la caja', 'tags-fill'],
+        'proveedores' => ['Proveedores', 'A quién se le compra', 'person-badge-fill'],
+        'parametros'  => ['Parámetros', 'Alertas de CAI, fondo de caja y pie de factura', 'sliders'],
     ];
 
     /** true = la persona trabaja en una sucursal y ve el menú de tienda. */
@@ -77,8 +78,8 @@ final class Menu
     }
 
     /**
-     * Menú visible para el usuario. Cada elemento es un enlace ['texto', 'p']
-     * o un grupo ['texto', 'hijos' => [...]]. Solo incluye lo que el usuario puede abrir.
+     * Menú visible para el usuario. Cada elemento es un enlace ['texto', 'p', 'icono']
+     * o un grupo ['texto', 'icono', 'hijos' => [...]]. Solo incluye lo que el usuario puede abrir.
      */
     public static function para(array $usuario): array
     {
@@ -106,48 +107,46 @@ final class Menu
     private static function tienda(): array
     {
         return [
-            ['texto' => 'Vender', 'p' => 'pos'],
-            ['texto' => 'Mesas', 'p' => 'mesas'],
-            ['texto' => 'Turno de caja', 'p' => 'caja'],
-            ['texto' => 'Facturas', 'p' => 'facturas'],
-            ['texto' => 'Mi tienda', 'hijos' => [
-                ['texto' => 'Producción', 'p' => 'produccion', 'nota' => 'Tandas de salsas y masas'],
-                ['texto' => 'Conteo físico', 'p' => 'conteo', 'nota' => 'Contar y ajustar la existencia'],
-                ['texto' => 'Compras', 'p' => 'compras', 'nota' => 'Recibir mercadería'],
-                ['texto' => 'Inventario', 'p' => 'inventario', 'nota' => 'Existencias, mermas y traslados'],
-                ['texto' => 'Reporte de la tienda', 'p' => 'erp', 'nota' => 'Ventas, costo de la comida y diferencias de caja'],
+            ['texto' => 'Vender', 'p' => 'pos', 'icono' => 'cart3'],
+            ['texto' => 'Mesas', 'p' => 'mesas', 'icono' => 'grid-3x3-gap-fill'],
+            ['texto' => 'Turno de caja', 'p' => 'caja', 'icono' => 'cash-stack'],
+            ['texto' => 'Facturas', 'p' => 'facturas', 'icono' => 'receipt'],
+            ['texto' => 'Mi tienda', 'icono' => 'shop', 'hijos' => [
+                ['texto' => 'Producción', 'p' => 'produccion', 'icono' => 'fire', 'nota' => 'Tandas de salsas y masas'],
+                ['texto' => 'Conteo físico', 'p' => 'conteo', 'icono' => 'list-check', 'nota' => 'Contar y ajustar la existencia'],
+                ['texto' => 'Compras', 'p' => 'compras', 'icono' => 'truck', 'nota' => 'Recibir mercadería'],
+                ['texto' => 'Inventario', 'p' => 'inventario', 'icono' => 'clipboard-data', 'nota' => 'Existencias, mermas y traslados'],
+                ['texto' => 'Reporte de la tienda', 'p' => 'erp', 'icono' => 'bar-chart-fill', 'nota' => 'Ventas, costo de la comida y diferencias de caja'],
             ]],
         ];
     }
 
     private static function administrativo(): array
     {
-        $config = [['texto' => 'Resumen', 'p' => 'configuracion', 'nota' => 'Estado de toda la configuración']];
-        foreach (self::CONFIGURACION as $clave => [$titulo, $nota]) {
-            $config[] = ['texto' => $titulo, 'p' => 'configuracion&s=' . $clave, 'nota' => $nota];
+        $config = [['texto' => 'Resumen', 'p' => 'configuracion', 'icono' => 'ui-checks-grid', 'nota' => 'Estado de toda la configuración']];
+        foreach (self::CONFIGURACION as $clave => [$titulo, $nota, $icono]) {
+            $config[] = ['texto' => $titulo, 'p' => 'configuracion&s=' . $clave, 'icono' => $icono, 'nota' => $nota];
         }
         return [
-            ['texto' => 'Tablero', 'p' => 'erp'],
-            ['texto' => 'Ventas', 'hijos' => [
-                ['texto' => 'Facturas', 'p' => 'facturas', 'nota' => 'Consulta y reimpresión, todas las sucursales'],
-                ['texto' => 'Turnos de caja', 'p' => 'caja', 'nota' => 'Aperturas, cierres y arqueos'],
-                ['texto' => 'Vender', 'p' => 'pos', 'nota' => 'Caja en la sucursal seleccionada'],
-                ['texto' => 'Mesas', 'p' => 'mesas', 'nota' => 'Cuentas abiertas y en espera'],
+            ['texto' => 'Tablero', 'p' => 'erp', 'icono' => 'speedometer2'],
+            ['texto' => 'Vender', 'p' => 'pos', 'icono' => 'cart3'],
+            ['texto' => 'Mesas', 'p' => 'mesas', 'icono' => 'grid-3x3-gap-fill'],
+            ['texto' => 'Turno de caja', 'p' => 'caja', 'icono' => 'cash-stack'],
+            ['texto' => 'Facturas', 'p' => 'facturas', 'icono' => 'receipt'],
+            ['texto' => 'Catálogo', 'icono' => 'tag-fill', 'hijos' => [
+                ['texto' => 'Productos', 'p' => 'productos', 'icono' => 'tag', 'nota' => 'Alta, precios y carga masiva'],
+                ['texto' => 'Recetas', 'p' => 'recetas', 'icono' => 'journal-text', 'nota' => 'Qué lleva cada plato y cuánto cuesta'],
+                ['texto' => 'Combos', 'p' => 'combos', 'icono' => 'collection-fill', 'nota' => 'Grupos de selección y recargos'],
+                ['texto' => 'Promociones', 'p' => 'promociones', 'icono' => 'percent', 'nota' => 'Mix & match por día, hora y sucursal'],
             ]],
-            ['texto' => 'Catálogo', 'hijos' => [
-                ['texto' => 'Productos', 'p' => 'productos', 'nota' => 'Alta, precios y carga masiva'],
-                ['texto' => 'Recetas', 'p' => 'recetas', 'nota' => 'Qué lleva cada plato y cuánto cuesta'],
-                ['texto' => 'Combos', 'p' => 'combos', 'nota' => 'Grupos de selección y recargos'],
-                ['texto' => 'Promociones', 'p' => 'promociones', 'nota' => 'Mix & match por día, hora y sucursal'],
+            ['texto' => 'Abastecimiento', 'icono' => 'box-seam-fill', 'hijos' => [
+                ['texto' => 'Compras', 'p' => 'compras', 'icono' => 'truck', 'nota' => 'Facturas de proveedor'],
+                ['texto' => 'Ingredientes', 'p' => 'ingredientes', 'icono' => 'basket2-fill', 'nota' => 'Qué se compra y cómo viene'],
+                ['texto' => 'Producción', 'p' => 'produccion', 'icono' => 'fire', 'nota' => 'Tandas de salsas y masas'],
+                ['texto' => 'Inventario', 'p' => 'inventario', 'icono' => 'clipboard-data', 'nota' => 'Existencias, ajustes, traslados y kárdex'],
+                ['texto' => 'Conteo físico', 'p' => 'conteo', 'icono' => 'list-check', 'nota' => 'Contar y ajustar la existencia'],
             ]],
-            ['texto' => 'Abastecimiento', 'hijos' => [
-                ['texto' => 'Compras', 'p' => 'compras', 'nota' => 'Facturas de proveedor'],
-                ['texto' => 'Ingredientes', 'p' => 'ingredientes', 'nota' => 'Qué se compra y cómo viene'],
-                ['texto' => 'Producción', 'p' => 'produccion', 'nota' => 'Tandas de salsas y masas'],
-                ['texto' => 'Inventario', 'p' => 'inventario', 'nota' => 'Existencias, ajustes, traslados y kárdex'],
-                ['texto' => 'Conteo físico', 'p' => 'conteo', 'nota' => 'Contar y ajustar la existencia'],
-            ]],
-            ['texto' => 'Configuración', 'hijos' => $config],
+            ['texto' => 'Configuración', 'icono' => 'gear-fill', 'hijos' => $config],
         ];
     }
 }

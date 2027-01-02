@@ -31,7 +31,7 @@ config_inicio('categorias', $db);
 ?>
 <h1>Categorías del menú</h1>
 <p class="tenue">Son las pestañas que ve el cajero en la pantalla Vender. El <b>orden</b> decide cuál aparece primero.</p>
-<div class="columnas">
+<div class="columnas ancha">
   <section>
     <div class="tabla-scroll"><table class="tabla">
       <thead><tr><th>Categoría</th><th class="num">Orden</th><th class="num">Productos</th><th class="num">Combos</th><th></th></tr></thead>

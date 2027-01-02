@@ -44,7 +44,7 @@ if (!$puedeCobrar && !$cuenta):
 <section class="tarjeta apertura">
   <?php if ($turno): ?>
     <h2>Su turno está abierto en <?= e($turno['tienda']) ?></h2>
-    <p>Cambie a esa sucursal con el selector de la barra superior, o cierre ese turno antes de vender aquí.</p>
+    <p>Cambie a esa sucursal con el selector del menú, o cierre ese turno antes de vender aquí.</p>
   <?php else: ?>
     <h2>Abra su turno para empezar a vender</h2>
     <p class="tenue">Cuente el efectivo con que inicia la caja (fondo de cambio). Para tomar pedidos de mesa no hace falta turno: <a href="index.php?p=mesas">ir a Mesas</a>.</p>

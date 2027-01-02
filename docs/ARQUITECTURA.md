@@ -696,7 +696,7 @@ El detalle de cada opción está en **[MENUS.md](MENUS.md)**.
 | Configuración | — | — | — | ✔ |
 
 `src/Support/Menu.php` es la única fuente de verdad: define las rutas, quién puede abrirlas y qué menú ve cada usuario.
-El router y la barra de navegación leen de ahí, así que un enlace nunca aparece si la página no se puede abrir, y viceversa.
+El router y el menú lateral leen de ahí, así que un enlace nunca aparece si la página no se puede abrir, y viceversa.
 `Auth::refrescar()` vuelve a leer al usuario de la base en cada petición: desactivarlo, cambiarle el rol o cerrar su sucursal aplica de inmediato.
 
 Controles: contraseñas con bcrypt · `session_regenerate_id` al iniciar sesión · cookies HttpOnly/SameSite · token CSRF en formularios y API ·

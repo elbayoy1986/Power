@@ -3,6 +3,9 @@ use App\Support\Auth;
 use App\Support\Menu;
 
 /**
+ * Marco de todas las pantallas: menú lateral oscuro a la izquierda. En tablet y teléfono queda
+ * escondido y lo abre el botón ☰ de la barra roja.
+ *
  * $activo es la página actual; para Configuración se pasa "configuracion&s=cai"
  * y así se resalta tanto el grupo como la sección.
  */
@@ -21,8 +24,13 @@ function layout_inicio(string $titulo, string $activo, PDO $db): void
     $flash = $_SESSION['flash'] ?? null;
     $flashError = !empty($_SESSION['flash_error']);
     unset($_SESSION['flash'], $_SESSION['flash_error']);
-    $es = fn (string $p) => $p === $activo;
     $roles = ['ADMIN' => 'Administrador', 'GERENTE' => 'Gerente', 'CAJERO' => 'Cajero'];
+    $enlace = fn (array $i, string $clase) => sprintf(
+        '<a href="index.php?p=%s" class="%s%s"%s%s><i class="bi bi-%s" aria-hidden="true"></i><span>%s</span></a>',
+        e($i['p']), $clase, $i['p'] === $activo ? ' activo' : '', $i['p'] === $activo ? ' aria-current="page"' : '',
+        empty($i['nota']) ? '' : ' title="' . e($i['nota']) . '"', $i['icono'], e($i['texto'])
+    );
+    $area = $deTienda ? $tiendaActual : 'Administración';
     ?>
 <!doctype html>
 <html lang="es">
@@ -31,57 +39,66 @@ function layout_inicio(string $titulo, string $activo, PDO $db): void
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#d93a1e">
   <title><?= e($titulo) ?> · Power POS</title>
-  <link rel="stylesheet" href="assets/app.css">
+  <link rel="stylesheet" href="<?= recurso('assets/vendor/bootstrap-icons/bootstrap-icons.min.css') ?>">
+  <link rel="stylesheet" href="<?= recurso('assets/app.css') ?>">
 </head>
-<body class="<?= $deTienda ? 'menu-tienda' : 'menu-admin' ?>">
-<header class="barra">
+<body class="con-lateral">
+<header class="barra no-imprimir">
+  <button type="button" class="menu-btn" id="abrir-menu" aria-label="Abrir menú" aria-controls="menu-lateral" aria-expanded="false"><i class="bi bi-list"></i></button>
   <a class="marca" href="index.php?p=<?= e(Menu::inicio($u)) ?>">Power<span>POS</span></a>
-  <span class="contexto" title="<?= $deTienda ? 'Menú de tienda' : 'Menú administrativo' ?>"><?= $deTienda ? e($tiendaActual) : 'Administración' ?></span>
-  <button class="menu-btn" aria-label="Menú" aria-controls="nav" onclick="document.body.classList.toggle('menu-abierto')">☰</button>
-  <nav class="nav" id="nav" aria-label="<?= $deTienda ? 'Menú de tienda' : 'Menú administrativo' ?>">
-    <?php foreach ($menu as $item): ?>
-      <?php if (isset($item['hijos'])):
-          $grupoActivo = (bool) array_filter($item['hijos'], fn ($h) => Menu::pagina($h['p']) === Menu::pagina($activo)); ?>
-        <details class="grupo <?= $grupoActivo ? 'activo' : '' ?>">
-          <summary><?= e($item['texto']) ?></summary>
-          <div class="submenu">
-            <?php foreach ($item['hijos'] as $h): ?>
-              <a href="index.php?p=<?= e($h['p']) ?>" class="<?= $es($h['p']) ? 'activo' : '' ?>">
-                <b><?= e($h['texto']) ?></b><?php if (!empty($h['nota'])): ?><small><?= e($h['nota']) ?></small><?php endif; ?>
-              </a>
-            <?php endforeach; ?>
-          </div>
-        </details>
-      <?php else: ?>
-        <a href="index.php?p=<?= e($item['p']) ?>" class="<?= $es($item['p']) ? 'activo' : '' ?>"><?= e($item['texto']) ?></a>
-      <?php endif; ?>
-    <?php endforeach; ?>
+  <span class="barra-titulo"><?= e($titulo) ?></span>
+</header>
 
-    <div class="nav-fin">
-      <?php if (!$deTienda): ?>
-        <form method="post" action="index.php?p=tienda" class="selector-tienda">
-          <input type="hidden" name="csrf" value="<?= e(Auth::csrf()) ?>">
-          <input type="hidden" name="volver" value="<?= e(Menu::pagina($activo)) ?>">
-          <label><span>Sucursal</span>
-            <select name="tienda_id" onchange="this.form.submit()" id="selector-sucursal">
-              <?php foreach ($tiendas as $t): ?>
-                <option value="<?= $t['id'] ?>" <?= (int) $t['id'] === Auth::tiendaId() ? 'selected' : '' ?>><?= e($t['nombre']) ?></option>
-              <?php endforeach; ?>
-            </select>
-          </label>
-        </form>
-      <?php endif; ?>
-      <details class="grupo usuario">
-        <summary><?= e($u['nombre']) ?></summary>
-        <div class="submenu derecha">
-          <span class="quien"><b><?= e($u['nombre']) ?></b><small><?= e($roles[$u['rol']]) ?> · <?= $deTienda ? e($tiendaActual) : 'Oficina central' ?></small></span>
-          <a href="index.php?p=cuenta" class="<?= $activo === 'cuenta' ? 'activo' : '' ?>"><b>Mi cuenta</b><small>Cambiar contraseña</small></a>
-          <a href="index.php?p=logout"><b>Salir</b></a>
+<aside class="lateral no-imprimir" id="menu-lateral" aria-label="<?= $deTienda ? 'Menú de tienda' : 'Menú administrativo' ?>">
+  <div class="lateral-cab">
+    <a class="marca" href="index.php?p=<?= e(Menu::inicio($u)) ?>">Power<span>POS</span></a>
+    <span class="area"><i class="bi bi-<?= $deTienda ? 'shop-window' : 'buildings' ?>" aria-hidden="true"></i> <?= e($area) ?></span>
+    <button type="button" class="cerrar-menu" id="cerrar-menu" aria-label="Cerrar menú"><i class="bi bi-x-lg"></i></button>
+  </div>
+
+  <nav class="lateral-nav" id="nav" aria-label="Opciones">
+    <?php foreach ($menu as $item):
+        if (!isset($item['hijos'])) {
+            echo $enlace($item, 'item');
+            continue;
+        }
+        $abierto = (bool) array_filter($item['hijos'], fn ($h) => Menu::pagina($h['p']) === Menu::pagina($activo)); ?>
+      <details class="grupo" name="menu"<?= $abierto ? ' open' : '' ?>>
+        <summary<?= $abierto ? ' class="con-activo"' : '' ?>><i class="bi bi-<?= $item['icono'] ?>" aria-hidden="true"></i><span><?= e($item['texto']) ?></span><i class="bi bi-chevron-down flecha" aria-hidden="true"></i></summary>
+        <div class="subitems">
+          <?php foreach ($item['hijos'] as $h) {
+              echo $enlace($h, 'subitem');
+          } ?>
         </div>
       </details>
-    </div>
+    <?php endforeach; ?>
   </nav>
-</header>
+
+  <div class="lateral-pie">
+    <?php if (!$deTienda): ?>
+      <form method="post" action="index.php?p=tienda" class="selector-tienda">
+        <input type="hidden" name="csrf" value="<?= e(Auth::csrf()) ?>">
+        <input type="hidden" name="volver" value="<?= e(Menu::pagina($activo)) ?>">
+        <label><span><i class="bi bi-shop-window" aria-hidden="true"></i> Sucursal</span>
+          <select name="tienda_id" onchange="this.form.submit()" id="selector-sucursal">
+            <?php foreach ($tiendas as $t): ?>
+              <option value="<?= $t['id'] ?>" <?= (int) $t['id'] === Auth::tiendaId() ? 'selected' : '' ?>><?= e($t['nombre']) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </label>
+      </form>
+    <?php endif; ?>
+    <div class="usuario">
+      <a class="quien<?= $activo === 'cuenta' ? ' activo' : '' ?>" href="index.php?p=cuenta" title="<?= e($roles[$u['rol']]) ?> · cambiar contraseña">
+        <span class="avatar" aria-hidden="true"><?= e(mb_strtoupper(mb_substr($u['nombre'], 0, 1))) ?></span>
+        <span class="datos"><b><?= e($u['nombre']) ?></b><small>Mi cuenta</small></span>
+      </a>
+      <a href="index.php?p=logout" class="salir" title="Cerrar sesión" aria-label="Salir"><i class="bi bi-box-arrow-right" aria-hidden="true"></i></a>
+    </div>
+  </div>
+</aside>
+<div class="velo no-imprimir" id="velo"></div>
+
 <main class="contenido">
   <?php if ($flash): ?><div class="aviso <?= $flashError ? 'error' : 'exito' ?>" role="<?= $flashError ? 'alert' : 'status' ?>"><?= e($flash) ?></div><?php endif; ?>
 <?php
@@ -92,23 +109,23 @@ function layout_fin(array $scripts = []): void
     ?>
 </main>
 <script>
-  // Menús desplegables: solo uno abierto a la vez; se cierran con Esc o al tocar fuera
+  // Menú lateral: en tablet y teléfono se abre con ☰ y se cierra con ✕, tocando afuera o con Esc
   (() => {
-    const grupos = [...document.querySelectorAll('.nav details.grupo')];
-    grupos.forEach((g) => g.addEventListener('toggle', () => {
-      if (g.open) grupos.forEach((o) => { if (o !== g) o.open = false; });
-    }));
-    document.addEventListener('click', (e) => {
-      if (!e.target.closest('.nav details.grupo')) grupos.forEach((g) => { g.open = false; });
-    });
-    document.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape') return;
-      const abierto = grupos.find((g) => g.open);
-      if (abierto) { abierto.open = false; abierto.querySelector('summary').focus(); }
-    });
+    const btn = document.getElementById('abrir-menu'), cerrar = document.getElementById('cerrar-menu');
+    const poner = (abierto) => {
+      document.body.classList.toggle('menu-abierto', abierto);
+      btn.setAttribute('aria-expanded', abierto);
+      if (abierto) cerrar.focus(); else if (document.activeElement === cerrar) btn.focus();
+    };
+    btn.addEventListener('click', () => poner(true));
+    cerrar.addEventListener('click', () => poner(false));
+    document.getElementById('velo').addEventListener('click', () => poner(false));
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('menu-abierto')) poner(false); });
+    // En pantallas bajitas la opción actual puede quedar fuera de la vista
+    document.querySelector('.lateral-nav .activo')?.scrollIntoView({ block: 'nearest' });
   })();
 </script>
-<?php foreach ($scripts as $s): ?><script src="<?= e($s) ?>"></script><?php endforeach; ?>
+<?php foreach ($scripts as $s): ?><script src="<?= recurso($s) ?>"></script><?php endforeach; ?>
 </body>
 </html>
 <?php

@@ -85,7 +85,7 @@ require __DIR__ . '/_layout.php';
 layout_inicio('Productos', 'productos', $db);
 ?>
 <h1>Productos</h1>
-<div class="columnas">
+<div class="columnas ancha">
   <section>
     <form method="get" class="fila buscar">
       <input type="hidden" name="p" value="productos">

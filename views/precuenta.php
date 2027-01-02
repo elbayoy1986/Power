@@ -20,7 +20,7 @@ $em = $db->query('SELECT nombre_comercial FROM empresa WHERE id = 1')->fetchColu
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Pre-cuenta <?= e($c['titulo']) ?></title>
-  <link rel="stylesheet" href="assets/app.css">
+  <link rel="stylesheet" href="<?= recurso('assets/app.css') ?>">
 </head>
 <body class="pantalla-factura">
 <article class="factura">

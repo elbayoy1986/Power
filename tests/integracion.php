@@ -386,8 +386,8 @@ prueba('menú de tienda para cajero y gerente de tienda; menú administrativo pa
     $u = fn (string $rol, ?int $tienda) => ['id' => 9, 'nombre' => 'X', 'rol' => $rol, 'tienda_id' => $tienda];
     igual(['Vender', 'Mesas', 'Turno de caja', 'Facturas'], array_column(Menu::para($u('CAJERO', 1)), 'texto'), 'cajero');
     igual(['Vender', 'Mesas', 'Turno de caja', 'Facturas', 'Mi tienda'], array_column(Menu::para($u('GERENTE', 1)), 'texto'), 'gerente de tienda');
-    igual(['Tablero', 'Ventas', 'Catálogo', 'Abastecimiento'], array_column(Menu::para($u('GERENTE', null)), 'texto'), 'gerente central');
-    igual(['Tablero', 'Ventas', 'Catálogo', 'Abastecimiento', 'Configuración'], array_column(Menu::para($u('ADMIN', null)), 'texto'), 'administrador');
+    igual(['Tablero', 'Vender', 'Mesas', 'Turno de caja', 'Facturas', 'Catálogo', 'Abastecimiento'], array_column(Menu::para($u('GERENTE', null)), 'texto'), 'gerente central');
+    igual(['Tablero', 'Vender', 'Mesas', 'Turno de caja', 'Facturas', 'Catálogo', 'Abastecimiento', 'Configuración'], array_column(Menu::para($u('ADMIN', null)), 'texto'), 'administrador');
 });
 prueba('permisos: el catálogo y la configuración son de oficina central', function () {
     $u = fn (string $rol, ?int $tienda) => ['id' => 9, 'nombre' => 'X', 'rol' => $rol, 'tienda_id' => $tienda];

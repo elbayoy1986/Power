@@ -265,9 +265,9 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
       <thead><tr><th></th><th>Menú de tienda</th><th>Menú administrativo</th></tr></thead>
       <tbody>
         <tr><th scope="row">Quién lo ve</th><td>Usuarios con sucursal asignada: cajeros y gerentes de tienda</td><td>Oficina central: administradores y gerentes centrales</td></tr>
-        <tr><th scope="row">Etiqueta en la barra</th><td>El nombre de la sucursal</td><td>Administración</td></tr>
+        <tr><th scope="row">Etiqueta bajo el logo</th><td>El nombre de la sucursal</td><td>Administración</td></tr>
         <tr><th scope="row">Empieza en</th><td>Vender</td><td>Tablero</td></tr>
-        <tr><th scope="row">Opciones</th><td>Vender, Mesas, Turno de caja, Facturas y Mi tienda</td><td>Tablero, Ventas, Catálogo, Abastecimiento y Configuración</td></tr>
+        <tr><th scope="row">Opciones</th><td>Vender, Mesas, Turno de caja, Facturas y Mi tienda</td><td>Tablero, Vender, Mesas, Turno de caja, Facturas, Catálogo, Abastecimiento y Configuración</td></tr>
       </tbody>
     </table></div>
 
@@ -286,7 +286,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
         <div class="salida" id="mn-salida" aria-live="polite"></div>
       </div>
     </div>
-    <div class="nota info"><strong>En el celular</strong>el menú se abre con el botón ☰. Los grupos con flecha se despliegan al tocarlos. Su nombre, al final, abre <b>Mi cuenta</b> y <b>Salir</b>.</div>
+    <div class="nota info"><strong>Dónde está</strong>En computadora el menú queda fijo a la izquierda. En tablet y celular se abre con el botón ☰ y se cierra con ✕ o tocando afuera. Los grupos con flecha se despliegan al tocarlos. Al pie están su nombre, que abre <b>Mi cuenta</b>, y el botón para <b>salir</b>.</div>
     <div class="pie-seccion"><button class="aprendido" data-hecho="menus" aria-pressed="false">Marcar como aprendido</button></div>
   </section>
 
@@ -458,7 +458,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
     </table></div>
     <h3>Mi cuenta</h3>
     <ol class="pasos">
-      <li><div>Toque su nombre en el menú y luego <span class="ui">Mi cuenta</span>.</div></li>
+      <li><div>Toque su nombre, al pie del menú: abre <span class="ui">Mi cuenta</span>.</div></li>
       <li><div>Escriba su contraseña actual y la nueva dos veces: mínimo 8 caracteres, con letras y números.</div></li>
     </ol>
     <div class="nota cuidado"><strong>Si olvidó su contraseña</strong>pídale a un administrador que le asigne una temporal y cámbiela al entrar.</div>
@@ -1184,13 +1184,16 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
       ['Mesas', null, ['CAJERO', 'GERENTE']],
       ['Turno de caja', null, ['CAJERO', 'GERENTE']],
       ['Facturas', null, ['CAJERO', 'GERENTE']],
-      ['Mi tienda', [['Inventario', 'Existencias, mermas y traslados'], ['Compras', 'Recibir mercadería'], ['Reporte de la tienda', 'Ventas, ticket y diferencias de caja']], ['GERENTE']],
+      ['Mi tienda', [['Producción', 'Tandas de salsas y masas'], ['Conteo físico', 'Contar y ajustar la existencia'], ['Compras', 'Recibir mercadería'], ['Inventario', 'Existencias, mermas y traslados'], ['Reporte de la tienda', 'Ventas, ticket y diferencias de caja']], ['GERENTE']],
     ],
     central: [
       ['Tablero', null, ['GERENTE', 'ADMIN']],
-      ['Ventas', [['Facturas', 'Todas las sucursales'], ['Turnos de caja', 'Aperturas, cierres y arqueos'], ['Vender', 'Caja en la sucursal seleccionada'], ['Mesas', 'Cuentas abiertas y en espera']], ['GERENTE', 'ADMIN']],
-      ['Catálogo', [['Productos', 'Alta, precios y carga masiva'], ['Combos', 'Grupos de selección y recargos'], ['Promociones', 'Mix & match por día, hora y sucursal']], ['GERENTE', 'ADMIN']],
-      ['Abastecimiento', [['Compras', 'Facturas de proveedor'], ['Inventario', 'Existencias, ajustes, traslados y kárdex']], ['GERENTE', 'ADMIN']],
+      ['Vender', null, ['GERENTE', 'ADMIN']],
+      ['Mesas', null, ['GERENTE', 'ADMIN']],
+      ['Turno de caja', null, ['GERENTE', 'ADMIN']],
+      ['Facturas', null, ['GERENTE', 'ADMIN']],
+      ['Catálogo', [['Productos', 'Alta, precios y carga masiva'], ['Recetas', 'Qué lleva cada plato y cuánto cuesta'], ['Combos', 'Grupos de selección y recargos'], ['Promociones', 'Mix & match por día, hora y sucursal']], ['GERENTE', 'ADMIN']],
+      ['Abastecimiento', [['Compras', 'Facturas de proveedor'], ['Ingredientes', 'Qué se compra y cómo viene'], ['Producción', 'Tandas de salsas y masas'], ['Inventario', 'Existencias, ajustes, traslados y kárdex'], ['Conteo físico', 'Contar y ajustar la existencia']], ['GERENTE', 'ADMIN']],
       ['Configuración', [['Empresa'], ['Sucursales'], ['CAI'], ['Usuarios y roles'], ['Descuentos de ley'], ['Categorías'], ['Proveedores'], ['Parámetros']], ['ADMIN']],
     ],
   };
@@ -1208,7 +1211,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
     const items = MENUS[tipo].filter((i) => i[2].includes(rolSel));
     $('#mn-salida').innerHTML = `<span class="estado ${tipo === 'tienda' ? 'ok' : 'alerta'}">${tipo === 'tienda' ? 'Menú de tienda' : 'Menú administrativo'}</span>
       <ul class="arbol">${items.map(([t, hijos]) => `<li>${esc(t)}${hijos ? `<ul>${hijos.map(([h, n]) => `<li>${esc(h)}${n ? ` <small>· ${esc(n)}</small>` : ''}</li>`).join('')}</ul>` : ''}</li>`).join('')}
-        <li>Su nombre<ul><li>Mi cuenta <small>· Cambiar contraseña</small></li><li>Salir</li></ul></li></ul>`;
+        <li>Al pie: su nombre <small>· Mi cuenta, cambiar contraseña</small> y Salir</li></ul>`;
     $('#mn-nota').textContent = {
       CAJERO: 'Empieza en Vender. Ve solo sus propias facturas y su turno de caja.',
       GERENTE: tipo === 'tienda' ? 'Empieza en Vender. Gestiona inventario, compras y el reporte de su sucursal; no cambia el catálogo de la cadena.'
@@ -1246,7 +1249,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
     ['El punto de emisión … no tiene un CAI vigente en esta sucursal.', 'Turno · apertura', 'Esa caja no tiene CAI vigente. Elija otra caja o pida al administrador que registre el CAI.'],
     ['El código de establecimiento … ya lo usa la sucursal …', 'Configuración · Sucursales', 'Cada sucursal tiene su propio establecimiento SAR. Use el que indica la resolución; el sistema sugiere el siguiente libre.'],
     ['No se puede cambiar el código de establecimiento: la sucursal ya emitió facturas con él.', 'Configuración · Sucursales', 'El establecimiento queda fijo desde la primera factura. Si la SAR asignó otro, cree una sucursal nueva.'],
-    ['La sucursal tiene turnos de caja abiertos. Ciérrelos antes de desactivarla.', 'Configuración · Sucursales', 'Cierre los turnos desde Ventas → Turnos de caja y vuelva a intentar.'],
+    ['La sucursal tiene turnos de caja abiertos. Ciérrelos antes de desactivarla.', 'Configuración · Sucursales', 'Cierre los turnos desde Turno de caja y vuelva a intentar.'],
     ['El rango se cruza con el CAI … del mismo punto de emisión.', 'Configuración · CAI', 'Revise los números "desde" y "hasta" contra la resolución, o si ese CAI es de otra caja cambie el punto de emisión.'],
     ['Ese CAI ya está registrado.', 'Configuración · CAI', 'El mismo CAI no se registra dos veces. Búsquelo con el filtro por sucursal.'],
     ['Un cajero debe pertenecer a una sucursal.', 'Configuración · Usuarios', 'Elija la sucursal del cajero. Solo gerentes y administradores pueden ser de oficina central.'],
@@ -1256,7 +1259,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
     ['El usuario tiene un turno de caja abierto.', 'Configuración · Usuarios', 'Cierre su turno antes de desactivarlo o cambiarlo de sucursal.'],
     ['La contraseña actual no es correcta.', 'Mi cuenta', 'Escriba la contraseña con la que ingresó. Si la olvidó, pida a un administrador que la restablezca.'],
     ['Abra su turno de caja antes de facturar.', 'Vender', 'Abra el turno con el fondo inicial en Vender o en Turno.'],
-    ['Su turno de caja no está abierto en esta tienda.', 'Vender', 'Tiene un turno abierto en otra tienda. Cambie de tienda en la barra superior o cierre ese turno.'],
+    ['Su turno de caja no está abierto en esta tienda.', 'Vender', 'Tiene un turno abierto en otra tienda. Cambie de tienda en el selector del menú o cierre ese turno.'],
     ['Ya tiene un turno abierto.', 'Turno', 'Solo puede haber un turno abierto por usuario. Ciérrelo antes de abrir otro.'],
     ['El efectivo recibido no cubre el total.', 'Vender', 'Revise el monto que entregó el cliente, o cambie la forma de pago a mixto.'],
     ['En pago mixto indique la parte en efectivo', 'Vender', 'Escriba cuánto pagó en efectivo: más que cero y menos que el total.'],

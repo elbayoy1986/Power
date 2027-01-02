@@ -19,6 +19,16 @@ function lps(int|float|string|null $centavos): string
     return App\Support\Money::fmt((int) round((float) $centavos)); // los costos traen 4 decimales de centavo
 }
 
+/**
+ * Dirección de un archivo de public/ con su versión (?v=fecha del archivo): al actualizar el sistema
+ * cambia la dirección y el navegador baja el nuevo en vez de usar el que tenía guardado.
+ */
+function recurso(string $ruta): string
+{
+    $archivo = __DIR__ . '/' . $ruta;
+    return e($ruta . (is_file($archivo) ? '?v=' . filemtime($archivo) : ''));
+}
+
 /** Redirige a index.php?p=$pagina dejando un mensaje para la siguiente pantalla. */
 function redirigir(string $pagina, string $msg = '', bool $error = false): never
 {
