@@ -50,6 +50,7 @@ Crea la base de datos la primera vez, la actualiza si es de una versión anterio
 ```bash
 mysql -u root -p < database/schema.sql
 mysql -u root -p < database/seed.sql          # datos de demostración
+# o, en lugar de los dos anteriores, un restaurante completo con ventas: mysql -u root -p < database/power_pos_con_datos.sql
 cp config/config.example.php config/config.php # ajuste usuario y clave de la BD
 php -S localhost:8080 -t public                # o apunte Apache/Nginx a /public
 ```

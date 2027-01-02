@@ -27,6 +27,19 @@ pregunta, permita el acceso en redes privadas. Antes de usarlo asi, cambie
 las claves de ejemplo (Configuracion > Usuarios y roles).
 
 
+VERLO CON DATOS: UN RESTAURANTE COMPLETO DE EJEMPLO
+---------------------------------------------------
+1. En el Panel de Control de XAMPP presione Start en MySQL y en Apache.
+2. Abra http://localhost/phpmyadmin > Importar > Seleccionar archivo, y elija
+   database/power_pos_con_datos.sql   Presione Importar al final de la pagina.
+3. Abra iniciar.bat
+Trae menu, recetas, compras, dos semanas de ventas hasta hoy, cierres de caja y
+mesas abiertas. Ademas de los usuarios de arriba trae mesero1@power.hn y
+mesero2@power.hn, con la misma clave. Todo es ficticio.
+El tablero muestra el mes actual: cambie "Desde" para ver las dos semanas.
+Si su base ya tiene datos propios, avisa "YA HAY DATOS" y no cambia nada.
+
+
 PROBAR CON UN MENU DE RESTAURANTE
 ---------------------------------
 Entre como administrador a Catalogo > Productos > Carga masiva y elija
@@ -59,6 +72,8 @@ SI ALGO FALLA
                            Start en MySQL. Luego abra iniciar.bat otra vez.
 "rechazo el usuario"       Su MySQL tiene clave. Copie config/config.example.php
                            con el nombre config.php y escriba la suya.
+No entra con ningun        Cierre la ventana negra y abra iniciar.bat otra vez:
+usuario                    si la base quedo vacia, la llena solo.
 Empezar de cero            Borre la base power_pos en http://localhost/phpmyadmin
                            y abra iniciar.bat. Se pierden todos los datos.
 

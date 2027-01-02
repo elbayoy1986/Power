@@ -85,7 +85,7 @@ Power/
 │   ├── Configuracion/      TiendasService · UsuariosService · CaiService (registro, cruces de rango y alertas)
 │   └── Support/            Database · Auth · Menu (rutas, permisos y los dos menús) · Parametros · Money · NumeroALetras
 ├── config/                 config.example.php (config.php fuera de git)
-├── database/               schema.sql · seed.sql · migraciones/ (002 caja, compras e inventario · 003 configuración · 004 mesas y cuentas · 005 recetas)
+├── database/               schema.sql · seed.sql · power_pos_con_datos.sql (restaurante de ejemplo con ventas) · migraciones/ (002 caja, compras e inventario · 003 configuración · 004 mesas y cuentas · 005 recetas)
 ├── tests/                  run.php (motor) · integracion.php (caja, compras, inventario contra MySQL)
 └── docs/                   PROPUESTA · ARQUITECTURA · capturas · diagramas
 ```

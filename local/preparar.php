@@ -3,6 +3,7 @@
  * Prepara Power POS en una computadora local. Lo ejecuta iniciar.bat / iniciar.sh en cada arranque:
  *   - la primera vez crea la base de datos con los datos de demostración;
  *   - si la base es de una versión anterior, le aplica las migraciones que le falten;
+ *   - si una instalación quedó a medias (tablas sin ningún dato), la vuelve a hacer completa;
  *   - si ya está al día, no toca nada: sus ventas y productos se conservan.
  */
 declare(strict_types=1);
@@ -73,12 +74,32 @@ function ejecutar(PDO $db, string $archivo, bool $reanudar = false): void
 
 $db->exec("CREATE DATABASE IF NOT EXISTS `$base` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
 $db->exec("USE `$base`");
-$tablas = $db->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
+$tipos = $db->query('SHOW FULL TABLES')->fetchAll(PDO::FETCH_KEY_PAIR); // nombre => BASE TABLE o VIEW
+$tablas = array_map('strval', array_keys($tipos, 'BASE TABLE', true));
+$clave = 'Power2026!';
 try {
+    $filas = [];
+    foreach ($tablas as $t) {
+        $filas[$t] = (int) $db->query("SELECT COUNT(*) FROM `$t`")->fetchColumn();
+    }
+    if ($tablas && !array_sum($filas)) {
+        // Se creo la base pero no se llego a llenar (ventana cerrada, o solo se importo schema.sql): no hay nada que perder
+        echo "  La base \"$base\" estaba vacia. Se instala de nuevo...\n";
+        $db->exec('SET FOREIGN_KEY_CHECKS = 0');
+        foreach ($tipos as $t => $tipo) {
+            $db->exec(($tipo === 'VIEW' ? 'DROP VIEW' : 'DROP TABLE') . " `$t`");
+        }
+        $db->exec('SET FOREIGN_KEY_CHECKS = 1');
+        $tablas = [];
+    } elseif ($tablas && !isset($filas['usuarios'])) {
+        terminar("La base \"$base\" tiene tablas que no son de Power POS. Escriba otro nombre de base en config/config.php.");
+    }
     if (!$tablas) {
         echo "  Creando la base de datos \"$base\" con datos de demostracion...\n";
         ejecutar($db, "$raiz/database/schema.sql");
+        $db->beginTransaction(); // los datos entran todos o ninguno
         ejecutar($db, "$raiz/database/seed.sql");
+        $db->commit();
     } else {
         // ultima tabla que crea cada migracion => archivo
         foreach (['turnos_caja' => '002_caja_compras_inventario', 'parametros' => '003_configuracion', 'mesas' => '004_mesas_cuentas',
@@ -87,6 +108,11 @@ try {
                 echo "  Actualizando la base de datos ($archivo)...\n";
                 ejecutar($db, "$raiz/database/migraciones/$archivo.sql", true);
             }
+        }
+        if (!$filas['usuarios']) { // con productos pero sin usuarios nadie puede entrar
+            echo "  No habia usuarios: se crea el administrador.\n";
+            $db->prepare("INSERT INTO usuarios (nombre, email, password_hash, rol) VALUES ('Administrador', 'admin@power.hn', ?, 'ADMIN')")
+                ->execute([password_hash($clave, PASSWORD_DEFAULT)]);
         }
     }
 } catch (PDOException $e) {
@@ -103,5 +129,9 @@ if (in_array('red', $argv, true)) {
         $ip = explode(':', (string) stream_socket_get_name($s, false))[0];
     }
     echo "  En celulares y tablets del mismo WiFi:  http://$ip:8080\n";
+}
+$hash = $db->query("SELECT password_hash FROM usuarios WHERE email = 'admin@power.hn' AND activo = 1")->fetchColumn();
+if ($hash && password_verify($clave, $hash)) { // deja de mostrarse cuando la cambian
+    echo "\n  Para entrar:   admin@power.hn   clave: $clave\n  Cambie esa clave en Mi cuenta antes de usarlo con clientes.\n";
 }
 echo "\n  Deje esta ventana abierta mientras lo usa. Para apagarlo, cierrela.\n\n";
